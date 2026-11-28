@@ -113,12 +113,12 @@ function setAnimatedNumber(el, value, formatter) {
   // Write the correct final value first: the animation is an enhancement, not
   // the only path to the result. If requestAnimationFrame is throttled (for
   // example in a background tab), the number is still accurate.
+  const from = Number(el.dataset.value || 0);
+  el.dataset.value = String(value);
   el.textContent = formatter(value);
   if (reduced) return;
   const start = performance.now();
   const duration = 480;
-  const from = Number(el.dataset.value || 0);
-  el.dataset.value = String(value);
   const step = (now) => {
     const p = Math.min(1, (now - start) / duration);
     const eased = 1 - Math.pow(1 - p, 3);

@@ -1,7 +1,7 @@
 // Client-side routers for individual loan, guide and calculator pages.
 // Metadata is updated so SEO/OG tags match the selected record.
 
-import { PRODUCTS, GUIDES, IMAGES, BUSINESS, LENDER_DISCLAIMER } from './content.js';
+import { PRODUCTS, GUIDES, IMAGES, BUSINESS, LENDER_DISCLAIMER, IMAGE_SIZES } from './content.js';
 import { calculatorTools } from './calculators.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -51,7 +51,13 @@ function setStructuredData(data) {
 function imagePaths(file) {
   const base = `assets/img/${file}`;
   const small = file.replace('-1200.jpg', '-800.jpg');
-  return { src: base, small: `assets/img/${small}` };
+  return {
+    src: base,
+    small: `assets/img/${small}`,
+    webp: base.replace(/\.jpg$/, '.webp'),
+    smallWebp: `assets/img/${small}`.replace(/\.jpg$/, '.webp'),
+    size: IMAGE_SIZES[file] || [1200, 800]
+  };
 }
 
 function renderLoanPage() {
@@ -82,9 +88,16 @@ function renderLoanPage() {
   const image = document.getElementById('detailImage');
   if (image) {
     const paths = imagePaths(IMAGES.products[product.slug] || 'home-loans-1200.jpg');
+    const source = document.getElementById('detailImageSource');
+    if (source) {
+      source.srcset = `${paths.smallWebp} 800w, ${paths.webp} 1200w`;
+      source.sizes = '(max-width: 900px) 100vw, 45vw';
+    }
     image.src = paths.src;
     image.srcset = `${paths.small} 800w, ${paths.src} 1200w`;
     image.sizes = '(max-width: 900px) 100vw, 45vw';
+    image.width = paths.size[0];
+    image.height = paths.size[1];
     image.alt = `${product.title} — published product information`;
   }
   const bullets = document.getElementById('detailBullets');
@@ -128,7 +141,17 @@ function renderGuidePage() {
   const cover = document.getElementById('guideCover');
   if (cover) {
     const file = IMAGES.guides[guide.slug] || 'guide-documents-commonly-needed-for-a-home-loan-1200.jpg';
-    cover.src = `assets/img/${file}`;
+    const paths = imagePaths(file);
+    const source = document.getElementById('guideCoverSource');
+    if (source) {
+      source.srcset = `${paths.smallWebp} 800w, ${paths.webp} 1200w`;
+      source.sizes = '(max-width: 900px) 100vw, 70vw';
+    }
+    cover.src = paths.src;
+    cover.srcset = `${paths.small} 800w, ${paths.src} 1200w`;
+    cover.sizes = '(max-width: 900px) 100vw, 70vw';
+    cover.width = paths.size[0];
+    cover.height = paths.size[1];
     cover.alt = guide.title;
     cover.loading = 'eager';
   }

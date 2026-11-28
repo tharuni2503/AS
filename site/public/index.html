@@ -14,15 +14,15 @@
   <meta property="og:image" content="https://as-financial-services-psi.vercel.app/assets/img/hero-home-1200.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="favicon.png" type="image/png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/cormorant-garamond-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/cormorant-garamond-latin-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" href="assets/img/hero-home-1200.webp" imagesrcset="assets/img/hero-home-800.webp 800w, assets/img/hero-home-1200.webp 1200w, assets/img/hero-home-1600.webp 1600w" imagesizes="(max-width: 900px) 100vw, 50vw" type="image/webp" fetchpriority="high" />
   <link rel="stylesheet" href="assets/css/core.css" />
   <link rel="stylesheet" href="assets/css/pages.css" />
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"FinancialService","name":"AS Financial Services and Solutions","description":"Loan facilitation and financial guidance in Hyderabad.","telephone":"+91 91827 03079","email":"asfinancialservicesandsolution@gmail.com","address":{"@type":"PostalAddress","streetAddress":"Panchavati Colony Road No. 1, Medipalli","addressLocality":"Hyderabad","addressRegion":"Telangana","postalCode":"500098","addressCountry":"IN"},"geo":{"@type":"GeoCoordinates","latitude":17.4063233,"longitude":78.6054798},"openingHours":"Mo-Sa 09:30-19:00","areaServed":"Hyderabad","url":"https://as-financial-services-psi.vercel.app/index.html"}
   </script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script type="module" src="assets/js/site.js"></script>
 </head>
 <body data-page="home">
@@ -55,9 +55,12 @@
         </div>
         <div class="hero__visual" data-hero style="--hero-delay:220ms">
           <div class="hero__frame">
-            <img src="assets/img/hero-home-1200.jpg" srcset="assets/img/hero-home-800.jpg 800w, assets/img/hero-home-1200.jpg 1200w, assets/img/hero-home-1600.jpg 1600w" sizes="(max-width: 900px) 100vw, 50vw" alt="Family at home — a financial milestone" fetchpriority="high" width="1600" height="901" />
+            <picture>
+              <source type="image/webp" srcset="assets/img/hero-home-800.webp 800w, assets/img/hero-home-1200.webp 1200w, assets/img/hero-home-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 50vw" />
+              <img src="assets/img/hero-home-1200.jpg" srcset="assets/img/hero-home-800.jpg 800w, assets/img/hero-home-1200.jpg 1200w, assets/img/hero-home-1600.jpg 1600w" sizes="(max-width: 900px) 100vw, 50vw" alt="Family at home — a financial milestone" fetchpriority="high" width="1600" height="901" />
+            </picture>
           </div>
-          <div class="hero__inset" data-hero-fade style="--hero-delay:520ms"><img src="assets/img/hero-advisor-1200.jpg" alt="AS Financial advisory office in Medipalli" loading="lazy" width="1200" height="801" /></div>
+          <div class="hero__inset" data-hero-fade style="--hero-delay:520ms"><picture><source type="image/webp" srcset="assets/img/hero-advisor-1200.webp" /><img src="assets/img/hero-advisor-1200.jpg" alt="AS Financial advisory office in Medipalli" loading="eager" fetchpriority="low" decoding="async" width="1200" height="801" /></picture></div>
           <div class="hero__badge" data-hero-fade style="--hero-delay:620ms"><strong>37</strong><span>Lending partners</span></div>
           <div class="hero__seal" data-hero-fade style="--hero-delay:680ms" aria-hidden="true">Your Goals,<br />Our Solutions</div>
         </div>
@@ -69,7 +72,7 @@
     <section class="section statement" data-statement aria-labelledby="statementTitle">
       <div class="wrap statement__grid">
         <div class="statement__visual" data-reveal="scale">
-          <img src="assets/img/statement-home-1200.jpg" alt="Family at a financial milestone" loading="lazy" width="1400" height="933" />
+          <picture><source type="image/webp" srcset="assets/img/statement-home-1200.webp" /><img src="assets/img/statement-home-1200.jpg" alt="Family at a financial milestone" loading="lazy" decoding="async" width="1200" height="800" /></picture>
           <span class="statement__caption">Local advice · wider lender access</span>
         </div>
         <div>
@@ -208,7 +211,7 @@
     <!-- Scene 7 — Why AS Financial -->
     <section class="section section--beige" aria-labelledby="whyTitle">
       <div class="wrap why-split">
-        <div class="why-visual" data-reveal="scale"><img src="assets/img/about-advisor-1200.jpg" alt="Our Medipalli advisory office" loading="lazy" width="1200" height="801" /><div class="why-visual__note">A human being who answers the phone.</div></div>
+        <div class="why-visual" data-reveal="scale"><picture><source type="image/webp" srcset="assets/img/about-advisor-1200.webp" /><img src="assets/img/about-advisor-1200.jpg" alt="Our Medipalli advisory office" loading="lazy" decoding="async" width="1200" height="801" /></picture><div class="why-visual__note">A human being who answers the phone.</div></div>
         <div>
           <p class="eyebrow" data-reveal>Why AS Financial</p>
           <h2 class="section-title" id="whyTitle" data-reveal>Guidance with <em>conviction.</em></h2>

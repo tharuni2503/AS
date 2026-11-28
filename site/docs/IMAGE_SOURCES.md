@@ -13,7 +13,7 @@ All photography and brand marks used by this new frontend are taken from the bus
 
 ## Business photographs
 
-The live JPEGs were copied locally and resized to 800px and 1200px variants (1600px for the hero) so the new site makes no external image requests. The filenames below are the local 1200px versions; the `-800.jpg` and hero `-1600.jpg` variants are derived from the same source.
+The live JPEGs were copied locally and resized to 800px and 1200px variants (1600px for the hero) so the new site makes no external image requests. The filenames below are the local 1200px versions; the `-800.jpg` and hero `-1600.jpg` variants are derived from the same source. Matching `.webp` derivatives are generated from those same local files and served through `<picture>` with the originals as fallbacks; no new imagery or provenance is introduced by the conversion.
 
 | Local 1200px file | Live source |
 | --- | --- |

@@ -82,6 +82,8 @@ function initDirectory() {
     const more = root.querySelector('[data-lender-more]');
     const empty = root.querySelector('[data-lender-empty]');
     const count = root.querySelector('[data-lender-count]');
+    if (count) count.setAttribute('aria-live', 'polite');
+    if (empty) empty.setAttribute('role', 'status');
     let filter = 'all';
     let visible = 9;
 

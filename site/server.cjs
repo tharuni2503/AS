@@ -14,6 +14,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 
 const PORT = Number(process.env.SITE_PORT || 4173);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -68,6 +69,8 @@ function adminRouteAllowed(method, pathname) {
   ));
 }
 
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.xml']);
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -98,7 +101,7 @@ function securityHeaders(res) {
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'self'",
-      "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com",
+      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: https://challenges.cloudflare.com",
@@ -310,12 +313,26 @@ async function handleRequest(req, res) {
     const privatePage = path.basename(file) === 'admin.html';
     res.setHeader('X-Robots-Tag', status === 404 || privatePage ? 'noindex, nofollow' : 'index, follow');
   }
+  let body;
+  try {
+    body = await fs.promises.readFile(file);
+  } catch {
+    sendJson(res, 404, { ok: false, error: 'Not found' });
+    return;
+  }
+  const compressed = COMPRESSIBLE.has(ext) && /\bgzip\b/i.test(req.headers['accept-encoding'] || '');
+  if (compressed) {
+    body = zlib.gzipSync(body, { level: 6 });
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+  }
+  res.setHeader('Content-Length', body.length);
   res.writeHead(status);
   if (req.method === 'HEAD') {
     res.end();
     return;
   }
-  fs.createReadStream(file).pipe(res);
+  res.end(body);
 }
 
 const server = http.createServer(handleRequest);

@@ -1,7 +1,11 @@
-// Cinematic but non-trapping motion. Progressive enhancement only:
-// if GSAP/ScrollTrigger or JS is unavailable, every element stays visible.
+// Cinematic but non-trapping motion, built on native browser primitives.
+// Progressive enhancement only: without JS, IntersectionObserver, or with
+// reduced motion requested, every element remains visible and usable.
 
-const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const prefersReduced = () => reduceQuery.matches;
+const supportsObserver = () => 'IntersectionObserver' in window;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function revealObserver() {
   const targets = document.querySelectorAll('[data-reveal], [data-reveal-group]');
@@ -34,7 +38,7 @@ function scrollProgress() {
   let queued = false;
   const update = () => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    const progress = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
     bar.style.transform = `scaleX(${progress})`;
     queued = false;
   };
@@ -61,13 +65,17 @@ function counters() {
     const start = performance.now();
     const duration = 1000;
     const step = (now) => {
-      const p = Math.min(1, (now - start) / duration);
+      const p = clamp((now - start) / duration, 0, 1);
       const eased = 1 - Math.pow(1 - p, 4);
       el.textContent = `${Math.round(target * eased)}${suffix}`;
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   };
+  if (prefersReduced() || !supportsObserver()) {
+    nodes.forEach(run);
+    return;
+  }
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
@@ -83,91 +91,99 @@ function journeySequence() {
   if (!journey) return;
   const steps = [...journey.querySelectorAll('.step')];
   let started = false;
-  const run = () => {
+  const activate = () => {
     if (started) return;
     started = true;
     journey.classList.add('is-active');
+    if (prefersReduced()) {
+      steps.forEach((step) => step.classList.add('is-active'));
+      return;
+    }
     steps.forEach((step, index) => {
       window.setTimeout(() => step.classList.add('is-active'), 180 + index * 360);
     });
   };
+  if (prefersReduced() || !supportsObserver()) {
+    activate();
+    return;
+  }
   const observer = new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.3)) {
-      run();
+      activate();
       observer.disconnect();
     }
   }, { threshold: [0, 0.3, 0.6] });
   observer.observe(journey);
 }
 
-function gsapChoreography() {
-  const gsap = window.gsap;
-  if (!gsap || prefersReduced()) return;
-  const ScrollTrigger = window.ScrollTrigger;
-  if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
-
-  // Layered hero depth: gentle, scrubbed parallax rather than pinned scrolling.
-  // Disabled on small screens so the entrance stays crisp and touch scrolling calm.
-  const hero = document.querySelector('.hero');
-  const addHeroParallax = () => {
-    if (!hero || !ScrollTrigger) return;
-    const image = hero.querySelector('.hero__frame img');
-    const inset = hero.querySelector('.hero__inset');
-    const badge = hero.querySelector('.hero__badge');
-    const trigger = { trigger: hero, start: 'top top', end: 'bottom top' };
-    if (image) {
-      gsap.to(image, { yPercent: 6, ease: 'none', scrollTrigger: { ...trigger, scrub: 1.2 } });
-    }
-    if (inset) {
-      gsap.to(inset, { y: -34, ease: 'none', scrollTrigger: { ...trigger, scrub: 1.3 } });
-    }
-    if (badge) {
-      gsap.to(badge, { y: 22, ease: 'none', scrollTrigger: { ...trigger, scrub: 1.5 } });
-    }
-  };
-  if (gsap.matchMedia) {
-    gsap.matchMedia().add('(min-width: 641px)', addHeroParallax);
-  } else if (window.matchMedia('(min-width: 641px)').matches) {
-    addHeroParallax();
-  }
-
-  // Editorial statement: clipped word-by-word reveal.
+// Editorial statement: a short stagger driven by IntersectionObserver, with no
+// timeline library and no invisible content when JavaScript is unavailable.
+function statementReveal() {
   const statement = document.querySelector('[data-statement]');
-  if (statement && ScrollTrigger) {
-    const words = statement.querySelectorAll('.word');
-    if (words.length) {
-      gsap.from(words, {
-        y: 28,
-        opacity: 0,
-        duration: 0.9,
-        stagger: 0.055,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: statement, start: 'top 78%', once: true }
-      });
-    }
+  if (!statement) return;
+  const words = [...statement.querySelectorAll('.word')];
+  words.forEach((word, index) => word.style.setProperty('--word-index', index));
+  const show = () => statement.classList.add('is-visible');
+  if (!words.length || !supportsObserver()) {
+    show();
+    return;
   }
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      show();
+      observer.disconnect();
+    }
+  }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
+  observer.observe(statement);
+}
 
-  document.querySelectorAll('[data-parallax]').forEach((el) => {
-    if (!ScrollTrigger) return;
-    const speed = Number(el.dataset.parallax) || 0.1;
-    gsap.fromTo(el, { y: -30 * speed }, {
-      y: 70 * speed,
-      ease: 'none',
-      scrollTrigger: { trigger: el.closest('section') || el, start: 'top bottom', end: 'bottom top', scrub: 1 }
-    });
-  });
+// Gentle desktop-only depth. Transform-only updates are rAF-throttled and
+// skipped for reduced motion, small screens, save-data and low-core devices.
+function heroParallax() {
+  if (prefersReduced() || !window.matchMedia('(min-width: 641px)').matches) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+  if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return;
+  const hero = document.querySelector('.hero');
+  if (!hero) return;
+  const image = hero.querySelector('.hero__frame img');
+  const inset = hero.querySelector('.hero__inset');
+  const badge = hero.querySelector('.hero__badge');
+  if (!image && !inset && !badge) return;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const rect = hero.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+    const progress = clamp(-rect.top / Math.max(rect.height, 1), 0, 1);
+    if (image) image.style.transform = `translate3d(0, ${(progress * 10).toFixed(2)}px, 0) scale(1.06)`;
+    if (inset) inset.style.transform = `translate3d(0, ${(-progress * 24).toFixed(2)}px, 0)`;
+    if (badge) badge.style.transform = `translate3d(0, ${(progress * 16).toFixed(2)}px, 0)`;
+  };
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  };
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', queue, { passive: true });
+  update();
 }
 
 export function initMotion() {
+  // These remain useful reading cues even when motion is reduced.
+  scrollProgress();
+  counters();
+  journeySequence();
+
   if (prefersReduced()) {
     document.documentElement.classList.remove('motion-ready');
     return;
   }
+  if (!supportsObserver()) return;
+
   document.documentElement.classList.add('motion-ready');
-  scrollProgress();
   revealObserver();
   heroEntrance();
-  counters();
-  journeySequence();
-  gsapChoreography();
+  statementReveal();
+  heroParallax();
 }

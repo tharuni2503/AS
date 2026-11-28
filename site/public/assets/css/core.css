@@ -4,7 +4,35 @@
    restrained champagne gold. Built from scratch for this deliverable.
    ========================================================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+/* Self-hosted Google Fonts (SIL Open Font License). Loading the faces from
+   this origin avoids a third-party CSS round trip and late font swaps, while
+   font-display: optional keeps first paint stable if a face is not ready. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: optional;
+  src: url('../fonts/cormorant-garamond-latin-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 400 500;
+  font-display: optional;
+  src: url('../fonts/cormorant-garamond-latin-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: optional;
+  src: url('../fonts/plus-jakarta-sans-latin-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
   --ivory: #f8f7f2;
@@ -66,10 +94,14 @@ body.assistant-open {
 }
 
 img,
-picture,
 svg {
   display: block;
   max-width: 100%;
+}
+
+/* Picture is a source wrapper only; its child image owns the layout box. */
+picture {
+  display: contents;
 }
 
 img {
@@ -1128,6 +1160,18 @@ html.motion-ready .hero.animating [data-hero-fade] {
   font-style: italic;
 }
 
+html.motion-ready [data-statement] .word {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+html.motion-ready [data-statement].is-visible .word {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+  transition-delay: calc(var(--word-index, 0) * 45ms);
+}
+
 .statement__foot {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2011,6 +2055,18 @@ html.motion-ready .hero.animating [data-hero] {
   transition-delay: var(--hero-delay, 0ms);
 }
 
+/* Primary hero copy paints immediately rather than waiting for JavaScript.
+   The surrounding visual layers still animate; LCP content never does. */
+html.motion-ready .hero__copy [data-hero],
+html.motion-ready .hero.animating .hero__copy [data-hero],
+html.motion-ready .hero-title .line > span,
+html.motion-ready .hero.animating .hero-title .line > span {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  transition-delay: 0ms;
+}
+
 /* ---------- Footer ---------- */
 
 .site-footer {
@@ -2643,9 +2699,13 @@ body.page-leaving .page-veil {
   }
   html.motion-ready [data-reveal],
   html.motion-ready [data-reveal-group] > *,
+  html.motion-ready [data-statement] .word,
   html.motion-ready .hero [data-hero],
   html.motion-ready .hero [data-hero-fade],
-  html.motion-ready .hero-title .line > span {
+  html.motion-ready .hero-title .line > span,
+  html.motion-ready .hero__frame img,
+  html.motion-ready .hero__inset,
+  html.motion-ready .hero__badge {
     opacity: 1 !important;
     transform: none !important;
   }

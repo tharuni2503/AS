@@ -14,7 +14,7 @@ const shotsDir = path.join(root, 'docs', 'screenshots');
 const reportPath = path.join(root, 'docs', 'visual-check.json');
 const origin = process.env.SITE_URL || 'http://localhost:4173';
 const port = Number(process.env.CDP_PORT || 9333);
-const widths = [320, 375, 390, 430, 560, 768, 1024, 1280, 1440];
+const widths = [320, 360, 375, 390, 414, 430, 560, 768, 1024, 1280, 1440];
 const pagesToCheck = [
   '/',
   '/loans.html',
@@ -180,6 +180,7 @@ const metricsScript = `(() => {
   overflow: document.documentElement.scrollWidth > viewportWidth + 16,
   h1: (document.querySelector('h1') || {}).textContent || '',
   brokenImages: [...document.images].filter(img => img.complete && img.naturalWidth === 0).length,
+  imagesWithoutDimensions: [...document.images].filter(img => !img.getAttribute('width') || !img.getAttribute('height')).length,
   headerLinks: document.querySelectorAll('.site-header a').length,
   actionButtons: document.querySelectorAll('.action-bar__btn').length
   });
@@ -200,14 +201,26 @@ for (const width of widths) {
     await goto(`${origin}${page}`);
     const metrics = await evaluate(metricsScript);
     results.push({ width, page, ...metrics, consoleErrors: [...consoleErrors], jsErrors: [...jsErrors] });
+    if (width === 360 && page === '/') {
+      await screenshot('home-360');
+    }
     if (width === 390 && page === '/') {
       await screenshot('home-390');
+    }
+    if (width === 414 && page === '/') {
+      await screenshot('home-414');
     }
     if (width === 1440 && page === '/') {
       await screenshot('home-1440');
     }
+    if (width === 360 && page === '/loans.html') {
+      await screenshot('loans-360');
+    }
     if (width === 768 && page === '/loans.html') {
       await screenshot('loans-768');
+    }
+    if (width === 1440 && page === '/loans.html') {
+      await screenshot('loans-1440');
     }
     if (width === 390 && page === '/admin.html') {
       await screenshot('admin-login-390');
@@ -311,6 +324,19 @@ const reducedMotion = await evaluate(`({
   expectation: document.querySelector('[data-result-value]').dataset.value,
   matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches
 })`);
+await goto(`${origin}/`);
+const reducedHome = await evaluate(`(() => {
+  const journey = document.querySelector('[data-journey]');
+  const words = [...document.querySelectorAll('[data-statement] .word')];
+  const progress = document.getElementById('scrollProgress');
+  return {
+    motionReady: document.documentElement.classList.contains('motion-ready'),
+    journeyActive: !!journey && journey.classList.contains('is-active'),
+    stepsActive: journey ? [...journey.querySelectorAll('.step')].every(step => step.classList.contains('is-active')) : false,
+    statementWordsVisible: words.length > 0 && words.every(word => getComputedStyle(word).opacity === '1'),
+    progressPositioned: !!progress && getComputedStyle(progress).transform !== 'none'
+  };
+})()`);
 await send('Emulation.setEmulatedMedia', { features: [] });
 
 const report = {
@@ -319,11 +345,12 @@ const report = {
   widths,
   pages: pagesToCheck,
   breakpoints: results,
-  interaction: { calculatorInteraction, lenderInteraction, assistantInteraction, adminInteraction, reducedMotion },
+  interaction: { calculatorInteraction, lenderInteraction, assistantInteraction, adminInteraction, reducedMotion, reducedHome },
   summary: {
     layoutsChecked: results.length,
     overflowFailures: results.filter((r) => r.overflow).length,
     pagesWithoutH1: results.filter((r) => !r.h1).length,
+    missingImageDimensions: results.reduce((sum, r) => sum + r.imagesWithoutDimensions, 0),
     jsExceptions: results.reduce((sum, r) => sum + r.jsErrors.length, 0),
     expected404Pages: results.filter((r) => r.consoleErrors.some((e) => e.includes('404 (Not Found)'))).length,
     externalNetworkWarnings: results.reduce((sum, r) => sum + r.consoleErrors.filter((e) => e.includes('ERR_')).length, 0)

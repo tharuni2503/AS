@@ -13,15 +13,14 @@
   <meta property="og:url" content="https://as-financial-services-psi.vercel.app/about.html" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="favicon.png" type="image/png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/cormorant-garamond-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/cormorant-garamond-latin-italic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="assets/css/core.css" />
   <link rel="stylesheet" href="assets/css/pages.css" />
   <script type="application/ld+json">
     {"@context":"https://schema.org","@type":"AboutPage","name":"About AS Financial Services and Solutions","url":"https://as-financial-services-psi.vercel.app/about.html","mainEntity":{"@type":"FinancialService","name":"AS Financial Services and Solutions","telephone":"+91 91827 03079"}}
   </script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script type="module" src="assets/js/site.js"></script>
 </head>
 <body data-page="about">
@@ -39,7 +38,7 @@
 
     <section class="section section--paper" aria-labelledby="aboutStoryTitle">
       <div class="wrap why-split">
-        <div class="why-visual" data-reveal="scale"><img src="assets/img/about-office-1200.jpg" alt="Professional financial advisory office" loading="lazy" width="1200" height="1500" /><div class="why-visual__note">Local advice · lender access across India</div></div>
+        <div class="why-visual" data-reveal="scale"><picture><source type="image/webp" srcset="assets/img/about-office-1200.webp" /><img src="assets/img/about-office-1200.jpg" alt="Professional financial advisory office" loading="lazy" decoding="async" width="1200" height="801" /></picture><div class="why-visual__note">Local advice · lender access across India</div></div>
         <div>
           <p class="eyebrow" data-reveal>Our approach</p>
           <h2 class="section-title" id="aboutStoryTitle" data-reveal>A real advisor. <em>A clearer path.</em></h2>

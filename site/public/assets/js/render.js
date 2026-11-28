@@ -2,7 +2,7 @@
 import {
   PRODUCTS, SPECIAL_PROFILES, PROFILE_DISCLAIMER, LENDERS, LENDER_CATEGORIES,
   TESTIMONIALS, FAQS, GUIDES, IMAGES, HOME_LOAN_IMAGES, DOCUMENTS, FORM,
-  ABOUT, BUSINESS, LEGAL
+  ABOUT, BUSINESS, LEGAL, IMAGE_SIZES
 } from './content.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -11,7 +11,14 @@ const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
 
 const img = (file, alt, extra = '') => {
   const small = file.replace('-1200.jpg', '-800.jpg');
-  return `<img src="assets/img/${file}" srcset="assets/img/${small} 800w, assets/img/${file} 1200w" sizes="(max-width: 700px) 100vw, 33vw" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra} />`;
+  const webp = file.replace(/\.jpg$/, '.webp');
+  const smallWebp = small.replace(/\.jpg$/, '.webp');
+  const size = IMAGE_SIZES[file] || [1200, 800];
+  const sizes = '(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw';
+  return `<picture>
+    <source type="image/webp" srcset="assets/img/${smallWebp} 800w, assets/img/${webp} 1200w" sizes="${sizes}" />
+    <img src="assets/img/${file}" srcset="assets/img/${small} 800w, assets/img/${file} 1200w" sizes="${sizes}" alt="${escape(alt)}" width="${size[0]}" height="${size[1]}" loading="lazy" decoding="async" ${extra} />
+  </picture>`;
 };
 
 function productCard(product, index) {
@@ -30,7 +37,7 @@ function homeLoanCard(product, index) {
   const visual = HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'];
   return `<article class="loan-card" data-reveal style="--reveal-delay:${(index % 4) * 80}ms">
     <div class="loan-card__media">
-      <img src="assets/img/original/${visual.file}" alt="${escape(visual.alt)}" width="${visual.width}" height="${visual.height}" loading="lazy" decoding="async" />
+      <picture><source type="image/webp" srcset="assets/img/original/${visual.file.replace(/\.jpg$/, '.webp')}" /><img src="assets/img/original/${visual.file}" alt="${escape(visual.alt)}" width="${visual.width}" height="${visual.height}" loading="lazy" decoding="async" /></picture>
     </div>
     <div class="loan-card__body">
       <span class="loan-card__tag">${escape(product.tag)}</span>

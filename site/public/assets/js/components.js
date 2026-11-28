@@ -27,7 +27,7 @@ const ICONS = {
 
 function logo() {
   return `<a class="brand" href="index.html">
-    <img class="brand__logo" src="assets/img/brand/logo-full.png" alt="${BUSINESS.displayName}" width="907" height="231" />
+    <picture><source type="image/webp" srcset="assets/img/brand/logo-full.webp" /><img class="brand__logo" src="assets/img/brand/logo-full.png" alt="${BUSINESS.displayName}" width="907" height="231" /></picture>
   </a>`;
 }
 

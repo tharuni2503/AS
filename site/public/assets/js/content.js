@@ -1126,3 +1126,33 @@ export const IMAGES = {
     "when-a-balance-transfer-may-make-sense": "guide-when-a-balance-transfer-may-make-sense-1200.jpg"
   }
 };
+
+// Intrinsic dimensions of the 1200px variants, used to reserve space before
+// images load. WebP variants are generated from the same source files.
+export const IMAGE_SIZES = {
+  'about-advisor-1200.jpg': [1200, 801],
+  'about-office-1200.jpg': [1200, 801],
+  'balance-transfer-and-top-up-loans-1200.jpg': [1200, 901],
+  'business-loans-1200.jpg': [1200, 900],
+  'car-and-two-wheeler-loans-1200.jpg': [1200, 800],
+  'doctor-loans-1200.jpg': [1200, 801],
+  'education-loans-1200.jpg': [1200, 800],
+  'gold-loans-1200.jpg': [1200, 901],
+  'guide-documents-commonly-needed-for-a-home-loan-1200.jpg': [1200, 901],
+  'guide-how-emi-tenure-and-interest-rate-affect-total-cost-1200.jpg': [1200, 900],
+  'guide-part-prepayment-what-to-check-before-paying-extra-1200.jpg': [1200, 901],
+  'guide-preparing-for-a-business-loan-discussion-1200.jpg': [1200, 900],
+  'guide-ways-to-improve-your-credit-profile-before-applying-1200.jpg': [1200, 1800],
+  'guide-ways-to-strengthen-your-loan-application-profile-1200.jpg': [1200, 801],
+  'guide-when-a-balance-transfer-may-be-worth-considering-1200.jpg': [1200, 901],
+  'guide-when-a-balance-transfer-may-make-sense-1200.jpg': [1200, 901],
+  'hero-advisor-1200.jpg': [1200, 801],
+  'hero-home-1200.jpg': [1200, 676],
+  'home-loans-1200.jpg': [1200, 796],
+  'instant-loans-1200.jpg': [1200, 1424],
+  'insurance-1200.jpg': [1200, 800],
+  'mortgage-loans-1200.jpg': [1200, 901],
+  'personal-loans-1200.jpg': [1200, 1800],
+  'plot-and-land-loans-1200.jpg': [1200, 676],
+  'statement-home-1200.jpg': [1200, 800]
+};
