@@ -7,9 +7,9 @@
  * through; no credentials are stored here. No success is reported unless the
  * backend confirms it.
  *
- * The admin proxy strips Secure/Domain from forwarded cookies so a production
- * session can be used on the local http://localhost dev origin. Do not expose
- * this server as a public production host.
+ * The admin proxy strips the upstream Domain so the session cookie is scoped
+ * to the current host. It also strips Secure only on http://localhost; on an
+ * HTTPS deployment the Secure flag is preserved.
  */
 const http = require('node:http');
 const fs = require('node:fs');
@@ -189,16 +189,24 @@ async function proxyHealth(res) {
   }
 }
 
-function forwardSetCookie(upstream, res) {
+function forwardSetCookie(upstream, res, req) {
   const cookies = typeof upstream.headers.getSetCookie === 'function'
     ? upstream.headers.getSetCookie()
     : (upstream.headers.get('set-cookie') ? [upstream.headers.get('set-cookie')] : []);
   if (!cookies.length) return;
-  const localCookies = cookies.map((cookie) => cookie
+  const host = String(req && req.headers && req.headers.host || '');
+  const proto = String(req && req.headers && req.headers['x-forwarded-proto'] || '').split(',')[0].trim()
+    || (req && req.socket && req.socket.encrypted ? 'https' : 'http');
+  const localHttp = proto === 'http' && /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+  const scopedCookies = cookies.map((cookie) => cookie
     .split(';')
-    .filter((part) => !/^\s*(secure|domain=)/i.test(part))
+    .filter((part) => {
+      if (/^\s*domain=/i.test(part)) return false;
+      if (/^\s*secure$/i.test(part) && localHttp) return false;
+      return true;
+    })
     .join('; '));
-  res.setHeader('Set-Cookie', localCookies);
+  res.setHeader('Set-Cookie', scopedCookies);
 }
 
 async function proxyApi(req, res, requestUrl) {
@@ -249,7 +257,7 @@ async function proxyApi(req, res, requestUrl) {
       return;
     }
 
-    forwardSetCookie(response, res);
+    forwardSetCookie(response, res, req);
     res.writeHead(response.status, {
       'Content-Type': response.headers.get('content-type') || 'application/json; charset=utf-8',
       'Cache-Control': 'no-store'
@@ -263,7 +271,7 @@ async function proxyApi(req, res, requestUrl) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   securityHeaders(res);
   const urlPath = req.url || '/';
   const requestUrl = new URL(urlPath, 'http://localhost');
@@ -307,9 +315,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   fs.createReadStream(file).pipe(res);
-});
+}
 
-server.listen(PORT, () => {
-  console.log(`AS Financial premium site: http://localhost:${PORT}`);
-  console.log(`Enquiry API origin: ${API_ORIGIN}`);
-});
+const server = http.createServer(handleRequest);
+
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`AS Financial premium site: http://localhost:${PORT}`);
+    console.log(`Enquiry API origin: ${API_ORIGIN}`);
+  });
+}
+
+module.exports = handleRequest;

@@ -103,8 +103,8 @@ test('signed-out loads use a non-secret hint instead of probing the session endp
 });
 
 test('admin assets are cache-busted after the sign-in improvement', () => {
-  assert.match(html, /assets\/css\/admin\.css\?v=20261127e/, 'admin stylesheet cache key changed with the UI');
-  assert.match(html, /assets\/js\/admin\.js\?v=20261127d/, 'admin script cache key changed with the behaviour');
+  assert.match(html, /assets\/css\/admin\.css\?v=20261127f/, 'admin stylesheet cache key changed with the UI');
+  assert.match(html, /assets\/js\/admin\.js\?v=20261127e/, 'admin script cache key changed with the behaviour');
   assert.match(html, /assets\/js\/admin-sync\.js\?v=20261127d/, 'sync bridge cache key changed with the session guard');
   assert.match(html, /assets\/css\/pro-light\.css\?v=20261126f/, 'shared theme cache key is preserved');
 });

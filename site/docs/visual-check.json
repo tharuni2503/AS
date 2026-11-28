@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T11:17:52.429Z",
+  "generatedAt": "2026-11-28T12:15:53.071Z",
   "origin": "http://localhost:4173",
   "widths": [
     320,
@@ -1776,8 +1776,8 @@
       "overflow": false,
       "h1": "Terms of use.",
       "brokenImages": 0,
-      "headerLinks": 0,
-      "actionButtons": 0,
+      "headerLinks": 10,
+      "actionButtons": 4,
       "consoleErrors": [],
       "jsErrors": []
     },

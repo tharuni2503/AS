@@ -1032,6 +1032,7 @@
     else if (view === 'recovery') renderRecovery();
     else if (view === 'health') renderHealth();
     else if (view === 'audit') renderAudit();
+    labelScrollRegions();
     syncChartRefs();
     requestAnimationFrame(() => requestAnimationFrame(redrawCharts));
   }
@@ -1063,6 +1064,15 @@
       });
     });
     if (changed) { if (notifications.length > 500) notifications.length = 500; save.notifications(); }
+  }
+
+  function labelScrollRegions() {
+    $$('.table-wrap').forEach(function (el) {
+      if (el.scrollWidth <= el.clientWidth + 2) return;
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
+      if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Scrollable table');
+    });
   }
 
   function renderAll() {

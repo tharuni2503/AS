@@ -169,7 +169,7 @@ The console was rebuilt from the reference portal inside `site/public/` and veri
 - The copied client uses the local session-status helper instead of calling `/api/session` directly while signed out, so the private login screen logs no browser errors. Lighthouse re-run after this change scores **Accessibility 100, Best Practices 100** for the admin sign-in.
 - `npm run check` asserts the parity IDs and dependencies, role guard, endpoint allowlist, CSRF header, no demo credentials, private metadata and robots disallow. `npm run audit` asserts `admin.html` is not in the sitemap. `npm run visual` confirms 126 layouts, 0 overflow and 0 JS exceptions.
 
-The mock server and proxy test were removed after testing. The proxy is intended for local development only and must not be exposed as a public production host.
+The mock server and proxy test were removed after testing. The same handler is now exported from `server.cjs` and wrapped by `api/index.js` for a Vercel Node deployment; the upstream cookie `Domain` is always stripped, while `Secure` is removed only on `http://localhost` and preserved on HTTPS.
 
 ## Home loan section
 
@@ -193,3 +193,4 @@ A final pass was run after the enquiry amount/source fix, the form-hardening pas
 - Branding and all photography were switched to the business's own assets from `https://as-financial.vercel.app`; the earlier stock images were removed. See `IMAGE_SOURCES.md`.
 - The top bar and footer now link to the private `/admin.html` console inside this frontend, and the enquiry/admin proxy defaults to the live backend at `https://as-financial.vercel.app`. No further live form submissions or live logins were made during verification.
 - After restarting the local server so the new default took effect, `http://localhost:4173/api/health` proxied the live backend successfully (`200`, `backend: postgres`). The earlier `503` was from the pre-restart process still advertising the old origin; no code change was needed.
+- `server.cjs` now exports its request handler instead of listening on import, and `api/index.js` imports it cleanly as a Vercel Node function. The local `npm start` server was restarted and still serves `/admin.html` with HTTP 200.

@@ -55,7 +55,7 @@ Cloudflare Turnstile is optional and no key is bundled. If the backend has Turns
 - **Premium UI:** a local `assets/css/admin-premium.css` layer restyles the sign-in screen, sidebar, topbar and dashboard in the public ivory/navy/gold and serif/sans language. It is visual only: parity IDs, views, endpoints, roles and backend behaviour remain unchanged.
 - **Privacy:** the console stores no password, session token or credential in browser storage. `robots.txt` disallows `/admin.html`, and the server also returns `X-Robots-Tag: noindex, nofollow`.
 
-`server.cjs` forwards a method-safe allowlist on the same origin. It covers login/session/logout and password flows; enquiries and enquiry IDs; follow-ups and summary; admin analytics, notifications, leads, applications, Google reviews, logo resolution, article import and store; content reads/writes; users, sessions and audit; plus the local `/api/admin/session-status` helper. Dynamic ID routes match one path segment only, and unsupported methods/paths are refused. It strips `Secure`/`Domain` from forwarded cookies so a production session works on `http://localhost`. **This proxy is for local development only; do not expose it as a public production host.** A static-only deployment serves the public pages, but the admin console needs those same-origin routes to be provided by a secured host.
+`server.cjs` forwards a method-safe allowlist on the same origin. It covers login/session/logout and password flows; enquiries and enquiry IDs; follow-ups and summary; admin analytics, notifications, leads, applications, Google reviews, logo resolution, article import and store; content reads/writes; users, sessions and audit; plus the local `/api/admin/session-status` helper. Dynamic ID routes match one path segment only, and unsupported methods/paths are refused. It strips the upstream `Domain` so cookies are scoped to the current host and strips `Secure` only on `http://localhost`; on HTTPS the flag is preserved. The same handler is exported for Vercel through `api/index.js` and `vercel.json`. A static-only deployment serves the public pages, but the admin console needs those same-origin routes.
 
 ## Verify
 
@@ -97,7 +97,7 @@ All maths is pure and lives in `public/assets/js/finance.js`. The UI in `calcula
 
 ## Deployment
 
-The public site is fully static; deploy `site/public/` to any static host. Because detail routes use query strings, no special rewrite rules are needed. The private admin console is the exception: it needs the same-origin API routes described above. Keep the canonical domain in sync in:
+The public pages are static and can be deployed from `site/public/` to any static host. Because detail routes use query strings, no special rewrite rules are needed there. For the private admin console, deploy the `site/` directory to Vercel as a Node project: `api/index.js` wraps the exported `server.cjs` handler and `vercel.json` rewrites all routes to it, so the same-origin API allowlist works in production. `AS_API_ORIGIN` defaults to the existing secured backend and only needs overriding if that origin changes. Keep the canonical domain in sync in:
 
 - every page's `<link rel="canonical">` and Open Graph tags,
 - `scripts/generate-sitemap.js`,
