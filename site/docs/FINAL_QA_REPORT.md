@@ -1,7 +1,7 @@
 # Final QA report — AS Financial Services frontend
 
 **Date:** 2026-11-28  
-**Status:** Local work complete and verified. **Not deployed.** Production still serves the previously deployed code until explicit deployment authorization is given.
+**Status:** Final QA work is complete and verified locally. The new loan-detail card UI is **committed locally but not deployed**; production still serves the previously deployed release until explicit deployment authorization is given.
 
 ## Scope
 
@@ -43,7 +43,7 @@ Scores are Performance / Accessibility / Best Practices / SEO.
 | Contact | 97 / 100 / 100 / 100 | 1.5 s | 2.5 s | 40 ms | 0 |
 | Calculators index | 99 / 100 / 100 / 100 | 1.5 s | 2.1 s | 30 ms | 0 |
 | Calculator | 99 / 100 / 100 / 100 | 1.2 s | 2.1 s | 60 ms | 0 |
-| Loan detail | 97 / 100 / 100 / 100 | 1.5 s | 2.6 s | 30 ms | 0 |
+| Loan detail | 98 / 100 / 100 / 100 | 1.4 s | 2.3 s | 30 ms | 0 |
 | Lenders | 99 / 100 / 100 / 100 | 1.5 s | 2.1 s | 30 ms | 0 |
 | Guides | 99 / 100 / 100 / 100 | 1.3 s | 2.1 s | 20 ms | 0.012 |
 | Guide | 98 / 100 / 100 / 100 | 1.6 s | 2.3 s | 50 ms | 0 |
@@ -66,6 +66,7 @@ Baseline for comparison was Home `77 / 100 / 100 / 100` and Loans `84 / 100 / 10
 
 ### Motion and interaction
 
+- Rebuilt the loan-detail “What it covers” area as four cards with numbered marks and a paired “Typical use / Documents often discussed” card grid. Cards reveal with a staggered native `IntersectionObserver` transition, lift on hover, and stay visible with reduced motion. On mobile, the direction-aware reveal becomes a vertical reveal to avoid horizontal overflow at 320px.
 - Removed GSAP/ScrollTrigger CDN choreography from all public pages and removed `https://cdnjs.cloudflare.com` from CSP.
 - Added native `IntersectionObserver`/rAF motion in `public/assets/js/motion.js`: progressive reveals, staggered cards, hero entrance, scroll progress, genuine count-ups, journey sequence, statement word reveal, and desktop-only parallax.
 - With `prefers-reduced-motion`, decorative motion is disabled while progress, counters, journey state, and all content remain visible and usable.

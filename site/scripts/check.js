@@ -240,7 +240,11 @@ function checkStaticFallbacks() {
       crumb: product.shortTitle,
       lead: `${product.tag}. ${product.bestFor}. ${product.commonUse}.`,
       image: imagePaths(IMAGES.products[product.slug] || 'home-loans-1200.jpg'),
-      bullets: product.bullets.map((item) => `<li>${escapeHtml(item)}</li>`).join(''),
+      bullets: product.bullets.map((item, index) => `<article class="detail-card" aria-label="${escapeHtml(item)}" style="--reveal-index:${index}">
+      <span class="detail-card__mark" aria-hidden="true">✦</span>
+      <span class="detail-card__num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+      <p>${escapeHtml(item)}</p>
+    </article>`).join(''),
       points: product.points.map((item) => `<li>${escapeHtml(item)}</li>`).join(''),
       documents: product.documents.map((group) => `<li><strong>${escapeHtml(group.title)}:</strong> ${escapeHtml(group.items.join(', '))}</li>`).join(''),
       disclaimer: `${product.disclaimer} ${LENDER_DISCLAIMER}`,

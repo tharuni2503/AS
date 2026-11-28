@@ -101,7 +101,11 @@ function renderLoanPage() {
     image.alt = `${product.title} — published product information`;
   }
   const bullets = document.getElementById('detailBullets');
-  if (bullets) bullets.innerHTML = product.bullets.map((item) => `<li>${escape(item)}</li>`).join('');
+  if (bullets) bullets.innerHTML = product.bullets.map((item, index) => `<article class="detail-card" aria-label="${escape(item)}" style="--reveal-index:${index}">
+      <span class="detail-card__mark" aria-hidden="true">✦</span>
+      <span class="detail-card__num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+      <p>${escape(item)}</p>
+    </article>`).join('');
   const points = document.getElementById('detailPoints');
   if (points) points.innerHTML = product.points.map((item) => `<li>${escape(item)}</li>`).join('');
   const docs = document.getElementById('detailDocs');
