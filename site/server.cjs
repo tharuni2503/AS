@@ -176,7 +176,7 @@ async function proxyHealth(res) {
   try {
     const response = await fetch(`${API_ORIGIN}/api/health`, {
       headers: { Accept: 'application/json', 'User-Agent': 'AS-Premium-Site/1.0' },
-      signal: AbortSignal.timeout(5000)
+      signal: AbortSignal.timeout(15000)
     });
     const text = await response.text();
     res.writeHead(response.status, {
