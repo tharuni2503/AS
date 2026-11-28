@@ -56,7 +56,7 @@ test('public polish improves focus, touch, form clarity and reading rhythm', () 
 });
 
 test('admin polish keeps labels readable and mobile actions ergonomic', () => {
-  assert.match(admin, /assets\/css\/admin\.css\?v=20261127f/, 'admin stylesheet cache key changed with the polish');
+  assert.match(admin, /assets\/css\/admin\.css\?v=20261127g/, 'admin stylesheet cache key changed with the polish');
   assert.ok(adminCss.includes('.drawer-head p, .modal-head p { margin-top: 2px; color: var(--muted); font-size: .75rem; }'), 'drawer and modal labels reach 12px');
   assert.ok(adminCss.includes('.login-foot { margin-top: 18px; text-align: center; font-size: .75rem; color: var(--muted); }'), 'signed-out help link reaches 12px');
   assert.ok(adminCss.includes('focus-visible'), 'admin keyboard focus is visible');
@@ -66,7 +66,9 @@ test('admin polish keeps labels readable and mobile actions ergonomic', () => {
   assert.ok(adminCss.includes('prefers-reduced-motion'), 'reduced motion support is retained');
   assert.ok(adminCss.includes('--green: #0f6f52'), 'green badges meet contrast on soft backgrounds');
   assert.ok(adminCss.includes('--amber: #8a5d00'), 'amber badges meet contrast on soft backgrounds');
-  assert.match(admin, /assets\/js\/admin\.js\?v=20261127e/, 'admin script cache key changed with the a11y fix');
+  assert.ok(adminCss.includes('--muted-strong: #5f6b7d'), 'muted badges meet contrast on soft backgrounds');
+  assert.match(admin, /assets\/js\/admin\.js\?v=20261127f/, 'admin script cache key changed with the a11y fix');
   assert.ok(adminJs.includes('function labelScrollRegions()'), 'admin scrollable regions are labelled');
   assert.ok(adminJs.includes("setAttribute('aria-label', 'Scrollable table')"), 'scrollable tables are named for keyboard users');
+  assert.ok(adminJs.includes('aria-label="Show \' + esc(p.name || p.id) + \' on the website"'), 'product visibility switches are named');
 });

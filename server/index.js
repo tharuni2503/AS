@@ -2380,9 +2380,7 @@ const PRIVATE_PATHS = [
   /^\/\.git(\/|$)/i,
   /^\/\.env(\.|$)/i,
   /^\/package(-lock)?\.json$/i,
-  /^\/README\.md$/i,
-  /^\/IMPLEMENTATION_PLAN\.md$/i,
-  /^\/(AS_FINANCIAL_SERVICES_PRE_LAUNCH_AUDIT|AUTHORIZATION_TEST_REPORT|PHASE_1_5_SECURITY_AUDIT|PHASE_1_6_SECURITY_REPORT|POSTGRES_AUTHORIZATION_REPORT)\.md$/i
+  /^\/[^/]+\.md$/i
 ];
 
 app.use((req, res, next) => {

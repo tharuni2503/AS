@@ -1068,7 +1068,6 @@
 
   function labelScrollRegions() {
     $$('.table-wrap').forEach(function (el) {
-      if (el.scrollWidth <= el.clientWidth + 2) return;
       if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
       if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
       if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Scrollable table');
@@ -2074,7 +2073,7 @@
         '<td data-label="Max amount">' + (p.maxAmount ? compact(p.maxAmount) : '—') + '</td>' +
         '<td data-label="Tenure">' + esc(p.tenure) + '</td>' +
         '<td data-label="Enquiries">' + leadCount + '</td>' +
-        '<td data-label="Visible"><label class="switch"><input type="checkbox" data-toggle="product" data-id="' + esc(p.id) + '" ' + (p.visible ? 'checked' : '') + '><span></span></label></td>' +
+        '<td data-label="Visible"><label class="switch"><input type="checkbox" data-toggle="product" data-id="' + esc(p.id) + '" aria-label="Show ' + esc(p.name || p.id) + ' on the website" ' + (p.visible ? 'checked' : '') + '><span></span></label></td>' +
         '<td data-label="Actions"><div class="row-actions">' +
           '<button class="a-btn-icon" data-action="edit-product" data-id="' + esc(p.id) + '" title="Edit" aria-label="Edit product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
           '<button class="a-btn-icon danger" data-action="delete-product" data-id="' + esc(p.id) + '" title="Delete" aria-label="Delete product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +

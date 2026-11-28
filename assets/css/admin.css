@@ -18,6 +18,7 @@
   --bg: #F5F6F8;
   --ink: #202938;
   --muted: #667085;
+  --muted-strong: #5f6b7d;
   --muted-2: #8392a6;
   --line: #e0e8f1;
   --line-soft: #edf2f7;
@@ -511,7 +512,7 @@ table.table, .data-table { min-width: 560px; }
 .badge-documents { background: #fdf0e2; color: #b2651c; }
 .badge-sanctioned, .badge-disbursed, .badge-active, .badge-accepted, .badge-approved, .badge-completed, .b-green, .badge-completed-state { background: var(--green-soft); color: var(--green); }
 .badge-lost, .badge-rejected, .badge-declined, .badge-overdue, .badge-high, .b-red { background: var(--red-soft); color: var(--red); }
-.badge-inactive, .badge-low, .badge-none, .badge-scheduled, .b-gray { background: #eef1f5; color: var(--muted); }
+.badge-inactive, .badge-low, .badge-none, .badge-scheduled, .b-gray { background: #eef1f5; color: var(--muted-strong); }
 .badge-today, .badge-upcoming { background: var(--blue-soft); color: var(--blue); }
 .badge-pending, .badge-state-pending { border: 1px solid #f0d99e; background: var(--amber-soft); color: var(--amber); }
 .badge-state-acknowledged { border: 1px solid #cfe0ef; background: var(--blue-soft); color: var(--blue); }

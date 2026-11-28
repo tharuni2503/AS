@@ -43,7 +43,7 @@ test('protected endpoints reject unauthenticated requests', async () => {
 });
 
 test('sensitive static paths are blocked', async () => {
-  const paths = ['/IMPLEMENTATION_PLAN.md', '/README.md', '/package.json', '/.env', '/server/index.js', '/data/db.json'];
+  const paths = ['/OLD_REPORT.md', '/README.md', '/package.json', '/.env', '/server/index.js', '/data/db.json'];
   for (const p of paths) {
     const { res } = await fetchSafe(p);
     assert.equal(res.status, 404, `${p} expected 404, got ${res.status}`);
