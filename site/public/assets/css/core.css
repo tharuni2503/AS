@@ -487,14 +487,14 @@ button {
   position: relative;
   height: var(--header-h);
   border-bottom: 1px solid transparent;
-  background: rgba(248, 247, 242, 0);
+  background: var(--ivory);
   transition: background 0.5s var(--ease), border-color 0.5s var(--ease), box-shadow 0.5s var(--ease), height 0.4s var(--ease);
 }
 
 .site-header.is-stuck {
   height: 72px;
   border-bottom-color: var(--line);
-  background: rgba(248, 247, 242, 0.92);
+  background: var(--ivory);
   box-shadow: 0 12px 40px -34px rgba(10, 23, 40, 0.65);
   backdrop-filter: blur(18px);
 }
@@ -688,7 +688,7 @@ button {
 }
 
 .nav__link[aria-current='page'] {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 
 .header__actions {
@@ -705,7 +705,7 @@ button {
 }
 
 .header__phone span {
-  color: var(--gold);
+  color: var(--gold-ink);
   margin-right: 6px;
 }
 
@@ -1273,7 +1273,7 @@ html.motion-ready .hero.animating [data-hero-fade] {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--gold);
+  color: var(--gold-ink);
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.13em;
@@ -1285,7 +1285,7 @@ html.motion-ready .hero.animating [data-hero-fade] {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--gold);
+  background: var(--gold-ink);
 }
 
 .chip {
