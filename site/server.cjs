@@ -156,7 +156,7 @@ async function proxyEnquiry(req, res) {
         'User-Agent': 'AS-Premium-Site/1.0'
       },
       body,
-      signal: AbortSignal.timeout(10000)
+      signal: AbortSignal.timeout(15000)
     });
     const text = await response.text();
     res.writeHead(response.status, {
@@ -164,7 +164,8 @@ async function proxyEnquiry(req, res) {
       'Cache-Control': 'no-store'
     });
     res.end(text);
-  } catch {
+  } catch (error) {
+    console.error('[enquiry] proxy failed:', error && error.stack ? error.stack : error);
     sendJson(res, 503, {
       ok: false,
       error: 'Our enquiry service is temporarily unavailable. Please call or WhatsApp our advisor instead.'
