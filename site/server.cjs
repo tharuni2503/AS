@@ -152,7 +152,7 @@ async function proxyEnquiry(req, res) {
       headers: {
         'Content-Type': req.headers['content-type'] || 'application/json',
         Accept: 'application/json',
-        'X-Forwarded-For': req.socket.remoteAddress || '',
+        'X-Forwarded-For': ((req.socket && req.socket.remoteAddress) || (req.headers && req.headers['x-forwarded-for']) || ''),
         'User-Agent': 'AS-Premium-Site/1.0'
       },
       body,
@@ -231,7 +231,7 @@ async function proxyApi(req, res, requestUrl) {
   const headers = {
     accept: 'application/json',
     'user-agent': 'AS-Premium-Admin/1.0',
-    'x-forwarded-for': req.socket.remoteAddress || ''
+    'x-forwarded-for': ((req.socket && req.socket.remoteAddress) || (req.headers && req.headers['x-forwarded-for']) || '')
   };
   if (req.headers.cookie) headers.cookie = req.headers.cookie;
   if (req.headers['x-csrf-token']) headers['x-csrf-token'] = req.headers['x-csrf-token'];
