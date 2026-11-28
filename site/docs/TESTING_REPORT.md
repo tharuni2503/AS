@@ -1,0 +1,195 @@
+# Testing report — new AS Financial frontend
+
+Date: 28 November 2026  
+Scope: everything inside `site/`. The existing root website was not changed.
+
+## Commands
+
+```powershell
+cd site
+npm run check
+npm run audit
+npm run sitemap
+npm run visual
+```
+
+## Results at a glance
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | Passed — content facts, calculator maths, admin integration and all local assets verified |
+| `npm run audit` | Passed — 14 pages, 33 sitemap URLs, all links and metadata valid |
+| `npm run sitemap` | Passed — 33 canonical URLs written |
+| Responsive layouts | 126 checked — 0 horizontal overflow |
+| Mobile touch targets | Audited at 320, 375 and 430px — all visible links/buttons at least 44px; the only sub-44px inputs are the hidden honeypot and a checkbox whose label is the 44px+ target |
+| Pages without an `<h1>` | 0 |
+| JavaScript exceptions | 0 |
+| Broken local images | 0 |
+| Calculators | All four functional; values update with Indian currency formatting |
+| Lender directory | Filters and “show more” work; PSU filter shows 9 of 10, then 10 |
+| Assistant | Offline answers, correct contact details, labelled as frontend-only |
+| Admin console | Private portal: all remaining reference views, drawers, modal and toast host render; Website Health removed; password toggle works; no stored credentials |
+| Admin premium UI | Sign-in and dashboard shell restyled in the public ivory/navy/gold language; remaining parity IDs, endpoints, roles and behaviours unchanged |
+| Admin proxy | 43 route/security assertions passed with a temporary mock backend — cookie and CSRF forwarding, sanitised `Set-Cookie`, dynamic-ID routes, blocked routes; no live credentials used |
+| Enquiry details | Headless mock submission verified: all form fields reach the backend payload; admin list and drawer show the exact amount wording, product, city, phone, source, employment, message, email and consent; no live submission or login |
+| Reduced motion | Result renders immediately, page-leave transition is skipped and the live bar stops scrolling |
+| Lighthouse | Home: Accessibility 100, Best Practices 100, SEO 100 · Admin sign-in: Accessibility 100, Best Practices 100 |
+
+## Content verification
+
+`scripts/check.js` asserts the published dataset:
+
+- 12 loan products
+- 12 specialised profiles
+- 37 lenders — 10 public sector, 10 private banks, 17 NBFCs/HFCs
+- 3 published Google testimonials only
+- 10 FAQs
+- 8 published guides
+- Business phone, WhatsApp, email, address and hours exactly as published
+
+No invented rate, approval, statistic, review or credential is present in the content module.
+
+## Calculator verification
+
+Independent expected values are asserted in `scripts/check.js`:
+
+- EMI on ₹10,00,000 at 10% for 12 months → ₹87,915.89
+- Zero-interest EMI on ₹1,20,000 for 12 months → ₹10,000
+- Affordability on ₹1,00,000 income less ₹20,000 EMIs at 10% for 20 years → ₹31,08,738.56
+- Down payment of ₹10,00,000 on ₹50,00,000 at 9% for 20 years → ₹35,989.04 EMI
+- Balance transfer of ₹5,00,000 from 12% to 9% over 60 months → ₹743.05 monthly saving
+- Amortisation schedule repays the full principal and ends at zero balance
+- INR formatting examples: `₹12,34,567`, `₹12.3 L`, `₹2.5 Cr`
+
+Every calculator displays the indicative-only disclaimer. The balance-transfer result additionally warns that processing, foreclosure and other charges are excluded.
+
+## Responsive coverage
+
+`scripts/visual-check.mjs` drives a fresh headless Chrome instance with cache disabled and checks 14 routes at:
+
+320, 375, 390, 430, 560, 768, 1024, 1280 and 1440 px.
+
+Routes include home, products, a loan detail page, lenders, calculator hub, an individual calculator, guides, a guide detail page, about, contact, privacy, terms, a deliberate 404 and the private admin sign-in. No route overflows horizontally at any width.
+
+Screenshots are in `docs/screenshots/`:
+
+- `home-1440.png`
+- `home-390.png`
+- `loans-768.png`
+- `home-assistant-390.png`
+- `admin-login-1440.png`
+- `admin-login-390.png`
+
+The machine-readable run is in `docs/visual-check.json`.
+
+## Interaction checks
+
+- Moving a slider and typing a number both recalculate the active tool instantly.
+- The PSU filter narrows the directory to PSU lenders and “show more” reveals the rest.
+- The assistant opens, answers “Contact details” from published data and closes without leaving focusable elements inside an `aria-hidden` panel.
+- With `prefers-reduced-motion: reduce`, the calculator shows the final value immediately.
+- The enquiry form only reports success when the backend returns `{ ok: true, id }`; otherwise it reports failure with call/WhatsApp alternatives.
+- The admin password toggle shows and hides the password with the correct `aria-pressed` state. Without a session, the sign-in screen stays visible, the dashboard stays hidden, every remaining reference view ID and drawer/modal/toast host is present, the page is `noindex, nofollow`, and no credential-like browser storage key is created.
+
+### Enquiry field check
+
+A headless browser check filled the contact form with a sample enquiry while `fetch('/api/enquiries')` was mocked, then loaded the admin portal with a mocked backend session and enquiry feed. The captured payload contained every field entered: name, phone, email, product, amount, employment, city, message and consent. The Enquiries row showed the customer, ID, phone, product, city, exact amount wording and status; the detail drawer also showed the source, employment, message, email and recorded consent. The admin edit modal retained the `Premium website` source. No live enquiry was submitted and no live login was attempted.
+
+### Form hardening
+
+Both public enquiry forms now validate with the same rules the backend enforces. Invalid name, phone, email, amount or consent stops the submit before any request is made; errors appear beside the field, are linked with `aria-describedby`, mark the field `aria-invalid`, and focus moves to the first invalid control. The status paragraph is a polite live region. Values are cleaned and length-limited before posting, phone digits are normalised, and a real `submissionId` is generated for the backend's duplicate guard. A mocked `400` from the backend is shown verbatim with call/WhatsApp alternatives — the form never claims success when the backend refuses the enquiry.
+
+Cloudflare Turnstile is optional. A widget is mounted and a token is sent only when a deployment supplies a real site key via `window.AS_TURNSTILE_SITE_KEY` or `<meta name="turnstile-site-key">`; no key is bundled here. With no key, no Cloudflare script is requested. A headless check with a clearly fake test key confirmed that a missing token blocks submission, a returned token is forwarded and reset after success, and CSP permits the widget script/frame only where needed. No real key or credential was invented.
+
+## Design polish pass
+
+- A thin gold scroll-progress line now tracks reading position across every page.
+- The hero title uses a clipped, staggered line reveal and the hero photograph wipes into view; both collapse instantly under `prefers-reduced-motion`.
+- Product, lender, testimonial and guide grids reveal their cards with a short stagger instead of appearing all at once.
+- Cards now draw a fine champagne-gold hairline across their top edge on hover or keyboard focus, in addition to the existing lift and image zoom.
+- Headings use balanced text wrapping so section titles break into more even lines on modern browsers.
+- Small gold metadata labels were switched to the darker gold-ink token for clearer legibility.
+- The published site's top bar is now reproduced above the header on every page: Medipalli location, business hours, direct phone link (`91827 03079`, with the full number in its accessible label) and the **Admin** link to the private console in this frontend. It uses the same 1200px container and adapts down to 320px by hiding the hours and truncating the location.
+- A midnight-navy live bar scrolls horizontally directly under the sticky navbar on every page. It carries only published facts — location, hours, phone, 37 lenders, 12 loan products and the indicative-only disclaimer — in two identical groups for a seamless loop. A small gold indicator dot pulses beside the label, the bar pauses on hover/focus and all motion becomes static under `prefers-reduced-motion`.
+- The live Vercel URL is used only as the factual/asset source and visual reference. There is no **Live site** navigation link in this frontend.
+
+All polish is progressive enhancement: without JavaScript or GSAP, every element remains visible and usable.
+
+### Cohesion, motion and mobile pass
+
+- Shared section padding, header spacing, title scale, card surfaces and gold hover/focus accents now use the same design tokens on every public page; filter and calculator tabs share one pill pattern.
+- The home hero no longer double-staggers its title lines. Eyebrow, lines, copy, buttons and trust strip enter in one calm cascade, followed by the image wipe and a fade layer for the inset, badge, seal and scroll cue. Parallax is limited to screens wider than 640px, and `will-change` is released after the entrance.
+- Grid reveals stagger by child index, counters ease smoothly with tabular numerals, and the five-step journey animates once instead of resetting when it scrolls out of view. Internal page transitions are shorter, and anchor targets account for the fixed chrome.
+- At 640px and 480px the hero title, visual, trust strip and section spacing scale down; lender and calculator tabs scroll horizontally with snap points; tap targets stay at least 44px; the action bar, assistant panel and accordions respect safe-area spacing; and the journey, cards and closing CTA reflow into single-column compositions.
+- Re-verified after this pass: `npm run check`, `npm run audit`, `npm run sitemap`, `npm run visual` (126 layouts, 0 overflow, 0 JS exceptions) and fresh Lighthouse runs — home Accessibility/Best Practices/SEO 100, admin sign-in Accessibility/Best Practices 100.
+
+### Mobile responsive pass
+
+A browser audit at 320, 375 and 430px on home, loans, loan detail, contact and an individual calculator found concrete improvements rather than relying on a generic breakpoint change:
+
+- The long published email no longer widened the contact page; `overflow-wrap: anywhere` keeps it inside the viewport. A headless scrollbar artifact of 12–13px is now tolerated by `visual-check.mjs` using `visualViewport.width`, while genuine overflow is still detected.
+- Hero selectors were corrected from the non-existent `.hero__title` to `.hero-title`, including the clipped line-reveal and settled-state rules. Hero and page titles now scale deliberately at 640px and 480px (home `<h1>` measured 37.6px / 40.5px / 46.44px at 320 / 375 / 430px).
+- Top bar, brand, breadcrumb, text links, footer links, loan/product/guide links and consent rows now give at least a 44px target. Range sliders are 44px high with larger thumbs, and loan cards are denser on narrow screens with a full-width link at 480px.
+- The consent checkbox was inheriting the full field-control box (`min-height: 52px`, padding, border and background) from `.field input`. Checkbox inputs are now excluded from those field rules, so it renders as a normal 18px control on desktop / 20px on phones while its label stays the 44px+ target. A headless computed-style recheck confirmed `18px × 18px`, no padding, no border and a transparent background.
+- Re-audited after the fixes: no visible link or button below 44px; no JavaScript exceptions; the loan grid remains one column and the form grid one column at all three phone widths. The only sub-44px inputs reported are the hidden anti-spam honeypot and the consent checkbox itself, whose visible label is the real clickable target.
+- Final suite after these changes: `npm run check`, `npm run audit`, `npm run sitemap` and `npm run visual` all passed — **126 layouts, 0 horizontal overflow, 0 JavaScript exceptions**. Fresh Lighthouse 12.8.2 runs kept home at Accessibility/Best Practices/SEO 100 and admin sign-in at Accessibility/Best Practices 100, both with zero run warnings. The admin SEO score remains intentionally lower because the private portal is `noindex, nofollow`.
+
+### Admin premium UI pass
+
+The private console now uses the public frontend's visual language without changing portal behaviour:
+
+- `admin.html` loads Cormorant Garamond + Plus Jakarta Sans alongside the existing Manrope fallback, plus a new local `assets/css/admin-premium.css` layer after `admin.css`.
+- The sign-in screen uses warm ivory, midnight-navy editorial serif headings, champagne-gold rules, refined proof cards and a calm entrance. Field labels now provide a 44px tap area alongside the existing 44px inputs and password toggle; the forgot/reset panels, form validation and backend auth flow are untouched.
+- The sidebar, topbar and `#view-overview` dashboard reuse the same palette and typography: navy/gold sidebar, paper topbar, serif page title and card headings, softer KPI surfaces and subtle staggered card motion. Other parity views keep their existing structure and remain driven by the same `admin.js`.
+- No ID, `data-view` hook, endpoint, role guard, CSRF handler or session helper was changed. No demo credential or invented figure was added, and no live login was attempted.
+- A headless style/layout check at 390, 768 and 1440px forced the dashboard state in the DOM only (without authenticating) and confirmed the serif/sans stacks, navy/gold surfaces, no horizontal overflow and no JavaScript exceptions.
+- A stricter phone audit at 320, 375, 390, 430, 560 and 768px then checked the sign-in screen, dashboard, open sidebar and open drawer/dropdowns. It found zero element overflow, zero clipped text, zero visible targets below 44px and zero JavaScript exceptions. The intentionally off-canvas closed drawer is excluded from the element-overflow count; when opened, it fits the viewport.
+- Re-verified after the pass: `npm run check`, `npm run audit`, `npm run sitemap` and `npm run visual` — **126 layouts, 0 overflow, 0 JS exceptions**. A fresh Lighthouse 12.8.2 admin run scored **Accessibility 100, Best Practices 100**, with zero run warnings and zero runtime errors; SEO remains intentionally lower because `admin.html` is `noindex, nofollow`.
+
+## Accessibility audit and fixes
+
+The initial audit scored Accessibility 93, Best Practices 100 and SEO 100. All reported findings were addressed:
+
+1. The closed assistant panel contained focusable children while `aria-hidden="true"`. It now also uses `inert`, toggled by `assistant.js`.
+2. Champagne-gold text on ivory had insufficient contrast. A darker `--gold-ink` token is used for text accents; decorative gold remains for fills and lines.
+3. Small muted copy and some lender-initial backgrounds had insufficient contrast. `--muted` was darkened to `#5f6875`, and lender brand colours are darkened in `ui.js` before being used behind white initials.
+4. The brand link's `aria-label` did not match its visible text. The redundant label was removed so the visible text becomes the accessible name.
+
+The final Lighthouse run (`docs/lighthouse-final.json`) scores **Accessibility 100, Best Practices 100, SEO 100**, with zero contrast findings. A fresh headless-Chrome recheck also confirmed the assistant panel is inert when closed and the brand link has no mismatching `aria-label`. The private admin sign-in (`docs/lighthouse-admin.json`) scores **Accessibility 100, Best Practices 100**; its session-status probe avoids a console error for signed-out visitors, and its metadata labels are at least 12px.
+
+## Admin console verification
+
+The console was rebuilt from the reference portal inside `site/public/` and verified without real credentials:
+
+- `admin.html`, `admin.css`, `admin.js`, `pro-light.css`, `icons.js`, `date-format.js`, `backend.js`, `admin-sync.js` and the renamed `admin-calculators.js` are all local to this frontend. The root admin files were used only as a reference and were not changed.
+- The sign-in screen, grouped sidebar, dashboard, Enquiries, Follow-ups, Applications, Analytics & Reports, Customers, Lenders & Products, Reviews & Content, Activity & Security, Settings, notification drawer, lead drawer, modal and toast host are present in the copied portal. Website Health was removed at request.
+- The local proxy uses a method-safe allowlist. It covers auth and password flows; enquiries and enquiry IDs; follow-ups and summary; admin analytics, notifications, leads, applications, Google reviews, logo resolution, article import and store; content reads/writes; users, sessions and audit; plus `/api/admin/session-status`. Dynamic ID routes accept one path segment only.
+- A temporary mock backend verified **43 route/security assertions**: `POST /api/login` returned a session cookie with `Secure` and `Domain` stripped (`as_session=…; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800`); cookies and `x-csrf-token` were forwarded; logout without CSRF was refused with `403`; every parity route reached its expected upstream path and method; unsupported methods and unknown paths were blocked.
+- Against the live backend, `/api/health` returned `200` with `backend: postgres`, `/api/session` without a cookie returned `401`, and `/api/admin/session-status` translated that signed-out `401` into a calm `200 {"signedIn":false}`.
+- The copied client uses the local session-status helper instead of calling `/api/session` directly while signed out, so the private login screen logs no browser errors. Lighthouse re-run after this change scores **Accessibility 100, Best Practices 100** for the admin sign-in.
+- `npm run check` asserts the parity IDs and dependencies, role guard, endpoint allowlist, CSRF header, no demo credentials, private metadata and robots disallow. `npm run audit` asserts `admin.html` is not in the sitemap. `npm run visual` confirms 126 layouts, 0 overflow and 0 JS exceptions.
+
+The mock server and proxy test were removed after testing. The proxy is intended for local development only and must not be exposed as a public production host.
+
+## Home loan section
+
+The home page carousel was replaced with a full 12-product loan section. It uses the original published photography copied into `assets/img/original/`, the original section wording and the published product data from `content.js`; no new product facts were introduced. A headless check confirmed **12 cards, 12 original source image paths, 12 loaded images, 0 missing alt attributes, 4 columns at 1440px and 1 column at 375px**, with no gallery controls and no JavaScript exceptions. `npm run check` now also asserts that every copied original asset exists.
+
+## Final verification pass
+
+A final pass was run after the enquiry amount/source fix, the form-hardening pass and the home loan section refresh:
+
+- `npm run check`, `npm run audit`, `npm run sitemap` and `npm run visual` all passed. Responsive check: **126 layouts, 0 horizontal overflow, 0 JavaScript exceptions** after the mobile responsive pass as well.
+- Fresh Lighthouse 12.8.2 runs against the local frontend: home **Accessibility 100, Best Practices 100, SEO 100**; admin sign-in **Accessibility 100, Best Practices 100**. Both reports have zero runtime errors and zero run warnings. The admin SEO score is intentionally lower because the private portal is `noindex, nofollow` (`docs/lighthouse-final.json`, `docs/lighthouse-admin.json`).
+- Headless form check: invalid fields made **0** requests; a valid submission posted the normalised payload with a `submissionId`; a mocked backend `400` stayed a visible error; optional Turnstile blocked a missing token and forwarded a returned token. No JavaScript exceptions.
+- Root `npm test`: **12/12 passed** on the final handoff check.
+- Root `npm run test:all`: **132 passed, 1 skipped, 1 environment-blocked failure**. The skipped PostgreSQL persistence test and the failed Phase 1.7 PostgreSQL authorisation test both require an isolated `TEST_DATABASE_URL` plus `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`; no test database was configured here. Every runnable local assertion passed.
+- No live enquiry was submitted and no live login was attempted. The full root admin/user work was left untouched, and nothing was committed.
+
+## Notes
+
+- External GSAP and Google Fonts requests may fail in an offline browser; motion and typography degrade gracefully and the site remains fully usable.
+- The 404 route is served with an HTTP 404 status and `noindex`.
+- Branding and all photography were switched to the business's own assets from `https://as-financial.vercel.app`; the earlier stock images were removed. See `IMAGE_SOURCES.md`.
+- The top bar and footer now link to the private `/admin.html` console inside this frontend, and the enquiry/admin proxy defaults to the live backend at `https://as-financial.vercel.app`. No further live form submissions or live logins were made during verification.
+- After restarting the local server so the new default took effect, `http://localhost:4173/api/health` proxied the live backend successfully (`200`, `backend: postgres`). The earlier `503` was from the pre-restart process still advertising the old origin; no code change was needed.

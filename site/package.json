@@ -1,0 +1,18 @@
+{
+  "name": "as-financial-premium-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Original premium frontend for AS Financial Services & Solutions",
+  "scripts": {
+    "start": "node server.cjs",
+    "dev": "node --watch server.cjs",
+    "check": "node scripts/check.js",
+    "audit": "node scripts/audit.js",
+    "sitemap": "node scripts/generate-sitemap.js",
+    "visual": "node scripts/visual-check.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#F8F7F2" />
+  <title>Financial Calculator | AS Financial Services &amp; Solutions</title>
+  <meta name="description" content="Indicative financial calculators from AS Financial Services &amp; Solutions. Results are illustrative and subject to lender policy." />
+  <link rel="canonical" href="https://as-financial-services-psi.vercel.app/calculator.html?tool=emi" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Financial Calculator | AS Financial Services" />
+  <meta property="og:description" content="Explore indicative EMI, affordability, down payment and balance transfer scenarios." />
+  <meta property="og:url" content="https://as-financial-services-psi.vercel.app/calculator.html?tool=emi" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="assets/css/core.css" />
+  <link rel="stylesheet" href="assets/css/pages.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script type="module" src="assets/js/site.js"></script>
+</head>
+<body data-page="calculators" data-view="calculator">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="siteHeaderMount"></div>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap page-hero__inner">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="calculators.html">Calculators</a><span>/</span><span id="calcCrumb">EMI</span></nav>
+        <p class="eyebrow" data-reveal>Interactive tool</p>
+        <h1 class="page-title" data-reveal id="calcPageTitle">EMI Calculator</h1>
+        <p class="page-hero__lead" data-reveal>Move a slider or type a value. The breakdown updates instantly using Indian rupee formatting and a reducing-balance method.</p>
+      </div>
+    </section>
+
+    <section class="section section--tight" aria-labelledby="calcWidgetTitle">
+      <div class="wrap">
+        <div class="calc-tabs" role="group" aria-label="Calculator tools">
+          <a class="calc-tab filter-tab" href="calculator.html?tool=emi" data-tool="emi">EMI</a>
+          <a class="calc-tab filter-tab" href="calculator.html?tool=affordability" data-tool="affordability">Affordability</a>
+          <a class="calc-tab filter-tab" href="calculator.html?tool=down-payment" data-tool="down-payment">Down payment</a>
+          <a class="calc-tab filter-tab" href="calculator.html?tool=balance-transfer" data-tool="balance-transfer">Balance transfer</a>
+        </div>
+        <div class="calc-shell">
+          <div class="calc-panel" data-reveal><h2 class="card__title" id="calcWidgetTitle">EMI Calculator</h2><p class="calc-panel__intro" id="calcWidgetIntro">See how amount, rate and tenure shape a monthly payment.</p><div id="calcControls"></div></div>
+          <div class="result" id="calcResult" data-reveal="right" style="--reveal-delay:100ms"></div>
+        </div>
+        <p class="disclaimer">Indicative only — not an offer, quote or approval. Lender fees, taxes, insurance and final terms are not included. Credit is subject to lender approval.</p>
+      </div>
+    </section>
+
+    <section class="section section--paper" aria-labelledby="nextTitle">
+      <div class="wrap">
+        <div class="section-head"><div class="section-head__copy"><p class="eyebrow" data-reveal>Keep exploring</p><h2 class="section-title" id="nextTitle" data-reveal>Put the numbers in <em>context.</em></h2></div></div>
+        <div class="grid grid--3">
+          <a class="calc-tile" href="loans.html" data-reveal><span class="calc-tile__num">✦</span><h3>Loan products</h3><p>Review every published product category and specialised profile.</p></a>
+          <a class="calc-tile" href="guides.html" data-reveal style="--reveal-delay:70ms"><span class="calc-tile__num">✦</span><h3>Guides</h3><p>Understand documents, credit profiles and balance transfers.</p></a>
+          <a class="calc-tile" href="contact.html#enquiry" data-reveal style="--reveal-delay:140ms"><span class="calc-tile__num">✦</span><h3>Speak to an advisor</h3><p>Share your profile for a discussion grounded in lender policy.</p></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="siteFooterMount"></div>
+  <div id="actionBarMount"></div>
+</body>
+</html>

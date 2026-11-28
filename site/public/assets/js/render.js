@@ -1,0 +1,167 @@
+// Renders factual content into page-specific mounts using content.js.
+import {
+  PRODUCTS, SPECIAL_PROFILES, PROFILE_DISCLAIMER, LENDERS, LENDER_CATEGORIES,
+  TESTIMONIALS, FAQS, GUIDES, IMAGES, HOME_LOAN_IMAGES, DOCUMENTS, FORM,
+  ABOUT, BUSINESS, LEGAL
+} from './content.js';
+
+const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[ch]));
+
+const img = (file, alt, extra = '') => {
+  const small = file.replace('-1200.jpg', '-800.jpg');
+  return `<img src="assets/img/${file}" srcset="assets/img/${small} 800w, assets/img/${file} 1200w" sizes="(max-width: 700px) 100vw, 33vw" alt="${escape(alt)}" loading="lazy" decoding="async" ${extra} />`;
+};
+
+function productCard(product, index) {
+  return `<article class="product-card" data-reveal style="--reveal-delay:${(index % 4) * 80}ms">
+    <div class="product-card__media">${img(IMAGES.products[product.slug] || 'home-loans-1200.jpg', product.title)}</div>
+    <div class="product-card__body">
+      <span class="product-card__tag">${escape(product.tag)}</span>
+      <h3 class="product-card__title">${escape(product.title)}</h3>
+      <ul class="product-card__list">${product.bullets.slice(0, 3).map((b) => `<li>${escape(b)}</li>`).join('')}</ul>
+      <a class="product-card__link" href="loan-detail.html?product=${product.slug}">Explore ${escape(product.shortTitle)} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 14 0m-6-6 6 6-6 6"/></svg></a>
+    </div>
+  </article>`;
+}
+
+function homeLoanCard(product, index) {
+  const visual = HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'];
+  return `<article class="loan-card" data-reveal style="--reveal-delay:${(index % 4) * 80}ms">
+    <div class="loan-card__media">
+      <img src="assets/img/original/${visual.file}" alt="${escape(visual.alt)}" width="${visual.width}" height="${visual.height}" loading="lazy" decoding="async" />
+    </div>
+    <div class="loan-card__body">
+      <span class="loan-card__tag">${escape(product.tag)}</span>
+      <h3 class="loan-card__title">${escape(product.title)}</h3>
+      <ul class="loan-card__list">${product.bullets.map((bullet) => `<li>${escape(bullet)}</li>`).join('')}</ul>
+      <div class="loan-card__foot">
+        <span>Subject to lender policy</span>
+        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">Explore <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </article>`;
+}
+
+function guideCard(guide, index) {
+  const file = IMAGES.guides[guide.slug] || 'guide-documents-commonly-needed-for-a-home-loan-1200.jpg';
+  return `<article class="guide-card" data-reveal style="--reveal-delay:${(index % 3) * 90}ms">
+    <div class="guide-card__media">${img(file, guide.title)}</div>
+    <div class="guide-card__body">
+      <div class="guide-card__meta"><span>${escape(guide.category)}</span><span>${escape(guide.readTime)}</span></div>
+      <h3 class="guide-card__title">${escape(guide.title)}</h3>
+      <p class="guide-card__excerpt">${escape(guide.excerpt)}</p>
+      <a class="guide-card__link" href="guide.html?guide=${guide.slug}">Read guide →</a>
+    </div>
+  </article>`;
+}
+
+function faqItem(faq, index) {
+  return `<div class="accordion__item" data-reveal style="--reveal-delay:${Math.min(index, 5) * 50}ms">
+    <button class="accordion__trigger" type="button" aria-expanded="false" id="faq-trigger-${index}" aria-controls="faq-panel-${index}">${escape(faq.question)}<span class="accordion__icon" aria-hidden="true"></span></button>
+    <div class="accordion__panel" id="faq-panel-${index}" role="region" aria-labelledby="faq-trigger-${index}"><div><p>${escape(faq.answer)}</p></div></div>
+  </div>`;
+}
+
+function quoteCard(testimonial, index) {
+  const initials = testimonial.name.split(' ').map((part) => part[0]).slice(0, 2).join('');
+  return `<article class="quote-card" data-reveal style="--reveal-delay:${index * 90}ms">
+    <span class="quote-card__mark" aria-hidden="true">“</span>
+    <blockquote>${escape(testimonial.quote.replace(/^“|”$/g, ''))}</blockquote>
+    <div class="quote-card__foot"><span class="quote-card__avatar" aria-hidden="true">${escape(initials)}</span><div><span class="quote-card__name">${escape(testimonial.name)}</span><span class="quote-card__source">${escape(testimonial.product)} · ${escape(testimonial.source)}</span></div></div>
+  </article>`;
+}
+
+function profilePills() {
+  return SPECIAL_PROFILES.map((item) => `<span class="profile-pill">${escape(item.name)}</span>`).join('');
+}
+
+function mount(id, html) {
+  const node = document.getElementById(id);
+  if (node) node.innerHTML = html;
+}
+
+function initHome() {
+  mount('homeLoans', PRODUCTS.map(homeLoanCard).join(''));
+  mount('homeProducts', PRODUCTS.map(productCard).join(''));
+  mount('homeProfiles', profilePills());
+  mount('homeTestimonials', TESTIMONIALS.map(quoteCard).join(''));
+  mount('homeFaqs', FAQS.map(faqItem).join(''));
+  mount('homeGuides', GUIDES.slice(0, 3).map(guideCard).join(''));
+}
+
+function initLoans() {
+  mount('loansGrid', PRODUCTS.map(productCard).join(''));
+  mount('loansProfiles', profilePills());
+  mount('documentsGrid', DOCUMENTS.categories.map((group, index) => `<article class="card" data-reveal style="--reveal-delay:${index * 70}ms"><div class="card__body"><span class="tag">Document group</span><h3 class="card__title">${escape(group.title)}</h3><ul class="product-card__list">${group.items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul></div></article>`).join(''));
+  mount('expectList', DOCUMENTS.initialDiscussion.items.map((item, index) => `<li><span class="step__num">0${index + 1}</span><div><strong>${escape(item.split('.')[0])}</strong><p>${escape(item)}</p></div></li>`).join(''));
+  const disclaimer = document.getElementById('profileDisclaimer');
+  if (disclaimer) disclaimer.textContent = PROFILE_DISCLAIMER;
+}
+
+function initGuides() {
+  mount('guidesGrid', GUIDES.map(guideCard).join(''));
+}
+
+function initLenders() {
+  Object.entries(LENDER_CATEGORIES).forEach(([key, label]) => {
+    const node = document.getElementById(`lenderLabel-${key}`);
+    if (node) node.textContent = label;
+  });
+  const total = document.getElementById('lenderTotal');
+  if (total) total.textContent = LENDERS.length;
+  const counts = { all: LENDERS.length, psu: 0, private: 0, nbfc: 0 };
+  LENDERS.forEach((l) => { counts[l.category] = (counts[l.category] || 0) + 1; });
+  Object.entries(counts).forEach(([key, value]) => {
+    const node = document.getElementById(`lenderCount-${key}`);
+    if (node) node.textContent = String(value);
+  });
+}
+
+function initContact() {
+  const fill = (id, options) => {
+    const select = document.getElementById(id);
+    if (!select) return;
+    select.innerHTML = options.map((option) => `<option value="${escape(option)}">${escape(option)}</option>`).join('');
+  };
+  fill('contactProduct', FORM.product);
+  fill('contactAmount', FORM.amount);
+  fill('contactEmployment', FORM.employment);
+  const consent = document.getElementById('contactConsentText');
+  if (consent) consent.textContent = FORM.consentText;
+  const hint = document.getElementById('contactPhoneHint');
+  if (hint) hint.textContent = FORM.phoneHint;
+  const faqMount = document.querySelector('[data-contact-faqs]');
+  if (faqMount) faqMount.innerHTML = FAQS.map(faqItem).join('');
+}
+
+function initAbout() {
+  mount('aboutPromise', [ABOUT.mission, ABOUT.reach, ABOUT.promise, ABOUT.difference]
+    .map((text, index) => `<article class="value-card" data-reveal style="--reveal-delay:${index * 70}ms"><span>0${index + 1}</span><h3>${['Mission', 'Reach', 'Promise', 'Difference'][index]}</h3><p>${escape(text)}</p></article>`).join(''));
+}
+
+function initLegal() {
+  const anchor = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const mountLegal = (id, navId, sections) => {
+    mount(id, sections.map((section) => `<section id="${anchor(section.title)}"><h2>${escape(section.title)}</h2><p>${escape(section.summary)}</p></section>`).join(''));
+    mount(navId, sections.map((section) => `<a href="#${anchor(section.title)}">${escape(section.title)}</a>`).join(''));
+  };
+  mountLegal('privacySections', 'privacyNav', LEGAL.privacy.sections);
+  mountLegal('termsSections', 'termsNav', LEGAL.terms.sections);
+  const facilitator = document.getElementById('facilitatorDisclosure');
+  if (facilitator) facilitator.textContent = LEGAL.terms.facilitatorDisclosure;
+  const contact = document.getElementById('legalContact');
+  if (contact) contact.textContent = `${BUSINESS.name}, ${BUSINESS.address} · ${BUSINESS.phoneDisplay} · ${BUSINESS.email}`;
+}
+
+export function renderContent() {
+  const page = document.body.dataset.page;
+  if (page === 'home') initHome();
+  else if (page === 'loans') initLoans();
+  else if (page === 'guides') initGuides();
+  else if (page === 'lenders') initLenders();
+  else if (page === 'contact') initContact();
+  else if (page === 'about') initAbout();
+  else if (page === 'privacy' || page === 'terms') initLegal();
+}

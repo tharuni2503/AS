@@ -24,7 +24,7 @@ test('sidebar uses the agreed grouped hierarchy', () => {
   assert.ok(navMatch, 'sidebar navigation exists');
   const nav = navMatch[0];
   const expected = [
-    'data-view="overview"', 'data-view="leads"', 'data-view="followups"',
+    'data-view="overview"', 'data-view="leads"',
     'data-view="notifications"', 'data-view="applications"', 'data-view="analytics"',
     'data-view="customers"', 'data-view="partners"', 'data-view="content"',
     'data-view="health"', 'data-view="audit"', 'data-view="settings"'
@@ -41,6 +41,48 @@ test('sidebar uses the agreed grouped hierarchy', () => {
   assert.ok(nav.includes('Analytics &amp; Reports'), 'Analytics & Reports label');
   assert.ok(nav.includes('Lenders &amp; Products'), 'Lenders & Products label');
   assert.ok(nav.includes('Activity &amp; Security'), 'Activity & Security label');
+  assert.ok(!nav.includes('data-view="followups"'), 'follow-ups are no longer a separate sidebar item');
+});
+
+test('enquiries carry an all-enquiries and follow-up filter', () => {
+  const leadsView = html.match(/<section class="view" id="view-leads">[\s\S]*?<\/section>/);
+  assert.ok(leadsView, 'enquiries view exists');
+  assert.ok(leadsView[0].includes('id="leads-followup-filter"'), 'follow-up filter lives in Enquiries');
+  assert.ok(leadsView[0].includes('data-view-link="followups"'), 'dedicated follow-up view stays reachable from Enquiries');
+  assert.ok(leadsView[0].includes('<option value="all">All enquiries</option>'), 'the filter starts with an explicit all option');
+  for (const bucket of ['followups', 'today', 'overdue', 'upcoming', 'completed']) {
+    assert.ok(leadsView[0].includes('value="' + bucket + '"'), 'follow-up bucket ' + bucket);
+  }
+  assert.ok(js.includes("const filters = { leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all', partnerType: '' };"), 'filter state defaults to all enquiries');
+  assert.ok(js.includes("const leadFollowUpFilter = $('#leads-followup-filter');"), 'enquiry follow-up filter is wired');
+  assert.ok(js.includes("filters.leadFollowUp = e.target.value || 'all';"), 'filter follows the selected bucket');
+  assert.ok(js.includes('function followUpBucket(l, todayISO)'), 'shared bucket helper drives the enquiry filter');
+  assert.ok(js.includes("const followUpFilter = filters.leadFollowUp || 'all';"), 'enquiry filtering normalises the selected bucket');
+  assert.ok(js.includes("if (followUpFilter !== 'all')"), 'all enquiries bypasses follow-up filtering');
+  assert.ok(js.includes("filters.leadFollowUp = 'all';"), 'reset restores the all option');
+});
+
+test('enquiry follow-up filters stay visible and removable', () => {
+  const leadsView = html.match(/<section class="view" id="view-leads">[\s\S]*?<\/section>/);
+  assert.ok(leadsView, 'enquiries view exists');
+  assert.ok(leadsView[0].includes('id="leads-active-filters"'), 'active filter host lives with the enquiries toolbar');
+
+  assert.ok(css.includes('.active-filter-bar'), 'active filter strip is styled');
+  assert.ok(css.includes('.filter-chip'), 'removable chips are styled');
+  assert.ok(css.includes('.lead-followup-note'), 'follow-up badges in rows are styled');
+
+  assert.ok(js.includes('function followUpFilterLabel(value)'), 'filter labels come from one helper');
+  assert.ok(js.includes("followups: 'With follow-ups'"), 'the selected bucket is named in plain language');
+  assert.ok(js.includes('function leadFollowUpBadge(l)'), 'rows show which follow-up bucket they belong to');
+  assert.ok(js.includes('<div class="lead-followup-note">'), 'row badge sits in the follow-up note');
+  assert.ok(js.includes('function renderActiveLeadFilters()'), 'active filters are rendered from state');
+  assert.ok(js.includes('data-clear-lead-filter="'), 'chips carry a clear target');
+  assert.ok(js.includes("closest('[data-clear-lead-filter]')"), 'the host delegates chip clicks');
+  assert.ok(js.includes("const controls = { leadSearch: '#leads-search', leadProduct: '#leads-product-filter', leadStatus: '#leads-status-filter', leadFollowUp: '#leads-followup-filter' };"), 'each chip maps to its live control');
+  assert.ok(js.includes('if (!controls[key]) return;'), 'unknown chip targets are ignored');
+  assert.ok(js.includes("const value = key === 'leadFollowUp' ? 'all' : '';"), 'clearing a chip restores that control\'s empty state');
+  assert.ok(js.includes("No enquiries' + emptyFollowUp + ' match these filters."), 'empty state names the selected follow-up bucket');
+  assert.ok(js.includes('renderActiveLeadFilters();'), 'rendering the table also refreshes the chips');
 });
 
 test('dashboard puts enquiries and today\'s follow-up work above analytics', () => {

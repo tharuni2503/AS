@@ -1,0 +1,173 @@
+/* ==========================================================================
+   AS Financial — UI polish layer
+   Cross-page refinements for focus, touch, form clarity and visual rhythm.
+   Loaded after the theme and before the motion layer so the agreed public
+   cache keys and scroll-reveal behaviour stay unchanged.
+   ========================================================================== */
+
+:root {
+  --ui-focus: 0 0 0 3px rgba(214, 163, 41, .30);
+}
+
+/* Notch-safe gutters without changing the desktop container width. */
+@supports (padding: env(safe-area-inset-left)) {
+  .container,
+  .container-narrow {
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+
+  .mobile-nav {
+    padding-top: calc(22px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .skip-link:focus-visible {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Stronger, consistent keyboard affordance across both light and dark areas. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--gold-deep);
+  outline-offset: 3px;
+  box-shadow: var(--ui-focus);
+}
+
+/* Comfortable tap targets where precision matters. */
+@media (pointer: coarse) {
+  :where(.btn, .nav-link, .menu-toggle, .header-call-btn, .partner-tab, .pgrid-nav, input, select, textarea, button):not([type="hidden"]):not([aria-hidden="true"]) {
+    min-height: 44px;
+  }
+
+  .mobile-nav a.m-link {
+    min-height: 52px;
+    padding-block: 12px;
+  }
+
+  .mobile-nav .m-sub a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* Form fields read as one system: clear labels, calm focus, visible errors. */
+.field label,
+.popup .field label {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea,
+.a-input,
+.a-select,
+.a-textarea {
+  border-radius: 12px;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.a-input:focus,
+.a-select:focus,
+.a-textarea:focus {
+  border-color: var(--gold-deep);
+  box-shadow: var(--ui-focus);
+  outline: none;
+}
+
+.field.has-error input,
+.field.has-error select,
+.field.has-error textarea {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(192, 82, 74, .12);
+}
+
+.field-error {
+  font-size: .78rem;
+  font-weight: 700;
+  color: #9d3b34;
+}
+
+.field-hint,
+.form-success,
+.form-error {
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.form-success,
+.form-error {
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+/* Reveal targets start hidden without fading out after first paint. The
+   transition resumes when .sp-in is added, so the entrance motion is kept. */
+html.sp-ready .sp-reveal:not(.sp-in) {
+  transition: none;
+}
+
+html.sp-ready .sp-reveal.sp-heading.sp-in {
+  transform: none;
+}
+
+/* Consistent surfaces and a pressed state that does not move the layout. */
+.card,
+.form-card,
+.calc-panel,
+.info-card,
+.contact-card,
+.why-card,
+.blog-card,
+.lp2-item,
+.value-card {
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn:active {
+  transform: translateY(0) scale(.99);
+}
+
+/* Small supporting copy stays at least 12px everywhere. */
+:where(.topbar-item, .header-phone small, .logo-tile span small, .ds-chip small,
+       .hero-float-card small, .page-loans .loan-facts small, .live-ticker-badge,
+       .lp2-badge, .lp2-tags span, .blog-tag, .tag, .field-hint, .calc-note,
+       .calc-result-label, .range-scale, .donut-center span, .visit dt,
+       .m-tools-label, .pcard-foot > span) {
+  font-size: .75rem;
+}
+
+/* Mobile rhythm: fewer competing widths, primary actions within thumb reach. */
+@media (max-width: 640px) {
+  .section {
+    padding-block: 48px;
+  }
+
+  .section-head {
+    margin-bottom: 24px;
+  }
+
+  .form-grid {
+    gap: 12px;
+  }
+
+  .form-card {
+    padding: 20px 16px;
+  }
+
+  .form-grid .field,
+  .form-grid .field.full {
+    width: 100%;
+  }
+
+  .hero2-cta .btn,
+  .form-card .btn[type="submit"],
+  .mobile-nav .m-cta .btn {
+    width: 100%;
+  }
+}

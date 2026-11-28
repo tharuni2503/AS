@@ -186,7 +186,7 @@
   let apps = applications; // backward compat alias
   let leadPage = 1;
   const PAGE_SIZE = 8;
-  const filters = { leadSearch: '', leadProduct: '', leadStatus: '', partnerType: '' };
+  const filters = { leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all', partnerType: '' };
   let currentView = 'overview';
   let activeLeadId = null;
   let charts = {};
@@ -749,6 +749,37 @@
   }
 
   /* ---------------------------------------------------------------- auth */
+  function setPasswordVisibility(input, visible) {
+    if (!input) return;
+    const toggle = input.parentElement && input.parentElement.querySelector('.password-toggle');
+    input.setAttribute('type', visible ? 'text' : 'password');
+    if (!toggle) return;
+    toggle.setAttribute('aria-pressed', String(visible));
+    toggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    toggle.setAttribute('title', visible ? 'Hide password' : 'Show password');
+  }
+
+  function resetLoginPasswordVisibility() {
+    setPasswordVisibility($('#login-password'), false);
+  }
+
+  // Cheap, non-secret hint so a signed-out browser never probes /api/session.
+  // The real session stays in the server's HttpOnly cookie.
+  const SESSION_HINT = 'as_admin_hint';
+  const SESSION_HINT_MAX_AGE = 8 * 60 * 60;
+
+  function hasSessionHint() {
+    return new RegExp('(?:^|;\\s*)' + SESSION_HINT + '=1(?:;|$)').test(document.cookie || '');
+  }
+  function setSessionHint() {
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = SESSION_HINT + '=1; Path=/; Max-Age=' + SESSION_HINT_MAX_AGE + '; SameSite=Lax' + secure;
+  }
+  function clearSessionHint() {
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = SESSION_HINT + '=; Path=/; Max-Age=0; SameSite=Lax' + secure;
+  }
+
   function showLoginPanel(which) {
     const loginForm = $('#login-form');
     const forgot = $('#forgot-panel');
@@ -756,6 +787,7 @@
     if (loginForm) loginForm.classList.toggle('hidden', which !== 'login');
     if (forgot) forgot.classList.toggle('hidden', which !== 'forgot');
     if (reset) reset.classList.toggle('hidden', which !== 'reset');
+    resetLoginPasswordVisibility();
   }
 
   function updateSkipLink() {
@@ -817,6 +849,7 @@
       return;
     }
     currentUser = user || null;
+    setSessionHint();
     const email = (user && user.email) || 'admin';
     const rawName = (user && user.name) || (email.indexOf('@') > 0 ? email.split('@')[0] : 'Admin');
     const display = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : 'Admin';
@@ -824,6 +857,7 @@
     $('#admin-app').classList.remove('hidden');
     updateSkipLink();
     $('#login-error').classList.remove('show');
+    resetLoginPasswordVisibility();
     $('#sidebar-user-name').textContent = display;
     $('#topbar-user').textContent = display;
     $('#sidebar-avatar').textContent = initials(display);
@@ -855,6 +889,7 @@
   function logout() {
     const finish = () => {
       currentUser = null;
+      clearSessionHint();
       try { sessionStorage.removeItem('as_admin_ui'); localStorage.removeItem('as_admin_ui'); } catch (e) {}
       showLogin();
       toast('You have been signed out.');
@@ -1244,7 +1279,7 @@
     const api = window.ASBackend;
     const setText = (id, val) => { const el = $('#' + id); if (el) el.textContent = val; };
     renderOverviewLeads();
-    if (!api) return;
+    if (!api || !currentUser) return;
     try {
       const data = await api.request('api/admin/analytics');
       analyticsData = data;
@@ -1494,12 +1529,71 @@
   }
 
   /* ---------------------------------------------------------------- leads */
+  function appTodayISO() {
+    if (window.ASDateFormat && ASDateFormat.todayISO) return ASDateFormat.todayISO();
+    const t = new Date();
+    return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  }
+
+  function shiftISO(iso, days) {
+    const mm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!mm) return '';
+    const dt = new Date(Date.UTC(+mm[1], +mm[2] - 1, +mm[3] + days));
+    return dt.toISOString().slice(0, 10);
+  }
+
+  function followUpBucket(l, todayISO) {
+    const date = String(l.followUpDate || '').slice(0, 10);
+    if (l.followUpCompletedAt) return 'completed';
+    if (!date) return 'none';
+    if (date < todayISO) return 'overdue';
+    if (date === todayISO) return 'today';
+    if (date <= shiftISO(todayISO, 7)) return 'next7';
+    return 'scheduled';
+  }
+
+  function followUpFilterLabel(value) {
+    return ({ followups: 'With follow-ups', today: 'Due today', overdue: 'Overdue', upcoming: 'Upcoming (7 days)', completed: 'Completed' })[value] || 'All enquiries';
+  }
+
+  function leadFollowUpBadge(l) {
+    const bucket = followUpBucket(l, appTodayISO());
+    if (bucket === 'none') return '';
+    return '<span class="badge ' + followupBucketClass(bucket) + '">' + esc(followupBucketLabel(bucket)) + '</span>';
+  }
+
+  function renderActiveLeadFilters() {
+    const host = $('#leads-active-filters');
+    if (!host) return;
+    const chips = [];
+    if (filters.leadSearch) chips.push(['leadSearch', 'Search: ' + filters.leadSearch]);
+    if (filters.leadProduct) chips.push(['leadProduct', 'Product: ' + filters.leadProduct]);
+    if (filters.leadStatus) chips.push(['leadStatus', 'Status: ' + filters.leadStatus]);
+    if (filters.leadFollowUp && filters.leadFollowUp !== 'all') chips.push(['leadFollowUp', 'Follow-ups: ' + followUpFilterLabel(filters.leadFollowUp)]);
+    host.hidden = chips.length === 0;
+    host.innerHTML = chips.length
+      ? '<span class="active-filter-label">Active filters</span>' + chips.map(([key, label]) =>
+          '<button type="button" class="filter-chip" data-clear-lead-filter="' + key + '" aria-label="Clear ' + esc(label) + ' filter">' + esc(label) + '<svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>'
+        ).join('')
+      : '';
+  }
+
   function filteredLeads() {
     const q = filters.leadSearch.toLowerCase();
+    const followUpFilter = filters.leadFollowUp || 'all';
+    const todayISO = followUpFilter === 'all' ? '' : appTodayISO();
     return leads.filter(l => {
       if (q && !(l.name + ' ' + l.phone + ' ' + l.email + ' ' + l.id).toLowerCase().includes(q)) return false;
       if (filters.leadProduct && l.product !== filters.leadProduct) return false;
       if (filters.leadStatus && !hasLeadStatus(l, filters.leadStatus)) return false;
+      if (followUpFilter !== 'all') {
+        const bucket = followUpBucket(l, todayISO);
+        if (followUpFilter === 'followups' && bucket === 'none') return false;
+        else if (followUpFilter === 'today' && bucket !== 'today') return false;
+        else if (followUpFilter === 'overdue' && bucket !== 'overdue') return false;
+        else if (followUpFilter === 'upcoming' && bucket !== 'next7') return false;
+        else if (followUpFilter === 'completed' && bucket !== 'completed') return false;
+      }
       return true;
     }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   }
@@ -1554,12 +1648,8 @@
       toast((e && e.message) ? e.message : 'Could not load follow-ups.', 'error');
     }
     // Fallback: compute from local leads
-    const todayISO = ASDateFormat && ASDateFormat.todayISO ? ASDateFormat.todayISO() : (() => {
-      const t = new Date();
-      return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0');
-    })();
-    const addDays = (iso, n) => { const mm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!mm) return ''; const dt=new Date(Date.UTC(+mm[1],+mm[2]-1,+mm[3]+n)); return dt.toISOString().slice(0,10); };
-    const end7 = addDays(todayISO,7); const end30 = addDays(todayISO,30); const tomorrow = addDays(todayISO,1);
+    const todayISO = appTodayISO();
+    const end7 = shiftISO(todayISO, 7); const end30 = shiftISO(todayISO, 30); const tomorrow = shiftISO(todayISO, 1);
     const all = leads.filter(l => l.followUpDate || l.followUpCompletedAt);
     followupCounts = { today:0, upcoming:0, overdue:0, completed:0, total:0 };
     all.forEach(l => {
@@ -1632,6 +1722,7 @@
 
   function renderLeads() {
     const list = filteredLeads();
+    const emptyFollowUp = filters.leadFollowUp !== 'all' ? ' for ' + esc(followUpFilterLabel(filters.leadFollowUp)) : '';
     const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
     if (leadPage > totalPages) leadPage = totalPages;
     const start = (leadPage - 1) * PAGE_SIZE;
@@ -1650,14 +1741,15 @@
       '<td class="num" data-label="Amount">' + compact(amountToNumber(l.amount)) + '</td>' +
       '<td data-label="Status"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></td>' +
       '<td data-label="Priority"><span class="badge badge-' + String(l.priority || 'medium').toLowerCase() + '">' + esc(l.priority || 'Medium') + '</span></td>' +
-      '<td data-label="Date" title="' + fmtDate(l.createdAt) + '">' + fmtShort(l.createdAt) + (l.followUpDate ? '<div style="font-size:.68rem;color:' + ((ASDateFormat && ASDateFormat.todayISO ? String(l.followUpDate).slice(0,10) < ASDateFormat.todayISO() : new Date(l.followUpDate+"T23:59:59").getTime() < Date.now()) ? "var(--red)" : "var(--muted)") + '">Follow-up ' + esc(fmtShort(l.followUpDate)) + '</div>' : '') + '</td>' +
+      '<td data-label="Date" title="' + fmtDate(l.createdAt) + '">' + fmtShort(l.createdAt) + (l.followUpDate || l.followUpCompletedAt ? '<div class="lead-followup-note">' + leadFollowUpBadge(l) + '<span>' + (l.followUpDate ? 'Follow-up ' + esc(fmtShort(l.followUpDate)) : 'Completed') + '</span></div>' : '') + '</td>' +
       '<td data-label="Actions"><div class="row-actions">' +
         '<a class="a-btn-icon" href="https://wa.me/' + esc(String(l.phone || "").replace(/\D/g, "").replace(/^0/, "91").slice(-12)) + '" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="Message ' + esc(l.name || l.id) + ' on WhatsApp"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg></a>' +
         '<button class="a-btn-icon" data-action="edit-lead" data-id="' + esc(l.id) + '" title="Edit" aria-label="Edit enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
         '<button class="a-btn-icon danger" data-action="delete-lead" data-id="' + esc(l.id) + '" title="Delete" aria-label="Delete enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
       '</div></td></tr>'
-    ).join('') : '<tr><td colspan="8" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No leads match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
+    ).join('') : '<tr><td colspan="8" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No enquiries' + emptyFollowUp + ' match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
 
+    renderActiveLeadFilters();
     renderPagination('#leads-pagination', list.length, leadPage, (p) => { leadPage = p; renderLeads(); }, PAGE_SIZE);
     updateCounts();
     if (typeof renderOverviewLeads === 'function') renderOverviewLeads();
@@ -3238,6 +3330,14 @@
 
   /* ---------------------------------------------------------------- events */
   function bindEvents() {
+    const passwordInput = $('#login-password');
+    const passwordToggle = $('#login-password-toggle');
+    if (passwordInput && passwordToggle) {
+      passwordToggle.addEventListener('click', () => {
+        setPasswordVisibility(passwordInput, passwordInput.getAttribute('type') !== 'text');
+      });
+    }
+
     // login (backend-authenticated)
     $('#login-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -3245,6 +3345,7 @@
       if (submitBtn && submitBtn.disabled) return;
       const email = $('#login-email').value.trim().toLowerCase();
       const pass = $('#login-password').value;
+      resetLoginPasswordVisibility();
       const err = $('#login-error');
       const api = window.ASBackend;
       if (!api) {
@@ -3467,12 +3568,30 @@
     $('#leads-search').addEventListener('input', debounce((e) => { filters.leadSearch = e.target.value; leadPage = 1; renderLeads(); }, 180));
     $('#leads-product-filter').addEventListener('change', (e) => { filters.leadProduct = e.target.value; leadPage = 1; renderLeads(); });
     $('#leads-status-filter').addEventListener('change', (e) => { filters.leadStatus = e.target.value; leadPage = 1; renderLeads(); });
+    const leadFollowUpFilter = $('#leads-followup-filter');
+    if (leadFollowUpFilter) leadFollowUpFilter.addEventListener('change', (e) => { filters.leadFollowUp = e.target.value || 'all'; leadPage = 1; renderLeads(); });
     $('#clear-lead-filters').addEventListener('click', () => {
       filters.leadSearch = filters.leadProduct = filters.leadStatus = '';
+      filters.leadFollowUp = 'all';
       $('#leads-search').value = '';
       $('#leads-product-filter').value = '';
       $('#leads-status-filter').value = '';
+      if (leadFollowUpFilter) leadFollowUpFilter.value = 'all';
       leadPage = 1; renderLeads();
+    });
+    const activeLeadFilters = $('#leads-active-filters');
+    if (activeLeadFilters) activeLeadFilters.addEventListener('click', (e) => {
+      const chip = e.target && e.target.closest ? e.target.closest('[data-clear-lead-filter]') : null;
+      if (!chip) return;
+      const key = chip.getAttribute('data-clear-lead-filter');
+      const controls = { leadSearch: '#leads-search', leadProduct: '#leads-product-filter', leadStatus: '#leads-status-filter', leadFollowUp: '#leads-followup-filter' };
+      if (!controls[key]) return;
+      const control = $(controls[key]);
+      const value = key === 'leadFollowUp' ? 'all' : '';
+      if (control) control.value = value;
+      filters[key] = value;
+      leadPage = 1;
+      renderLeads();
     });
 
     // follow-up filters
@@ -3846,7 +3965,9 @@
       }
       if (action === 'clear-filters') {
         filters.leadSearch = filters.leadProduct = filters.leadStatus = '';
+        filters.leadFollowUp = 'all';
         $('#leads-search').value = ''; $('#leads-product-filter').value = ''; $('#leads-status-filter').value = '';
+        const fuLeadFilter = $('#leads-followup-filter'); if (fuLeadFilter) fuLeadFilter.value = 'all';
         leadPage = 1; renderLeads();
       }
       if (action === 'edit-customer') customerModal(id);
@@ -4010,6 +4131,7 @@
 
     // resize charts
     window.addEventListener('resize', debounce(() => {
+      if (!currentUser) return;
       renderTasks();
       redrawCharts();
       if (currentView === 'overview') renderOverview();
@@ -4033,6 +4155,7 @@
   let restoringSession = false;
   async function restoreSession() {
     if (restoringSession || currentUser) return;
+    if (!hasSessionHint()) { showLogin(); return; }
     restoringSession = true;
     const api = window.ASBackend;
     const loginBox = document.querySelector('.login-box');
@@ -4056,7 +4179,10 @@
       restoringSession = false;
       if (loginBox) loginBox.removeAttribute('aria-busy');
     }
-    if (!currentUser) showLogin();
+    if (!currentUser) {
+      clearSessionHint();
+      showLogin();
+    }
   }
 
   function init() {
@@ -4075,6 +4201,7 @@
             const loginVisible = !$('#login-screen').classList.contains('hidden');
             if (!loginVisible && !restoringSession) {
               currentUser = null;
+              clearSessionHint();
               showLogin('Your session expired. Please sign in again.');
             }
           }

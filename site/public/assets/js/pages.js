@@ -1,0 +1,180 @@
+// Client-side routers for individual loan, guide and calculator pages.
+// Metadata is updated so SEO/OG tags match the selected record.
+
+import { PRODUCTS, GUIDES, IMAGES, BUSINESS, LENDER_DISCLAIMER } from './content.js';
+import { calculatorTools } from './calculators.js';
+
+const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[ch]));
+
+const BASE = 'https://as-financial-services-psi.vercel.app';
+
+function setMeta(selector, attribute, key, value) {
+  let node = document.head.querySelector(selector);
+  if (!node) {
+    node = document.createElement('meta');
+    node.setAttribute(attribute, key);
+    document.head.appendChild(node);
+  }
+  node.setAttribute('content', value);
+}
+
+function setSeo({ title, description, path }) {
+  document.title = title;
+  let canonical = document.head.querySelector('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = `${BASE}${path}`;
+  setMeta('meta[name="description"]', 'name', 'description', description);
+  setMeta('meta[property="og:title"]', 'property', 'og:title', title);
+  setMeta('meta[property="og:description"]', 'property', 'og:description', description);
+  setMeta('meta[property="og:url"]', 'property', 'og:url', `${BASE}${path}`);
+  setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', title);
+  setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
+}
+
+function setStructuredData(data) {
+  let node = document.getElementById('dynamic-jsonld');
+  if (!node) {
+    node = document.createElement('script');
+    node.type = 'application/ld+json';
+    node.id = 'dynamic-jsonld';
+    document.head.appendChild(node);
+  }
+  node.textContent = JSON.stringify(data);
+}
+
+function imagePaths(file) {
+  const base = `assets/img/${file}`;
+  const small = file.replace('-1200.jpg', '-800.jpg');
+  return { src: base, small: `assets/img/${small}` };
+}
+
+function renderLoanPage() {
+  const slug = new URLSearchParams(window.location.search).get('product') || '';
+  const product = PRODUCTS.find((item) => item.slug === slug) || PRODUCTS[0];
+  const path = `/loan-detail.html?product=${product.slug}`;
+  setSeo({
+    title: `${product.title} | ${BUSINESS.displayName}`,
+    description: `${product.tag}. ${product.bullets.join('; ')}. ${product.disclaimer}`,
+    path
+  });
+  setStructuredData({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${BASE}/index.html` },
+      { '@type': 'ListItem', position: 2, name: 'Loan products', item: `${BASE}/loans.html` },
+      { '@type': 'ListItem', position: 3, name: product.title, item: `${BASE}${path}` }
+    ]
+  });
+
+  const title = document.getElementById('detailTitle');
+  if (title) title.textContent = product.title;
+  const crumb = document.getElementById('detailCrumb');
+  if (crumb) crumb.textContent = product.shortTitle;
+  const lead = document.getElementById('detailLead');
+  if (lead) lead.textContent = `${product.tag}. ${product.bestFor}. ${product.commonUse}.`;
+  const image = document.getElementById('detailImage');
+  if (image) {
+    const paths = imagePaths(IMAGES.products[product.slug] || 'home-loans-1200.jpg');
+    image.src = paths.src;
+    image.srcset = `${paths.small} 800w, ${paths.src} 1200w`;
+    image.sizes = '(max-width: 900px) 100vw, 45vw';
+    image.alt = `${product.title} — published product information`;
+  }
+  const bullets = document.getElementById('detailBullets');
+  if (bullets) bullets.innerHTML = product.bullets.map((item) => `<li>${escape(item)}</li>`).join('');
+  const points = document.getElementById('detailPoints');
+  if (points) points.innerHTML = product.points.map((item) => `<li>${escape(item)}</li>`).join('');
+  const docs = document.getElementById('detailDocs');
+  if (docs) docs.innerHTML = product.documents.map((group) => `<li><strong>${escape(group.title)}:</strong> ${escape(group.items.join(', '))}</li>`).join('');
+  const disclaimer = document.getElementById('detailDisclaimer');
+  if (disclaimer) disclaimer.textContent = `${product.disclaimer} ${LENDER_DISCLAIMER}`;
+  const formProduct = document.getElementById('enquiryProduct');
+  if (formProduct) formProduct.value = product.shortTitle;
+  const related = document.getElementById('relatedProducts');
+  if (related) {
+    const others = PRODUCTS.filter((item) => item.slug !== product.slug).slice(0, 3);
+    related.innerHTML = others.map((item) => `<a class="calc-tile" href="loan-detail.html?product=${item.slug}">
+      <span class="calc-tile__num">✦</span><h3>${escape(item.title)}</h3><p>${escape(item.tag)}</p>
+    </a>`).join('');
+  }
+}
+
+function renderGuidePage() {
+  const slug = new URLSearchParams(window.location.search).get('guide') || '';
+  const guide = GUIDES.find((item) => item.slug === slug) || GUIDES[0];
+  const path = `/guide.html?guide=${guide.slug}`;
+  setSeo({ title: `${guide.title} | AS Financial Guides`, description: guide.excerpt, path });
+  setStructuredData({
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: guide.title,
+    description: guide.excerpt,
+    author: { '@type': 'Organization', name: BUSINESS.name }
+  });
+
+  const title = document.getElementById('guideTitle');
+  if (title) title.textContent = guide.title;
+  const meta = document.getElementById('guideMeta');
+  if (meta) meta.textContent = `${guide.category} · ${guide.readTime}`;
+  const crumb = document.getElementById('guideCrumb');
+  if (crumb) crumb.textContent = guide.title;
+  const cover = document.getElementById('guideCover');
+  if (cover) {
+    const file = IMAGES.guides[guide.slug] || 'guide-documents-commonly-needed-for-a-home-loan-1200.jpg';
+    cover.src = `assets/img/${file}`;
+    cover.alt = guide.title;
+    cover.loading = 'eager';
+  }
+  const body = document.getElementById('guideBody');
+  if (body) {
+    const blocks = guide.body.map((block) => {
+      if (block.type === 'h2') return `<h2>${escape(block.text)}</h2>`;
+      if (block.type === 'ul') return `<ul>${block.items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
+      return `<p>${escape(block.text)}</p>`;
+    }).join('');
+    const note = guide.bodyAvailable ? '' : `<p class="disclaimer">This is the published summary of the guide. For a full walkthrough tailored to your profile, speak with an advisor.</p>`;
+    body.innerHTML = `<p class="section-lead">${escape(guide.excerpt)}</p>${blocks}${note}`;
+  }
+  const related = document.getElementById('relatedGuides');
+  if (related) {
+    related.innerHTML = GUIDES.filter((item) => item.slug !== guide.slug).slice(0, 3)
+      .map((item) => `<a class="calc-tile" href="guide.html?guide=${item.slug}"><span class="calc-tile__num">✦</span><h3>${escape(item.title)}</h3><p>${escape(item.excerpt)}</p></a>`).join('');
+  }
+}
+
+function renderCalculatorPage() {
+  const requested = new URLSearchParams(window.location.search).get('tool') || 'emi';
+  const tool = calculatorTools.includes(requested) ? requested : 'emi';
+  document.body.dataset.calc = tool;
+  const names = {
+    emi: 'EMI Calculator',
+    affordability: 'Loan Affordability Calculator',
+    'down-payment': 'Down Payment Calculator',
+    'balance-transfer': 'Balance Transfer Calculator'
+  };
+  setSeo({
+    title: `${names[tool]} | AS Financial Calculators`,
+    description: `Use the ${names[tool].toLowerCase()} to explore indicative figures. Results are not offers or approvals.`,
+    path: `/calculator.html?tool=${tool}`
+  });
+  const tabs = document.querySelectorAll('.calc-tab');
+  tabs.forEach((tab) => tab.setAttribute('aria-current', String(tab.dataset.tool === tool)));
+  const pageTitle = document.getElementById('calcPageTitle');
+  if (pageTitle) pageTitle.textContent = names[tool];
+  const crumb = document.getElementById('calcCrumb');
+  if (crumb) crumb.textContent = names[tool];
+}
+
+export function initDynamicPages() {
+  const view = document.body.dataset.view;
+  if (view === 'loan') renderLoanPage();
+  else if (view === 'guide') renderGuidePage();
+  else if (view === 'calculator') renderCalculatorPage();
+}

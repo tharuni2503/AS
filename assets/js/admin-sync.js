@@ -34,6 +34,12 @@
   var statusTimer = 0;
   var canSyncAdmin = false;
 
+  // admin.js writes this non-secret marker after sign-in. Signed-out loads
+  // skip the session probe so the browser console stays free of 401 noise.
+  function hasSessionHint() {
+    return /(?:^|;\s*)as_admin_hint=1(?:;|$)/.test(document.cookie || '');
+  }
+
   // Notifications are paginated in the UI, so a local array is only one page.
   // The server is the source of truth; notification changes go through the
   // dedicated PATCH/DELETE endpoints instead of a whole-collection PUT.
@@ -177,7 +183,9 @@
   document.addEventListener('as:auth-ready', onAuthReady);
 
   // If already authenticated (page load with valid cookie), admin.js will
-  // dispatch as:auth-ready after session check. Also try a lightweight probe.
+  // dispatch as:auth-ready after session check. Also try a lightweight probe,
+  // but only when the client-side hint says a session was established.
+  if (!hasSessionHint()) return;
   api.available().then(function (ok) {
     if (!ok) return;
     return api.session().then(function () {

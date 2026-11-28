@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AS Financial Services and Solutions">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111d34"/>
+      <stop offset="1" stop-color="#0a1223"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1dfb4"/>
+      <stop offset="1" stop-color="#c8a35c"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <path d="M13 46 29 16h6l16 30h-7l-4-8H24l-4 8h-7Zm13-14h12l-6-12-6 12Z" fill="url(#gold)"/>
+  <path d="M13 51c12 4 26 4 38 0" fill="none" stroke="#f1dfb4" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+</svg>

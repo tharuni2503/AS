@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+
+Sitemap: https://as-financial-services-psi.vercel.app/sitemap.xml

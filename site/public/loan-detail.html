@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#F8F7F2" />
+  <title>Loan Product | AS Financial Services &amp; Solutions</title>
+  <meta name="description" content="Published information on an AS Financial loan product. Subject to lender policy." />
+  <link rel="canonical" href="https://as-financial-services-psi.vercel.app/loan-detail.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Loan Product | AS Financial Services" />
+  <meta property="og:description" content="Explore published loan product information and next steps." />
+  <meta property="og:url" content="https://as-financial-services-psi.vercel.app/loan-detail.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="favicon.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="assets/css/core.css" />
+  <link rel="stylesheet" href="assets/css/pages.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script type="module" src="assets/js/site.js"></script>
+</head>
+<body data-page="loans" data-view="loan">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="siteHeaderMount"></div>
+  <main id="main">
+    <section class="detail-hero">
+      <div class="wrap wrap--wide detail-hero__grid">
+        <div>
+          <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="loans.html">Loan products</a><span>/</span><span id="detailCrumb">Product</span></nav>
+          <p class="eyebrow eyebrow--light" data-reveal>Product note</p>
+          <h1 class="page-title" id="detailTitle" data-reveal>Loan product</h1>
+          <p class="detail-hero__lead" id="detailLead" data-reveal></p>
+          <div class="hero__buttons" data-reveal style="margin-top:30px"><a class="btn btn--gold" href="contact.html#enquiry">Discuss this product <span class="btn__arrow" aria-hidden="true">→</span></a><a class="btn btn--light" href="calculators.html">Run the numbers</a></div>
+        </div>
+        <div class="detail-hero__visual" data-reveal="scale"><img id="detailImage" src="assets/img/home-loans-1200.jpg" alt="Loan product" width="1200" height="900" /></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="detailOverviewTitle">
+      <div class="wrap detail-grid">
+        <div>
+          <p class="eyebrow" data-reveal>What it covers</p>
+          <h2 class="section-title" id="detailOverviewTitle" data-reveal>Where this can <em>help.</em></h2>
+          <ul class="detail-list" id="detailBullets" data-reveal></ul>
+          <div class="grid grid--2" style="margin-top:50px">
+            <div><span class="tag">Typical use</span><ul class="detail-list" id="detailPoints"></ul></div>
+            <div><span class="tag">Documents often discussed</span><ul class="detail-list" id="detailDocs"></ul></div>
+          </div>
+          <p class="disclaimer" id="detailDisclaimer"></p>
+        </div>
+        <aside class="aside-card">
+          <h3>Ready to discuss?</h3>
+          <p>Tell us what you are planning. We will explain possible lender options and the documents typically needed for your case.</p>
+          <form data-enquiry>
+            <input class="honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <div class="field"><label for="detailName">Your name</label><input id="detailName" name="name" type="text" required minlength="2" autocomplete="name" /></div>
+            <div class="field" style="margin-top:14px"><label for="detailPhone">Mobile number</label><input id="detailPhone" name="phone" type="tel" required pattern="[0-9]{10,13}" inputmode="numeric" autocomplete="tel" /></div>
+            <div class="field" style="margin-top:14px"><label for="detailProduct">Product</label><select id="detailProduct" name="product"><option>Home Loan</option><option>Personal Loan</option><option>Business Loan</option><option>Mortgage / LAP</option><option>Education Loan</option><option>Plot / Land Loan</option><option>Car Loan</option><option>Doctor Loan</option><option>Balance Transfer</option><option>Insurance</option><option>General enquiry</option></select></div>
+            <div class="field" style="margin-top:14px"><label class="checkbox"><input type="checkbox" name="consent" required /><span>I authorise AS Financial to contact me about this enquiry and accept the Privacy Policy.</span></label></div>
+            <button class="btn" type="submit" style="margin-top:18px">Get a call back <span class="btn__arrow" aria-hidden="true">→</span></button>
+            <p class="form-status" data-form-status role="status" aria-live="polite" aria-atomic="true" hidden></p>
+          </form>
+          <p class="disclaimer">Your submission is recorded only after the enquiry service confirms it.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section section--paper" aria-labelledby="relatedTitle">
+      <div class="wrap"><p class="eyebrow" data-reveal>Keep exploring</p><h2 class="section-title" id="relatedTitle" data-reveal style="margin-bottom:40px">Other <em>products.</em></h2><div class="calc-grid" id="relatedProducts"></div></div>
+    </section>
+  </main>
+  <div id="siteFooterMount"></div>
+  <div id="actionBarMount"></div>
+</body>
+</html>
