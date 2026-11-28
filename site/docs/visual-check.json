@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-28T13:42:15.921Z",
-  "origin": "http://localhost:4173",
+  "generatedAt": "2026-11-28T13:45:14.944Z",
+  "origin": "https://as-financial-services-psi.vercel.app",
   "widths": [
     320,
     375,
@@ -209,7 +209,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -407,7 +407,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -605,7 +605,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -803,7 +803,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -1001,7 +1001,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -1199,7 +1199,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -1397,7 +1397,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -1595,7 +1595,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -1793,7 +1793,7 @@
       "headerLinks": 10,
       "actionButtons": 4,
       "consoleErrors": [
-        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        "Failed to load resource: the server responded with a status of 404 ()"
       ],
       "jsErrors": []
     },
@@ -1859,7 +1859,7 @@
     "overflowFailures": 0,
     "pagesWithoutH1": 0,
     "jsExceptions": 0,
-    "expected404Pages": 9,
+    "expected404Pages": 0,
     "externalNetworkWarnings": 0
   }
 }
