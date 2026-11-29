@@ -90,30 +90,33 @@ function journeySequence() {
   const journey = document.querySelector('[data-journey]');
   if (!journey) return;
   const steps = [...journey.querySelectorAll('.step')];
-  let started = false;
-  const activate = () => {
-    if (started) return;
-    started = true;
-    journey.classList.add('is-active');
-    if (prefersReduced()) {
-      steps.forEach((step) => step.classList.add('is-active'));
-      return;
-    }
-    steps.forEach((step, index) => {
-      window.setTimeout(() => step.classList.add('is-active'), 180 + index * 360);
-    });
-  };
+  const activateLine = () => journey.classList.add('is-active');
+
   if (prefersReduced() || !supportsObserver()) {
-    activate();
+    activateLine();
+    steps.forEach((step) => step.classList.add('is-active'));
     return;
   }
-  const observer = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.3)) {
-      activate();
-      observer.disconnect();
+
+  const lineObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      activateLine();
+      lineObserver.disconnect();
     }
-  }, { threshold: [0, 0.3, 0.6] });
-  observer.observe(journey);
+  }, { threshold: 0.15 });
+  lineObserver.observe(journey);
+
+  const stepObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('is-active');
+      stepObserver.unobserve(entry.target);
+    }
+  }, { threshold: 0.25, rootMargin: '0px 0px -10% 0px' });
+  steps.forEach((step, index) => {
+    step.style.setProperty('--step-delay', `${index * 110}ms`);
+    stepObserver.observe(step);
+  });
 }
 
 // Editorial statement: a short stagger driven by IntersectionObserver, with no
@@ -146,9 +149,8 @@ function heroParallax() {
   const hero = document.querySelector('.hero');
   if (!hero) return;
   const image = hero.querySelector('.hero__frame img');
-  const inset = hero.querySelector('.hero__inset');
   const badge = hero.querySelector('.hero__badge');
-  if (!image && !inset && !badge) return;
+  if (!image && !badge) return;
   let queued = false;
   const update = () => {
     queued = false;
@@ -156,7 +158,6 @@ function heroParallax() {
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
     const progress = clamp(-rect.top / Math.max(rect.height, 1), 0, 1);
     if (image) image.style.transform = `translate3d(0, ${(progress * 10).toFixed(2)}px, 0) scale(1.06)`;
-    if (inset) inset.style.transform = `translate3d(0, ${(-progress * 24).toFixed(2)}px, 0)`;
     if (badge) badge.style.transform = `translate3d(0, ${(progress * 16).toFixed(2)}px, 0)`;
   };
   const queue = () => {

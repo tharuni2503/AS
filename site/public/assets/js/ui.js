@@ -47,27 +47,59 @@ function darken(hex, factor = 0.68) {
     .toString(16).padStart(2, '0')).join('')}`;
 }
 
-function lenderCard(lender) {
+const LENDER_PRODUCT_LABELS = {
+  home: 'Home', lap: 'LAP', personal: 'Personal', business: 'Business',
+  education: 'Education', plot: 'Plot', car: 'Car', vehicle: 'Vehicle',
+  gold: 'Gold', transfer: 'Balance transfer', msme: 'MSME'
+};
+
+function lenderCard(lender, index) {
   const category = LENDER_CATEGORIES[lender.category] || lender.category;
-  const search = [lender.name, category, ...lender.benefits, ...lender.products].join(' ').toLowerCase();
-  const meta = [
-    ['EMI note', lender.emi],
+  const productNames = lender.products.map((slug) => LENDER_PRODUCT_LABELS[slug] || slug);
+  const search = [lender.name, category, ...lender.benefits, ...productNames].join(' ').toLowerCase();
+  const preview = productNames.slice(0, 3).map((name) => `<span>${escape(name)}</span>`).join('')
+    + (productNames.length > 3 ? `<span class="lender-card__more-tag">+${productNames.length - 3}</span>` : '');
+  const facts = [
+    ['Interest rate', lender.rate],
     ['Tenure', lender.tenure],
-    ['Amount', lender.amount],
-    ['Fees', lender.fee]
-  ].map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('');
-  const points = lender.benefits.map((b) => `<li>${escape(b)}</li>`).join('');
-  const tags = lender.products.map((p) => `<span>${escape(p)}</span>`).join('');
+    ['Loan amount', lender.amount],
+    ['Processing / charges', lender.fee],
+    ...(lender.emi ? [['Indicative EMI / ₹1L', lender.emi]] : [])
+  ].map(([label, value]) => `<div class="lender-card__fact"><small>${escape(label)}</small><b>${escape(value)}</b></div>`).join('');
+  const benefits = lender.benefits.map((b) => `<li>${escape(b)}</li>`).join('');
+  const tags = productNames.map((name) => `<span>${escape(name)}</span>`).join('');
+  const detailsId = `lender-details-${index}`;
+  const logo = lender.logo
+    ? `<span class="lender-card__logo" data-initials="${escape(lender.initials)}" data-color="${escape(darken(lender.color))}"><img src="${escape(lender.logo)}" alt="${escape(lender.name)} logo" loading="lazy" decoding="async" /></span>`
+    : `<span class="lender-card__logo lender-card__logo--mark" style="background:${darken(lender.color)}" aria-hidden="true">${escape(lender.initials)}</span>`;
   return `<article class="lender-card" data-category="${escape(lender.category)}" data-search="${escape(search)}">
-    <div class="lender-card__top">
-      <div class="lender-card__mark" style="background:${darken(lender.color)}" aria-hidden="true">${escape(lender.initials)}</div>
-      <div><h3 class="lender-card__name">${escape(lender.name)}</h3><span class="lender-card__category">${escape(category)}</span></div>
+    <div class="lender-card__row">
+      <div class="lender-card__main">
+        ${logo}
+        <div class="lender-card__title">
+          <h3>${escape(lender.name)}</h3>
+          <span class="lender-card__badge lender-card__badge--${escape(lender.category)}">${escape(category)}</span>
+          ${preview ? `<div class="lender-card__preview" aria-label="Loan types">${preview}</div>` : ''}
+        </div>
+      </div>
+      <div class="lender-card__meta">
+        <span class="lender-card__meta-item"><small>Interest</small><b>${escape(lender.rate)}</b></span>
+        <span class="lender-card__meta-item"><small>Tenure</small><b>${escape(lender.tenure)}</b></span>
+      </div>
+      <div class="lender-card__actions">
+        <button class="lender-card__details-btn" type="button" aria-expanded="false" aria-controls="${detailsId}">
+          <span class="lender-card__details-label">Details</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <a class="lender-card__cta" href="contact.html#enquiry" aria-label="Check options with ${escape(lender.name)}">Check options <span aria-hidden="true">→</span></a>
+      </div>
     </div>
-    <div class="lender-card__rate">${escape(lender.rate)}</div>
-    <span class="lender-card__rate-label">Indicative rate*</span>
-    <dl class="lender-card__meta">${meta}</dl>
-    <ul class="lender-card__points">${points}</ul>
-    <div class="lender-card__tags">${tags}</div>
+    <div class="lender-card__details" id="${detailsId}" hidden>
+      <div class="lender-card__facts">${facts}</div>
+      ${benefits ? `<ul class="lender-card__benefits">${benefits}</ul>` : ''}
+      ${tags ? `<div class="lender-card__tags" aria-label="Products">${tags}</div>` : ''}
+      <p class="lender-card__note">Eligibility, rates and charges vary by lender, profile and product. Final terms are subject to lender assessment.</p>
+    </div>
   </article>`;
 }
 
@@ -77,6 +109,26 @@ function initDirectory() {
     if (!grid) return;
     grid.innerHTML = LENDERS.map(lenderCard).join('');
     const cards = [...grid.querySelectorAll('.lender-card')];
+    grid.querySelectorAll('.lender-card__logo img').forEach((img) => {
+      img.addEventListener('error', () => {
+        const wrap = img.closest('.lender-card__logo');
+        if (!wrap) return;
+        wrap.classList.add('lender-card__logo--mark');
+        wrap.setAttribute('aria-hidden', 'true');
+        wrap.style.background = wrap.dataset.color || '#14243a';
+        wrap.textContent = wrap.dataset.initials || '';
+      }, { once: true });
+    });
+    grid.querySelectorAll('.lender-card__details-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        const card = button.closest('.lender-card');
+        const panel = document.getElementById(button.getAttribute('aria-controls'));
+        const expanded = card.classList.toggle('is-open');
+        button.setAttribute('aria-expanded', String(expanded));
+        button.querySelector('.lender-card__details-label').textContent = expanded ? 'Hide details' : 'Details';
+        if (panel) panel.hidden = !expanded;
+      });
+    });
     const search = root.querySelector('.lender-search');
     const tabs = [...root.querySelectorAll('.filter-tab')];
     const more = root.querySelector('[data-lender-more]');

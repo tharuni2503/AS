@@ -249,14 +249,14 @@ export const PRODUCTS = [
 export const HOME_LOAN_IMAGES = {
   "home-loans": { file: "home-loan.jpg", alt: "Modern family home", width: 1000, height: 663 },
   "mortgage-loans": { file: "mortgage.jpg", alt: "Property for mortgage loan", width: 1000, height: 751 },
-  "personal-loans": { file: "personal-loan.jpg", alt: "Couple planning personal finances", width: 1000, height: 1500 },
+  "personal-loans": { file: "family.jpg", alt: "Family at home", width: 1400, height: 933 },
   "business-loans": { file: "business-loan.jpg", alt: "Business owner at work", width: 1000, height: 750 },
   "education-loans": { file: "education-loan.jpg", alt: "Student pursuing higher education", width: 1000, height: 667 },
   "plot-and-land-loans": { file: "plot.jpg", alt: "Open land at sunrise", width: 1000, height: 563 },
   "car-and-two-wheeler-loans": { file: "car-loan.jpg", alt: "New car", width: 1000, height: 667 },
   "doctor-loans": { file: "office.jpg", alt: "Professional office consultation", width: 1200, height: 801 },
   "balance-transfer-and-top-up-loans": { file: "keys.jpg", alt: "Home keys representing balance transfer", width: 1000, height: 751 },
-  "instant-loans": { file: "gallery/instant.jpg", alt: "Instant loan approval", width: 659, height: 782 },
+  "instant-loans": { file: "office.jpg", alt: "Professional office consultation", width: 1200, height: 801 },
   "gold-loans": { file: "keys.jpg", alt: "Keys representing a secured loan", width: 1000, height: 751 },
   insurance: { file: "family.jpg", alt: "Family protected by insurance", width: 1400, height: 933 }
 };
@@ -765,6 +765,47 @@ const LENDER_SOURCE = [
   }
 ];
 
+// LENDER_LOGOS — official files published on as-financial.vercel.app, copied locally.
+const LENDER_LOGOS = {
+  "SBI": "assets/img/lenders/sbi.svg",
+  "HDFC Bank": "assets/img/lenders/hdfc-bank.svg",
+  "ICICI Bank": "assets/img/lenders/icici-bank.svg",
+  "Axis Bank": "assets/img/lenders/axis-bank.svg",
+  "Kotak Mahindra Bank": "assets/img/lenders/kotak-mahindra-bank.svg",
+  "Bank of Baroda": "assets/img/lenders/bank-of-baroda.svg",
+  "Canara Bank": "assets/img/lenders/canara-bank.svg",
+  "Union Bank of India": "assets/img/lenders/union-bank-of-india.svg",
+  "Punjab National Bank": "assets/img/lenders/punjab-national-bank.svg",
+  "Indian Bank": "assets/img/lenders/indian-bank.svg",
+  "IDFC FIRST Bank": "assets/img/lenders/idfc-first-bank.svg",
+  "Yes Bank": "assets/img/lenders/yes-bank.svg",
+  "Federal Bank": "assets/img/lenders/federal-bank.svg",
+  "IndusInd Bank": "assets/img/lenders/indusind-bank.svg",
+  "Bandhan Bank": "assets/img/lenders/bandhan-bank.svg",
+  "UCO Bank": "assets/img/lenders/uco-bank.svg",
+  "Central Bank of India": "assets/img/lenders/central-bank-of-india.svg",
+  "Indian Overseas Bank": "assets/img/lenders/indian-overseas-bank.svg",
+  "Bank of India": "assets/img/lenders/bank-of-india.svg",
+  "IDBI Bank": "assets/img/lenders/idbi-bank.svg",
+  "Bajaj Finserv": "assets/img/lenders/bajaj-finserv.svg",
+  "Tata Capital": "assets/img/lenders/tata-capital.svg",
+  "HDB Financial Services": "assets/img/lenders/hdb-financial-services.svg",
+  "L&T Finance": "assets/img/lenders/lt-finance.svg",
+  "LIC Housing Finance": "assets/img/lenders/lic-housing-finance.png",
+  "Muthoot Finance": "assets/img/lenders/muthoot-finance.png",
+  "Shriram Finance": "assets/img/lenders/shriram-finance.png",
+  "Cholamandalam": "assets/img/lenders/cholamandalam.svg",
+  "Edelweiss": "assets/img/lenders/edelweiss.png",
+  "IIFL Finance": "assets/img/lenders/iifl-finance.png",
+  "Sundaram Finance": "assets/img/lenders/sundaram-finance.png",
+  "Mahindra Finance": "assets/img/lenders/mahindra-finance.png",
+  "Hero FinCorp": "assets/img/lenders/hero-fincorp.png",
+  "Shriram City": "assets/img/lenders/shriram-city.png",
+  "CreditAccess Grameen": "assets/img/lenders/creditaccess-grameen.png",
+  "Tata Motors Finance": "assets/img/lenders/tata-motors-finance.svg",
+  "Reliance Home Finance": "assets/img/lenders/reliance-home-finance.png"
+};
+
 // LENDERS — server/default-lenders.json (mapped from the 37 published records above).
 export const LENDERS = LENDER_SOURCE.map((lender) => ({
   name: lender.n,
@@ -777,7 +818,8 @@ export const LENDERS = LENDER_SOURCE.map((lender) => ({
   amount: lender.amt,
   fee: lender.fee,
   benefits: lender.b,
-  products: lender.p
+  products: lender.p,
+  logo: LENDER_LOGOS[lender.n] || ''
 }));
 
 // LENDER_CATEGORIES — index.html (lender filter tabs).
@@ -1146,7 +1188,6 @@ export const IMAGE_SIZES = {
   'guide-ways-to-strengthen-your-loan-application-profile-1200.jpg': [1200, 801],
   'guide-when-a-balance-transfer-may-be-worth-considering-1200.jpg': [1200, 901],
   'guide-when-a-balance-transfer-may-make-sense-1200.jpg': [1200, 901],
-  'hero-advisor-1200.jpg': [1200, 801],
   'hero-home-1200.jpg': [1200, 676],
   'home-loans-1200.jpg': [1200, 796],
   'instant-loans-1200.jpg': [1200, 1424],

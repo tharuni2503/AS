@@ -35,17 +35,16 @@ function productCard(product, index) {
 
 function homeLoanCard(product, index) {
   const visual = HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'];
-  return `<article class="loan-card" data-reveal style="--reveal-delay:${(index % 4) * 80}ms">
-    <div class="loan-card__media">
+  return `<article class="loan-card loan-card--compact" data-reveal style="--reveal-delay:${(index % 4) * 80}ms">
+    <a class="loan-card__media" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">
       <picture><source type="image/webp" srcset="assets/img/original/${visual.file.replace(/\.jpg$/, '.webp')}" /><img src="assets/img/original/${visual.file}" alt="${escape(visual.alt)}" width="${visual.width}" height="${visual.height}" loading="lazy" decoding="async" /></picture>
-    </div>
+    </a>
     <div class="loan-card__body">
       <span class="loan-card__tag">${escape(product.tag)}</span>
       <h3 class="loan-card__title">${escape(product.title)}</h3>
-      <ul class="loan-card__list">${product.bullets.map((bullet) => `<li>${escape(bullet)}</li>`).join('')}</ul>
+      <p class="loan-card__summary">${escape(product.description || product.bestFor)}</p>
       <div class="loan-card__foot">
-        <span>Subject to lender policy</span>
-        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">Explore <span aria-hidden="true">→</span></a>
+        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">Explore loan <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </article>`;
@@ -94,7 +93,7 @@ function initHome() {
   mount('homeProducts', PRODUCTS.map(productCard).join(''));
   mount('homeProfiles', profilePills());
   mount('homeTestimonials', TESTIMONIALS.map(quoteCard).join(''));
-  mount('homeFaqs', FAQS.map(faqItem).join(''));
+  mount('homeFaqs', FAQS.filter((faq) => faq.source === 'index.html').map(faqItem).join(''));
   mount('homeGuides', GUIDES.slice(0, 3).map(guideCard).join(''));
 }
 

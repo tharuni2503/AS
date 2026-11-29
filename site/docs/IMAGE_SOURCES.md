@@ -18,10 +18,10 @@ The live JPEGs were copied locally and resized to 800px and 1200px variants (160
 | Local 1200px file | Live source |
 | --- | --- |
 | `hero-home-1200.jpg` | `https://as-financial.vercel.app/assets/img/hero-family-home.jpg` |
-| `hero-advisor-1200.jpg` | `https://as-financial.vercel.app/assets/img/office.jpg` |
 | `statement-home-1200.jpg` | `https://as-financial.vercel.app/assets/img/hero-family.jpg` |
 | `about-advisor-1200.jpg` | `https://as-financial.vercel.app/assets/img/office.jpg` |
 | `about-office-1200.jpg` | `https://as-financial.vercel.app/assets/img/office.jpg` |
+| `assets/img/original/storefront.jpg` | `https://as-financial.vercel.app/assets/img/poster/storefront.jpg` |
 | `home-loans-1200.jpg` | `https://as-financial.vercel.app/assets/img/home-loan.jpg` |
 | `mortgage-loans-1200.jpg` | `https://as-financial.vercel.app/assets/img/mortgage.jpg` |
 | `personal-loans-1200.jpg` | `https://as-financial.vercel.app/assets/img/personal-loan.jpg` |
@@ -43,6 +43,8 @@ The live JPEGs were copied locally and resized to 800px and 1200px variants (160
 | `guide-ways-to-improve-your-credit-profile-before-applying-1200.jpg` | `https://as-financial.vercel.app/assets/img/personal-loan.jpg` |
 | `guide-when-a-balance-transfer-may-make-sense-1200.jpg` | `https://as-financial.vercel.app/assets/img/mortgage.jpg` |
 
+The home hero uses the live site's full-resolution `hero-family-home.jpg` (1600×901), copied to `assets/img/original/` and resized proportionally to `hero-home-800/1200/1600` in JPG and WebP. No cropping or new photography was introduced.
+
 ## Home loan section — exact originals
 
 The home page loan section uses unresized copies of the business's original source photographs, copied into `assets/img/original/`. These are the same files used by the original site; only their storage location changed so the new frontend stays self-contained.
@@ -62,5 +64,11 @@ The home page loan section uses unresized copies of the business's original sour
 | `assets/img/original/family.jpg` | `https://as-financial.vercel.app/assets/img/family.jpg` |
 
 Some product categories do not have a dedicated photograph on the existing site. Where that is the case, a closely related published business image is reused rather than introducing unrelated stock imagery. No watermark or text overlay was added.
+
+The home loan cards use landscape photos shown in full (`object-fit: contain`, no cropping). The personal and instant loan cards reuse `assets/img/original/family.jpg` and `assets/img/original/office.jpg` so every card image stays landscape and uncropped.
+
+The "Why AS Financial" section uses the live site's actual office-front photograph (`poster/storefront.jpg`, 638×806) at its native resolution in a portrait frame; it is not upscaled.
+
+Lender card logos are the official files published at `https://as-financial.vercel.app/assets/img/lenders/`, copied locally so the directory makes no external image requests.
 
 The earlier Unsplash-derived WebP files are no longer referenced and were removed from the site.

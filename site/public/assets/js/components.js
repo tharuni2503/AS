@@ -1,5 +1,5 @@
 // Original shared chrome for the new site. Content comes from content.js only.
-import { BUSINESS, LENDERS, PRODUCTS } from './content.js';
+import { BUSINESS, LENDERS } from './content.js';
 
 const NAV = [
   { label: 'Home', href: 'index.html', key: 'home' },
@@ -8,8 +8,14 @@ const NAV = [
   { label: 'Calculators', href: 'calculators.html', key: 'calculators' },
   { label: 'Guides', href: 'guides.html', key: 'guides' },
   { label: 'About', href: 'about.html', key: 'about' },
-  { label: 'Contact', href: 'contact.html', key: 'contact' }
+  { label: 'Admin', href: 'admin.html', key: 'admin' }
 ];
+
+const LENDER_PRODUCT_LABELS = {
+  home: 'Home', lap: 'LAP', personal: 'Personal', business: 'Business',
+  education: 'Education', plot: 'Plot', car: 'Car', vehicle: 'Vehicle',
+  gold: 'Gold', transfer: 'Balance transfer', msme: 'MSME'
+};
 
 const ICONS = {
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>',
@@ -32,19 +38,19 @@ function logo() {
 }
 
 function ticker() {
-  const items = [
-    `Loan assistance in ${BUSINESS.topbarLocation}`,
-    BUSINESS.hours,
-    `Call ${BUSINESS.phoneShort}`,
-    `${LENDERS.length} lending partners across PSU, private and NBFC/HFC`,
-    `${PRODUCTS.length} loan products`,
-    'Home · Personal · Business · Education loans',
-    BUSINESS.disclaimer
-  ];
+  const items = LENDERS.map((lender) => {
+    const parts = [lender.name, lender.rate];
+    if (lender.tenure) parts.push(lender.tenure);
+    if (lender.amount) parts.push(lender.amount);
+    const products = lender.products.map((slug) => LENDER_PRODUCT_LABELS[slug] || slug).slice(0, 3);
+    if (products.length) parts.push(`${products.join(', ')}${lender.products.length > 3 ? ' & more' : ''}`);
+    return parts.join(' • ');
+  });
+  items.push('Rates, tenure & amounts are indicative* • Subject to lender policy & eligibility');
   const group = (hidden = false) => `<div class="ticker__group"${hidden ? ' aria-hidden="true"' : ''}>${items.map((item) => `<span class="ticker__item">${item}</span>`).join('')}</div>`;
   return `
-  <div class="ticker" role="group" aria-label="Business highlights">
-    <span class="ticker__label">At a glance</span>
+  <div class="ticker" role="status" aria-label="Live lending rates and details">
+    <span class="ticker__label">Live</span>
     <div class="ticker__viewport"><div class="ticker__track">${group()}${group(true)}</div></div>
   </div>`;
 }
@@ -53,18 +59,6 @@ function header(page) {
   const links = NAV.map((item) => `<a class="nav__link" href="${item.href}"${page === item.key ? ' aria-current="page"' : ''}>${item.label}</a>`).join('');
   const mobile = NAV.map((item, index) => `<a href="${item.href}"${page === item.key ? ' aria-current="page"' : ''}>${item.label}<span>0${index + 1}</span></a>`).join('');
   return `
-  <div class="topbar" role="region" aria-label="Business quick links">
-    <div class="wrap wrap--wide topbar__inner">
-      <div class="topbar__left">
-        <span class="topbar__item">${ICONS.pin}<span>${BUSINESS.topbarLocation}</span></span>
-        <span class="topbar__item">${ICONS.clock}<span>${BUSINESS.hours}</span></span>
-      </div>
-      <div class="topbar__right">
-        <a class="topbar__item" href="${BUSINESS.phoneHref}" aria-label="Call ${BUSINESS.phoneDisplay}">${ICONS.phone}<span>${BUSINESS.phoneShort}</span></a>
-        <a class="topbar__item" href="admin.html">${ICONS.lock}<span>Admin</span></a>
-      </div>
-    </div>
-  </div>
   <div class="scroll-progress" aria-hidden="true"><span id="scrollProgress"></span></div>
   <div class="site-chrome">
     <header class="site-header" id="siteHeader">
@@ -72,8 +66,8 @@ function header(page) {
         ${logo()}
         <nav class="nav" aria-label="Primary navigation">${links}</nav>
         <div class="header__actions">
-          <a class="header__phone" href="${BUSINESS.phoneHref}"><span>✦</span>${BUSINESS.phoneDisplay}</a>
-          <a class="btn btn--sm" href="contact.html#enquiry">Start a conversation <span class="btn__arrow">→</span></a>
+          <a class="header__phone" href="${BUSINESS.phoneHref}" aria-label="Call ${BUSINESS.phoneDisplay}">${ICONS.phone}<span>${BUSINESS.phoneDisplay}</span></a>
+          <a class="btn btn--gold btn--sm" href="contact.html#enquiry">Start conversation <span class="btn__arrow">→</span></a>
           <button class="menu-toggle" type="button" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav"><span></span><span></span><span></span></button>
         </div>
       </div>
@@ -122,10 +116,10 @@ function footer() {
 function actionBar() {
   return `
   <div class="action-bar" aria-label="Quick actions">
-    <a class="action-bar__btn" href="${BUSINESS.phoneHref}">${ICONS.phone}<span>Call advisor</span></a>
-    <a class="action-bar__btn" href="${BUSINESS.whatsapp}" target="_blank" rel="noopener noreferrer">${ICONS.whatsapp}<span>WhatsApp</span></a>
-    <a class="action-bar__btn" href="contact.html#enquiry">${ICONS.arrow}<span>Apply now</span></a>
-    <button class="action-bar__btn action-bar__btn--ai assistant-toggle" type="button" aria-expanded="false" aria-controls="assistantPanel">${ICONS.spark}<span>Ask AI</span></button>
+    <a class="action-bar__btn" href="${BUSINESS.phoneHref}" aria-label="Call advisor" title="Call advisor">${ICONS.phone}</a>
+    <a class="action-bar__btn" href="${BUSINESS.whatsapp}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp">${ICONS.whatsapp}</a>
+    <a class="action-bar__btn" href="contact.html#enquiry" aria-label="Apply now" title="Apply now">${ICONS.arrow}</a>
+    <button class="action-bar__btn action-bar__btn--ai assistant-toggle" type="button" aria-label="Ask AI" title="Ask AI" aria-expanded="false" aria-controls="assistantPanel">${ICONS.spark}</button>
   </div>
   <aside class="assistant-panel" id="assistantPanel" aria-label="AS Financial AI assistant" aria-hidden="true" inert>
     <div class="assistant-panel__head">
