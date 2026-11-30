@@ -214,7 +214,13 @@ const ENTRIES = [
   entry(
     'Customer reviews',
     ['reviews', 'testimonials', 'google reviews', 'customer feedback', 'experience'],
-    `The homepage publishes three Google reviews covering personal loans, home loans and financial guidance. One reviewer wrote: ${escape(TESTIMONIALS[0].quote)} ${link('index.html#voicesTitle', 'Read the published reviews')}.`,
+    (() => {
+      const count = Array.isArray(TESTIMONIALS) ? TESTIMONIALS.filter((item) => item && item.quote).length : 0;
+      const first = count ? TESTIMONIALS.find((item) => item && item.quote) : null;
+      const quote = first ? ` One reviewer wrote: ${escape(first.quote)}` : '';
+      const lead = count ? `The homepage publishes ${count} customer review${count === 1 ? '' : 's'}${count === 3 ? ' covering personal loans, home loans and financial guidance' : ''}.` : 'Customer reviews are published on the homepage when available.';
+      return `${lead}${quote} ${link('index.html#voicesTitle', 'Read the published reviews')}.`;
+    })(),
     'index.html#voicesTitle'
   ),
   entry(
