@@ -213,10 +213,20 @@ The entries above record the original build and polish passes. This addendum rec
 | `npm --prefix site run sitemap` | ✓ 71 canonical URLs and matching `robots.txt` written |
 | `npm --prefix site run visual` | ✓ 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 external-network warnings |
 | `tests/published-content.test.js` | 7/7 passed |
+| `tests/admin-content-selection.test.js` | 15/15 passed |
+| `tests/content-metadata-roundtrip.test.js` | 1/1 passed (isolated temporary-data HTTP server; confirms Google review metadata survives PUT/GET round trip) |
+| `node --test tests/smoke.test.js tests/security.test.js tests/published-content.test.js tests/admin-content-selection.test.js tests/content-metadata-roundtrip.test.js` | 35/35 passed against a local no-env JSON API on `http://localhost:3000` |
 | Root `npm test` | 12/12 passed against an isolated temporary-data backend |
-| All runnable root tests | 139 passed, 1 skipped, 0 failed across 140 tests |
+| All runnable root tests | 139 passed, 1 skipped, 0 failed across 140 tests (prior full run); targeted post-fix suites above passed on 2026-11-30 |
 
 Test isolation used a temporary `AS_DATA_DIR`, empty `DATABASE_URL`/`POSTGRES_URL`, and a test-only `process.loadEnvFile` guard so a local `.env` could not redirect the run to Postgres. No production database, live enquiry, live login, secret, or deployment was used. `tests/phase17.pg-authz.test.js` remains unrun because it requires an explicitly confirmed isolated `TEST_DATABASE_URL`.
+
+### Google review metadata persistence check
+
+- **Finding:** During browser verification, selecting a mock Google review through an admin session proxied to the deployed Vercel API returned stripped testimonial fields (`googleReviewId`, `source`, `rating`, `date` missing). The local current codebase preserves these fields: `server/validate.js` normalizes them, `store-json.js`/`store-pg.js` persist the full JSON value, and `GET /api/content?scope=admin` returns the stored objects.
+- **Root cause:** The observed loss was from the deployed/older API target, not the current local implementation. The local site proxy default (`AS_API_ORIGIN=https://as-financial.vercel.app`) can surface this until the current code is deployed.
+- **Regression coverage:** Added `tests/content-metadata-roundtrip.test.js` (1/1 pass). It starts an isolated JSON-backend HTTP server, logs in, PUTs a testimonial with Google metadata, and asserts the admin GET returns `source`, `googleReviewId`, `rating`, `date`, and `published`.
+- **Browser re-verification:** With the local site proxied to the local JSON API, mock Google review selection published full metadata, checkbox remained checked, deselection removed the testimonial, and original local testimonials were restored. No live Google credentials were used.
 
 ### Published-content adapter coverage
 
@@ -270,3 +280,35 @@ Vercel environment variables and logs, deployed runtime configuration, SMTP/Turn
 
 - Legacy `assets/js/admin.js` was not refactored for the new leads mobile card/toggle UI; `site/public/assets/js/admin.js` is the active script used by `site/public/admin.html`.
 - No commit, push, deploy, redeploy, production-data change, or live enquiry/login performed.
+
+## Addendum — post-push mobile CTA check
+
+Live browser measurement of `#mobileNav .btn.btn--gold` at 378px viewport showed the CTA was still **161.7px tall**, with the embedded arrow SVG rendering at 160x160. Root cause: the mobile CTA embeds `ICONS.arrow` as a bare `<svg>`; unlike `.btn__arrow`, it had no intrinsic size and was stretched by the flex/grid layout.
+
+Fix: added `.btn > svg { width:18px; height:18px; flex:0 0 auto; }` and matching hover transform in `site/public/assets/css/core.css`. Also hardened `site/scripts/visual-check.mjs` by waiting for `data-app-ready` before assistant interaction and guarding optional assistant controls so a transient UI state cannot fail the whole visual run.
+
+Live re-check after reload:
+- CTA: **323.2 x 44px**, `min-height:44px`
+- arrow SVG: **18 x 18px**
+- mobile-nav footer: **94px** (was 211.7px)
+- visible mobile-nav controls under 44px: **0**
+
+Verification: `npm --prefix site run check` passed; `npm --prefix site run visual` passed with 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 missing image dimensions, 11 expected 404 pages, 0 external-network warnings. These changes are local and uncommitted after the push.
+
+## Addendum — mobile boot-error notice check
+
+The visual check now includes a deterministic 390px boot-error state in `site/scripts/visual-check.mjs`. It navigates to the home page, sets the same `data-boot-error` attribute used by `site.js`, measures the notice and its links, then captures `site/docs/screenshots/boot-error-390.png`.
+
+Measured result after the CSS refinement in `site/public/assets/css/fallbacks.css`:
+
+| Check | Result |
+| --- | --- |
+| Notice visible | Yes |
+| Layout direction | `column` (previously a wrapping row) |
+| Font / padding | `13px` / `14px 16px 16px` |
+| Banner rect | `390 x 127.09px` |
+| Horizontal overflow | No |
+| Phone link | `120 x 44px`, tap target pass |
+| Email link | `52 x 44px`, tap target pass |
+
+Commands: `npm --prefix site run check` passed, `npm --prefix site run audit` passed (16 pages, 71 sitemap URLs), and the final `npm --prefix site run visual` passed with 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 missing image dimensions, 11 expected 404 pages, 0 external-network warnings. An earlier run in the same session showed transient external-network failures; an immediate clean rerun passed with the counts above, so no code change was made for that transient state. These post-push changes remain local and uncommitted.

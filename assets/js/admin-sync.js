@@ -43,7 +43,9 @@
   // Notifications are paginated in the UI, so a local array is only one page.
   // The server is the source of truth; notification changes go through the
   // dedicated PATCH/DELETE endpoints instead of a whole-collection PUT.
-  var SERVER_AUTHORITATIVE = { notifications: true, leads: true };
+  // Reviews and card images are saved by admin.js through explicit, awaited
+  // /api/content writes so a failed publish can be reported and reverted.
+  var SERVER_AUTHORITATIVE = { notifications: true, leads: true, testimonials: true, images: true };
 
   function status(message, tone) {
     if (!document.body) return;

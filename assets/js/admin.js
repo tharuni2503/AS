@@ -8,7 +8,12 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const friendlyError = (error, fallback) => (error && error.message ? error.message : fallback);
+  const friendlyError = (error, fallback) => {
+    const text = String((error && error.message) || '').trim();
+    if (!text) return fallback;
+    if (/backend|server|database|\bapi\b|npm|http|fetch|network|request failed|internal/i.test(text)) return fallback;
+    return text;
+  };
   const inr = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
   const compact = (n) => {
     n = Math.round(Number(n) || 0);
@@ -48,6 +53,14 @@
   };
   const uid = (prefix, digits) => prefix + String(Math.floor(Math.random() * Math.pow(10, digits || 4))).padStart(digits || 4, '0');
   const debounce = (fn, ms) => { let t; return function (...args) { clearTimeout(t); t = setTimeout(() => fn.apply(this, args), ms); }; };
+  const clone = (value) => {
+    try { return JSON.parse(JSON.stringify(value)); } catch (e) { return value; }
+  };
+  const searchTerms = (value) => String(value || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matchesTerms = (value, terms) => {
+    const hay = String(value == null ? '' : value).toLowerCase();
+    return terms.every(term => hay.includes(term));
+  };
   const amountToNumber = (val) => {
     if (typeof val === 'number') return val;
     if (!val) return 0;
@@ -148,6 +161,10 @@
 
   /* ---------------------------------------------------------------- state */
   let leads = [], applications = [], products = [], partners = [], testimonials = [], posts = [], contentImages = {}, gallery = [], tasks = [], customers = [], notifications = [], settings = {};
+  // Only a confirmed admin-scope content load enables explicit server writes.
+  let testimonialsServerBacked = false;
+  let imagesServerBacked = false;
+  let serverContentLoad = null;
   let notificationsLoading = false, notificationsError = '';
   let notificationPage = 1, notificationPageSize = 50, notificationTotal = 0, notificationCounts = null, notificationStateCounts = null;
   let notificationStateFilter = 'all';
@@ -155,7 +172,10 @@
   let apps = applications; // backward compat alias
   let leadPage = 1;
   const PAGE_SIZE = 8;
-  const filters = { leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all', partnerType: '' };
+  const filters = {
+    leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all',
+    partnerSearch: '', partnerType: '', productSearch: '', contentProductSearch: ''
+  };
   let currentView = 'overview';
   let activeLeadId = null;
   let charts = {};
@@ -198,6 +218,117 @@
     applications: () => store.set('as_applications', applications),
     settings: () => store.set('as_settings', settings)
   };
+
+  /* --------------------------------------------- server-backed content saves */
+  function writeContentImages() {
+    try {
+      localStorage.setItem('as_content_images', JSON.stringify(contentImages));
+    } catch (e) {
+      return false;
+    }
+    document.dispatchEvent(new CustomEvent('as:store', { detail: { key: 'as_content_images', value: contentImages } }));
+    return true;
+  }
+
+  function serverContentReady(flag) {
+    const api = window.ASBackend;
+    return !!(api && api.publish && api.content && flag);
+  }
+
+  async function publishConfirmed(api, section, value) {
+    const result = await api.publish(section, value);
+    if (!result || result.ok !== true) throw new Error('The server did not confirm the save.');
+    return result;
+  }
+
+  function renderContentCollections() {
+    renderContent();
+    renderProducts();
+  }
+
+  async function persistTestimonials(next, options) {
+    const opts = options || {};
+    const previous = testimonials;
+    testimonials = next;
+    save.testimonials();
+    renderContent();
+    if (!serverContentReady(testimonialsServerBacked)) {
+      toast(opts.localSuccess || 'Reviews saved in this browser.');
+      return true;
+    }
+    try {
+      await publishConfirmed(window.ASBackend, 'testimonials', next);
+      toast(opts.success || 'Reviews saved and published.');
+      return true;
+    } catch (err) {
+      testimonials = previous;
+      save.testimonials();
+      renderContent();
+      const panel = $('#google-reviews-panel');
+      if (panel && panel.style.display !== 'none') fetchGoogleReviewsUI();
+      toast(friendlyError(err, opts.failure || 'Reviews could not be saved.'), 'error');
+      return false;
+    }
+  }
+
+  async function persistImages(next, options) {
+    const opts = options || {};
+    const previous = contentImages;
+    contentImages = next;
+    if (!writeContentImages()) {
+      contentImages = previous;
+      renderContentCollections();
+      toast('Image is too large to save in this browser. Try a smaller photo.', 'error');
+      return false;
+    }
+    renderContentCollections();
+    if (!serverContentReady(imagesServerBacked)) {
+      toast(opts.localSuccess || 'Card image saved in this browser.');
+      return true;
+    }
+    try {
+      await publishConfirmed(window.ASBackend, 'images', next);
+      toast(opts.success || 'Card image saved and published.');
+      return true;
+    } catch (err) {
+      contentImages = previous;
+      writeContentImages();
+      renderContentCollections();
+      toast(friendlyError(err, opts.failure || 'Card image could not be saved.'), 'error');
+      return false;
+    }
+  }
+
+  async function loadServerContentState() {
+    const api = window.ASBackend;
+    if (!api || !api.content || serverContentLoad) return serverContentLoad;
+    serverContentLoad = (async () => {
+      try {
+        const data = await api.content('admin');
+        if (!data || data.scope !== 'admin') return false;
+        let changed = false;
+        if (Array.isArray(data.testimonials)) {
+          testimonials = clone(data.testimonials);
+          testimonialsServerBacked = true;
+          save.testimonials();
+          changed = true;
+        }
+        if (data.images && typeof data.images === 'object' && !Array.isArray(data.images)) {
+          contentImages = clone(data.images);
+          imagesServerBacked = true;
+          writeContentImages();
+          changed = true;
+        }
+        if (changed) renderContentCollections();
+        return true;
+      } catch (e) {
+        return false;
+      } finally {
+        serverContentLoad = null;
+      }
+    })();
+    return serverContentLoad;
+  }
 
   /* ---------------------------------------------- server-backed lead mutations */
   // All lead writes go through these helpers. They never report success until
@@ -936,6 +1067,9 @@
     renderAll();
     syncServerEnquiries();
     syncNotifications();
+    // Published reviews and card images are server-owned when the API is
+    // reachable. Load them before the admin can change selection state.
+    loadServerContentState();
     setView('overview', true);
     loadSessions();
     if (currentUser && (currentUser.role === 'super_admin' || currentUser.role === 'admin')) { loadUsers(); }
@@ -1644,11 +1778,11 @@
   }
 
   function filteredLeads() {
-    const q = filters.leadSearch.toLowerCase();
+    const terms = searchTerms(filters.leadSearch);
     const followUpFilter = filters.leadFollowUp || 'all';
     const todayISO = followUpFilter === 'all' ? '' : appTodayISO();
     return leads.filter(l => {
-      if (q && !(l.name + ' ' + l.phone + ' ' + l.email + ' ' + l.id).toLowerCase().includes(q)) return false;
+      if (terms.length && !matchesTerms([l.name, l.phone, l.email, l.id, l.product, l.city, l.source].join(' '), terms)) return false;
       if (filters.leadProduct && l.product !== filters.leadProduct) return false;
       if (filters.leadStatus && !hasLeadStatus(l, filters.leadStatus)) return false;
       if (followUpFilter !== 'all') {
@@ -2170,11 +2304,42 @@
   }
 
   /* ---------------------------------------------------------------- products */
+  function productImageSlot(p) {
+    if (!p || typeof p !== 'object') return '';
+    const key = String(p.imageSlot || '');
+    if (key && CONTENT_IMAGE_SLOTS.some(s => s.key === key)) return key;
+    const name = String(p.name || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9&]+/g, ' ').trim();
+    const match = CONTENT_IMAGE_SLOTS.find(s => {
+      const label = s.label.toLowerCase().replace(/s$/, '');
+      const words = s.key.replace(/-/g, ' ');
+      return name === label || name === words || name.includes(words);
+    });
+    return match ? match.key : '';
+  }
+
+  function productImageLabel(p) {
+    const slot = CONTENT_IMAGE_SLOTS.find(s => s.key === productImageSlot(p));
+    if (!slot) return '';
+    const selected = contentImages[slot.key];
+    if (selected === 'icon') return 'Card image: icon only';
+    if (selected && selected !== slot.fallback) return 'Card image: custom';
+    return 'Card image: default';
+  }
+
   function renderProducts() {
-    $('#products-body').innerHTML = products.map(p => {
+    const terms = searchTerms(filters.productSearch);
+    const list = products.filter(p => !terms.length || matchesTerms([p.name, p.category, p.tenure, p.rate, p.maxAmount, p.description].join(' '), terms));
+    const summary = $('#products-summary');
+    if (summary) summary.textContent = terms.length
+      ? list.length + ' of ' + products.length + ' products match your search.'
+      : products.length + ' products in the catalogue · card image and visibility are in each product’s Edit action.';
+    const body = $('#products-body');
+    if (!body) return;
+    body.innerHTML = list.length ? list.map(p => {
       const leadCount = leads.filter(l => l.product === p.name).length;
+      const imageLabel = productImageLabel(p);
       return '<tr>' +
-        '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b><span>' + esc(p.category) + '</span></span></div></td>' +
+        '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b><span>' + esc(p.category) + (imageLabel ? ' · ' + esc(imageLabel) : '') + '</span></span></div></td>' +
         '<td class="num" data-label="Rate">' + (p.rate ? p.rate.toFixed(2) + '%' : '—') + '</td>' +
         '<td data-label="Max amount">' + (p.maxAmount ? compact(p.maxAmount) : '—') + '</td>' +
         '<td data-label="Tenure">' + esc(p.tenure) + '</td>' +
@@ -2184,16 +2349,20 @@
           '<button class="a-btn-icon" data-action="edit-product" data-id="' + esc(p.id) + '" title="Edit" aria-label="Edit product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
           '<button class="a-btn-icon danger" data-action="delete-product" data-id="' + esc(p.id) + '" title="Delete" aria-label="Delete product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
         '</div></td></tr>';
-    }).join('');
+    }).join('') : '<tr><td colspan="7" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><br>No products match your search.<br><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-product-search">Clear search</button></td></tr>';
     renderContentImages();
   }
 
   function productModal(id) {
     const p = id ? products.find(x => x.id === id) : null;
+    const currentSlot = productImageSlot(p);
     const iconOpts = ['home', 'user', 'briefcase', 'key', 'graduation', 'plot', 'car', 'stethoscope', 'transfer', 'shield', 'wallet', 'globe'].map(i => '<option ' + (p && p.icon === i ? 'selected' : '') + '>' + i + '</option>').join('');
+    const imageOpts = '<option value="">No dedicated homepage card</option>' + CONTENT_IMAGE_SLOTS.map(s =>
+      '<option value="' + esc(s.key) + '"' + (currentSlot === s.key ? ' selected' : '') + '>' + esc(s.label) + '</option>'
+    ).join('');
     openModal({
       title: p ? 'Edit product' : 'Add loan product',
-      sub: 'These details feed the public loan listing and calculator defaults.',
+      sub: 'These details feed the public loan listing, calculator defaults and homepage offer card.',
       body:
         '<div class="form-row"><div class="a-field"><label>Product name <span class="req">*</span></label><input name="name" required value="' + esc(p ? p.name : '') + '" placeholder="e.g. Home Loan"></div>' +
         '<div class="a-field"><label>Category</label><select name="category">' + ['Property', 'Retail', 'Business', 'Protection'].map(c => '<option ' + (p && p.category === c ? 'selected' : '') + '>' + c + '</option>').join('') + '</select></div></div>' +
@@ -2202,11 +2371,32 @@
         '<div class="a-field"><label>Max tenure</label><input name="tenure" value="' + esc(p ? p.tenure : '30 years') + '"></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Icon</label><select name="icon">' + iconOpts + '</select></div>' +
         '<div class="a-field"><label>Visibility</label><select name="visible"><option value="true" ' + (!p || p.visible ? 'selected' : '') + '>Visible on website</option><option value="false" ' + (p && !p.visible ? 'selected' : '') + '>Hidden</option></select></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Short description</label><textarea name="description">' + esc(p ? p.description : '') + '</textarea></div></div>',
+        '<div class="form-row one"><div class="a-field"><label>Short description</label><textarea name="description">' + esc(p ? p.description : '') + '</textarea></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Homepage offer card</label><select name="imageSlot">' + imageOpts + '</select></div>' +
+        '<div class="a-field"><label>Card image</label><select name="cardImageMode"><option value="keep">Keep current image</option><option value="default">Use default photo</option><option value="icon">Use icon only</option><option value="upload">Upload new photo</option></select><input name="imageFile" type="file" accept="image/*" style="margin-top:8px"><p class="image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</p></div></div>',
       submitLabel: p ? 'Save changes' : 'Add product',
-      onSubmit: (data) => {
+      onSubmit: async (data) => {
         const name = String(data.get('name') || '').trim();
         if (!name) { toast('Product name is required.', 'error'); return false; }
+        const slotKey = String(data.get('imageSlot') || '');
+        const mode = String(data.get('cardImageMode') || 'keep');
+        let nextImages = clone(contentImages);
+        if (mode === 'upload' && !slotKey) { toast('Choose a homepage offer card before uploading an image.', 'error'); return false; }
+        if (mode === 'upload') {
+          const file = data.get('imageFile');
+          if (!file || typeof file !== 'object' || !file.size) { toast('Choose a photo to upload.', 'error'); return false; }
+          try {
+            nextImages[slotKey] = await readImageFileAsDataUrl(file, 1200, 0.82);
+          } catch (e) {
+            toast('Could not read that image. Please choose a different file.', 'error');
+            return false;
+          }
+        } else if (slotKey && mode === 'default') {
+          delete nextImages[slotKey];
+        } else if (slotKey && mode === 'icon') {
+          nextImages[slotKey] = 'icon';
+        }
+        const imageChanged = slotKey && mode !== 'keep';
         const payload = {
           name,
           category: data.get('category'),
@@ -2215,12 +2405,24 @@
           tenure: String(data.get('tenure') || ''),
           icon: data.get('icon'),
           visible: data.get('visible') === 'true',
-          description: String(data.get('description') || '')
+          description: String(data.get('description') || ''),
+          imageSlot: slotKey
         };
-        if (p) { Object.assign(p, payload); toast('Product updated.'); }
-        else { products.push(Object.assign({ id: uid('PRD-', 2) }, payload)); toast('Product added.'); }
+        if (p) Object.assign(p, payload);
+        else products.push(Object.assign({ id: uid('PRD-', 2) }, payload));
         save.products();
+        if (imageChanged) {
+          const ok = await persistImages(nextImages, {
+            success: 'Product and card image saved and published.',
+            localSuccess: 'Product and card image saved in this browser.',
+            failure: 'Product saved, but the card image could not be published.'
+          });
+          renderAll();
+          return ok;
+        }
         renderAll();
+        toast(p ? 'Product updated.' : 'Product added.');
+        return true;
       }
     });
   }
@@ -2279,10 +2481,22 @@
       // best-effort load to enrich partners with website lender details
       loadContentLenders().then(() => { if (enrichPartnersFromWebsiteLenders()) renderPartners(); }).catch(() => {});
     }
-    const list = partners.filter(p => !filters.partnerType || p.type === filters.partnerType);
+    const terms = searchTerms(filters.partnerSearch);
+    const list = partners.filter(p => {
+      if (filters.partnerType && p.type !== filters.partnerType) return false;
+      if (!terms.length) return true;
+      const benefits = Array.isArray(p.benefits) ? p.benefits : String(p.benefits || '').split(/\r?\n/);
+      const products = Array.isArray(p.products) ? p.products : String(p.products || '').split(',');
+      return matchesTerms([p.name, p.type, p.interestRate, p.rate, p.tenure, p.amount, p.fee, benefits.join(' '), products.join(' ')].join(' '), terms);
+    });
+    const summary = $('#partners-summary');
+    if (summary) summary.textContent = terms.length || filters.partnerType
+      ? list.length + ' of ' + partners.length + ' partners match your filters.'
+      : partners.length + ' partners in your active panel.';
     const host = $('#partners-grid');
+    if (!host) return;
     if (!list.length) {
-      host.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><h3>No partners found</h3><p>Add a bank or NBFC to your panel.</p></div>';
+      host.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><h3>No partners found</h3><p>Try a different search or add a bank or NBFC to your panel.</p><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-partner-filters">Clear filters</button></div>';
       return;
     }
     host.innerHTML = list.map(p => {
@@ -2661,6 +2875,53 @@
     list._bound = true;
   }
 
+  function findGoogleTestimonial(review) {
+    if (!review) return null;
+    const id = String(review.id || '');
+    return testimonials.find(t => id && String(t.googleReviewId || '') === id)
+      || testimonials.find(t => String(t.name || '').toLowerCase() === String(review.author || '').toLowerCase()
+        && String(t.quote || '').trim() === String(review.text || '').trim()) || null;
+  }
+
+  async function setGoogleReviewSelection(review, selected, control) {
+    if (!review) return false;
+    const checkbox = control || null;
+    if (checkbox) checkbox.disabled = true;
+    try {
+      const existing = findGoogleTestimonial(review);
+      let next;
+      if (selected) {
+        const merged = Object.assign({}, existing || {}, {
+          id: (existing && existing.id) || uid('GREV-', 3),
+          name: String(review.author || (existing && existing.name) || 'Google user').trim() || 'Google user',
+          quote: String(review.text || (existing && existing.quote) || '').trim(),
+          product: (existing && existing.product) || 'Google Review',
+          location: (existing && existing.location) || review.placeName || 'Google Maps',
+          date: review.time ? String(review.time).slice(0, 10) : ((existing && existing.date) || new Date().toISOString().slice(0, 10)),
+          published: true,
+          rating: Number(review.rating) || Number(existing && existing.rating) || 0,
+          googleReviewId: review.id,
+          source: review.source || 'google_maps'
+        });
+        if (!merged.quote) { toast('This review has no text to publish.', 'error'); return false; }
+        next = existing ? testimonials.map(t => (t === existing ? merged : t)) : [merged].concat(testimonials);
+      } else {
+        if (!existing) return true;
+        next = testimonials.filter(t => t !== existing);
+      }
+      const ok = await persistTestimonials(next, {
+        success: selected ? 'Review selected and published.' : 'Review removed from the website.',
+        localSuccess: selected ? 'Review selected in this browser.' : 'Review removed in this browser.',
+        failure: selected ? 'The review could not be published.' : 'The review could not be removed.'
+      });
+      const panel = $('#google-reviews-panel');
+      if (ok && panel && panel.style.display !== 'none') await fetchGoogleReviewsUI();
+      return ok;
+    } finally {
+      if (checkbox && document.contains(checkbox)) checkbox.disabled = false;
+    }
+  }
+
   async function fetchGoogleReviewsUI() {
     const panel = $('#google-reviews-panel');
     const list = $('#google-reviews-list');
@@ -2673,33 +2934,35 @@
     if (btn) { btn.disabled = true; btn.style.opacity = '.7'; }
     try {
       const api = window.ASBackend;
-      if (!api || !api.request) throw new Error('Backend API unavailable.');
+      if (!api || !api.request) throw new Error('Reviews are unavailable right now.');
       const res = await api.request('api/admin/google-reviews');
       const reviews = Array.isArray(res.reviews) ? res.reviews : [];
       const place = res.place || {};
-      if (meta) meta.textContent = (place.name ? place.name + ' · ' : '') + (place.rating ? (place.rating + '★ (' + (place.total || reviews.length) + ')') : '') + ' · Select reviews to publish on the website.';
+      if (meta) meta.textContent = (place.name ? place.name + ' · ' : '') + (place.rating ? (place.rating + '★ (' + (place.total || reviews.length) + ')') : '') + ' · Tick a review to show its full text on the website.';
       if (!reviews.length) {
-        list.innerHTML = '<div class="empty-state"><p>No reviews returned. Check your Google Place ID and API configuration.</p></div>';
+        list.innerHTML = '<div class="empty-state"><p>No reviews are available right now. Please try again later.</p></div>';
         return;
       }
       list.innerHTML = reviews.map(rv => {
-        const exists = testimonials.some(t => String(t.googleReviewId || '') === String(rv.id) || (String(t.name||'').toLowerCase() === String(rv.author||'').toLowerCase() && String(t.quote||'').trim() === String(rv.text||'').trim()));
+        const existing = findGoogleTestimonial(rv);
+        const selected = !!(existing && existing.published !== false);
         const safeText = esc(rv.text || '');
         const safeAuthor = esc(rv.author || 'Google user');
-        return '<div class="content-item" style="align-items:flex-start">' +
+        const stateBadge = selected
+          ? '<span class="badge badge-active">On website</span>'
+          : (existing ? '<span class="badge badge-inactive">Saved but hidden</span>' : '');
+        return '<div class="content-item google-review-item" style="align-items:flex-start">' +
           '<div class="ci-main"><b>' + safeAuthor + '</b>' +
-          '<p>' + safeText + '</p>' +
-          '<div class="ci-meta"><span>Google Maps</span><span>' + (Number(rv.rating)||0) + '★</span><span>' + esc(rv.relativeTime || '') + '</span>' + (exists ? '<span class="badge badge-active">Added</span>' : '') + '</div></div>' +
-          '<div class="ci-actions">' +
-            (exists ? '<button class="a-btn a-btn-light a-btn-sm" type="button" disabled>Published/Added</button>' : '<button class="a-btn a-btn-primary a-btn-sm" type="button" data-action="publish-google-review" data-grid="' + esc(rv.id) + '">Add to website</button>') +
-          '</div>' +
+          '<p class="google-review-text">' + safeText + '</p>' +
+          '<div class="ci-meta"><span>Google Maps</span><span>' + (Number(rv.rating)||0) + '★</span><span>' + esc(rv.relativeTime || '') + '</span>' + stateBadge + '</div></div>' +
+          '<div class="ci-actions"><label class="review-select"><input type="checkbox" data-select-google-review data-id="' + esc(rv.id) + '"' + (selected ? ' checked' : '') + ' aria-label="Show review from ' + safeAuthor + ' on the website"><span>Show on website</span></label></div>' +
         '</div>';
       }).join('');
       list._googleReviews = reviews;
     } catch (err) {
       console.error('Google reviews fetch failed', err);
       if (meta) meta.textContent = 'Could not fetch Google reviews.';
-      list.innerHTML = '<div class="empty-state"><p>' + esc((err && err.message) ? err.message : 'Could not fetch Google reviews.') + '</p><p style="font-size:.72rem;color:#5b6b7e;margin-top:6px">Configure GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID on the server.</p></div>';
+      list.innerHTML = '<div class="empty-state"><p>' + esc(friendlyError(err, 'Could not fetch reviews right now.')) + '</p><p class="review-config-note">Configure GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID on the server to read live reviews.</p></div>';
     } finally {
       if (btn) { btn.disabled = false; btn.style.opacity = ''; }
     }
@@ -2713,43 +2976,55 @@
       tList.innerHTML = testimonials.length ? testimonials.map(t =>
         '<div class="content-item">' +
           '<div class="ci-main"><b>' + esc(t.name) + '</b>' +
-          '<p>' + esc(t.quote) + '</p>' +
-          '<div class="ci-meta"><span>' + esc(t.product) + '</span><span>' + esc(t.location) + '</span><span>' + fmtShort(t.date) + '</span><span class="badge badge-' + (t.published ? 'active' : 'inactive') + '">' + (t.published ? 'Published' : 'Hidden') + '</span></div></div>' +
+          '<p class="google-review-text">' + esc(t.quote) + '</p>' +
+          '<div class="ci-meta"><span>' + esc(t.product) + '</span><span>' + esc(t.location) + '</span>' +
+            (Number(t.rating) ? '<span>' + Number(t.rating) + '★</span>' : '') +
+            '<span>' + esc(t.source || 'Customer feedback') + '</span><span>' + fmtShort(t.date) + '</span>' +
+            '<span class="badge badge-' + (t.published ? 'active' : 'inactive') + '">' + (t.published ? 'Published' : 'Hidden') + '</span></div></div>' +
           '<div class="ci-actions">' +
             '<label class="switch" title="Show this review on the homepage"><input type="checkbox" data-toggle="testimonial" data-id="' + esc(t.id) + '" aria-label="Show review from ' + esc(t.name) + ' on the homepage" ' + (t.published ? 'checked' : '') + '><span></span></label>' +
             '<button class="a-btn-icon" data-action="edit-testimonial" data-id="' + esc(t.id) + '" title="Edit" aria-label="Edit testimonial from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
             '<button class="a-btn-icon danger" data-action="delete-testimonial" data-id="' + esc(t.id) + '" title="Delete" aria-label="Delete testimonial from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
           '</div></div>'
-      ).join('') : '<div class="empty-state"><h4>No testimonials yet</h4><p>Add client reviews to build trust on the homepage.</p></div>';
+      ).join('') : '<div class="empty-state"><h4>No testimonials yet</h4><p>Use Fetch Google reviews to select real review text, or add a review manually.</p></div>';
     }
 
     const summary = $('#testimonials-summary');
     if (summary) {
       if (!testimonials.length) {
-        summary.textContent = 'No testimonials added yet.';
+        summary.textContent = testimonialsServerBacked
+          ? 'No reviews published yet. Fetch Google reviews to choose which ones appear.'
+          : 'No reviews saved in this browser yet. Fetch Google reviews to choose which ones appear.';
       } else {
         const publishedCount = testimonials.filter(t => t.published).length;
         summary.textContent = publishedCount + ' of ' + testimonials.length + ' published · Homepage shows published reviews in this order';
       }
     }
 
+    const cTerms = searchTerms(filters.contentProductSearch);
+    const visibleProducts = products.filter(p => !cTerms.length || matchesTerms([p.name, p.category, p.description, p.tenure, p.rate].join(' '), cTerms));
     const cProdList = $('#content-products-list');
     if (cProdList) {
-      cProdList.innerHTML = products.length ? products.map(p => {
-        const slot = CONTENT_IMAGE_SLOTS.find(s => (p.name || '').toLowerCase().includes(s.key.replace(/-/g,' ')) || (s.label || '').toLowerCase() === (p.name || '').toLowerCase());
+      cProdList.innerHTML = visibleProducts.length ? visibleProducts.map(p => {
+        const slot = CONTENT_IMAGE_SLOTS.find(s => s.key === productImageSlot(p));
         const img = slot ? (contentImages[slot.key] || slot.fallback) : '';
         const thumb = img && img !== 'icon' ? '<span class="img-preview" style="width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden;background:#f3f6fa;display:grid;place-items:center"><img src="' + esc(img) + '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></span>' : '<span class="img-preview" style="width:56px;height:56px;flex:none;border-radius:10px;background:#f3f6fa;display:grid;place-items:center"><svg class="icon" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span>';
-        const uploadBtn = slot ? '<label class="a-btn a-btn-light a-btn-sm image-upload-btn" style="margin:0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Upload image<input type="file" accept="image/*" data-upload-image="' + esc(slot.key) + '" class="image-upload-input"></label>' : '';
+        const imageLabel = productImageLabel(p);
         return '<div class="content-item" style="align-items:center;gap:14px">' +
           thumb +
           '<div class="ci-main"><b>' + esc(p.name) + '</b><p>' + esc(p.description || 'No description') + '</p>' +
-          '<div class="ci-meta"><span>' + esc(p.category || 'Product') + '</span><span>' + (p.rate ? Number(p.rate).toFixed(2) + '% p.a.' : 'Rate N/A') + '</span><span class="badge badge-' + (p.visible ? 'active' : 'inactive') + '">' + (p.visible ? 'Visible' : 'Hidden') + '</span></div></div>' +
-          '<div class="ci-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + uploadBtn + '<button class="a-btn-icon" data-action="edit-product" data-id="' + esc(p.id) + '" title="Edit product" aria-label="Edit product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button></div>' +
+          '<div class="ci-meta"><span>' + esc(p.category || 'Product') + '</span><span>' + (p.rate ? Number(p.rate).toFixed(2) + '% p.a.' : 'Rate N/A') + '</span>' +
+            (imageLabel ? '<span>' + esc(imageLabel) + '</span>' : '') +
+            '<span class="badge badge-' + (p.visible ? 'active' : 'inactive') + '">' + (p.visible ? 'Visible' : 'Hidden') + '</span></div></div>' +
+          '<div class="ci-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<button class="a-btn a-btn-light a-btn-sm" data-action="edit-product" data-id="' + esc(p.id) + '">Edit image &amp; details</button></div>' +
         '</div>';
-      }).join('') : '<div class="empty-state"><h4>No products yet</h4><p>Add products in the Loan products section.</p></div>';
+      }).join('') : '<div class="empty-state"><h4>No products found</h4><p>' + (cTerms.length ? 'Try a different search or clear the filter.' : 'Add products in the Loan products section.') + '</p><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-content-product-search">Clear search</button></div>';
     }
     const cProdSummary = $('#content-products-summary');
-    if (cProdSummary) cProdSummary.textContent = products.length ? (products.filter(p => p.visible).length + ' of ' + products.length + ' visible on the website') : 'No products configured yet.';
+    if (cProdSummary) {
+      if (cTerms.length) cProdSummary.textContent = visibleProducts.length + ' of ' + products.length + ' products match your search';
+      else cProdSummary.textContent = products.length ? (products.filter(p => p.visible).length + ' of ' + products.length + ' visible on the website') : 'No products configured yet.';
+    }
 
     renderGalleryAdmin();
   }
@@ -2790,7 +3065,6 @@
 
   function renderContentImages() {
     const hosts = document.querySelectorAll('#content-images-list, #content-images-list-content');
-    if (!hosts.length) return;
     const html = CONTENT_IMAGE_SLOTS.map(slot => {
       const selected = contentImages[slot.key] || slot.fallback;
       const isIcon = selected === 'icon';
@@ -2821,9 +3095,10 @@
       const customCount = CONTENT_IMAGE_SLOTS.filter(slot => contentImages[slot.key] && contentImages[slot.key] !== slot.fallback).length;
       const uploadCount = CONTENT_IMAGE_SLOTS.filter(slot => typeof contentImages[slot.key] === 'string' && contentImages[slot.key].indexOf('data:image/') === 0).length;
       let text = customCount
-        ? customCount + ' of ' + CONTENT_IMAGE_SLOTS.length + ' cards customised. Changes show on the homepage in this browser only.'
-        : 'All cards use their default look. Upload a photo or choose icon only for any card.';
-      if (uploadCount) text += ' Uploaded photos are stored only in this browser.';
+        ? customCount + ' of ' + CONTENT_IMAGE_SLOTS.length + ' homepage cards customised.'
+        : 'All homepage cards use their default look. Open a product’s Edit action to change its card image.';
+      if (uploadCount) text += ' Uploaded photos are stored as data images; keep uploads small.';
+      if (!imagesServerBacked && customCount) text += ' Saved in this browser only.';
       summaries.forEach(el => { el.textContent = text; });
     }
   }
@@ -2832,23 +3107,36 @@
     const t = id ? testimonials.find(x => x.id === id) : null;
     openModal({
       title: t ? 'Edit testimonial' : 'Add testimonial',
-      sub: 'Published reviews appear on the homepage in this browser.',
+      sub: 'Published reviews appear on the homepage. Full review text is shown in the list.',
       body:
         '<div class="form-row"><div class="a-field"><label>Client name <span class="req">*</span></label><input name="name" required value="' + esc(t ? t.name : '') + '"></div>' +
         '<div class="a-field"><label>Location</label><input name="location" value="' + esc(t ? t.location : 'Hyderabad') + '"></div></div>' +
         '<div class="form-row one"><div class="a-field"><label>Loan product</label><input name="product" value="' + esc(t ? t.product : 'Home loan') + '"></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Quote</label><textarea name="quote" required>' + esc(t ? t.quote : '') + '</textarea></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Quote <span class="req">*</span></label><textarea name="quote" required>' + esc(t ? t.quote : '') + '</textarea></div></div>' +
         '<div class="form-row one"><div class="a-field"><label>Visibility</label><select name="published"><option value="true" ' + (!t || t.published ? 'selected' : '') + '>Published</option><option value="false" ' + (t && !t.published ? 'selected' : '') + '>Hidden</option></select></div></div>',
       submitLabel: t ? 'Save changes' : 'Add testimonial',
-      onSubmit: (data) => {
+      onSubmit: async (data) => {
         const name = String(data.get('name') || '').trim();
         const quote = String(data.get('quote') || '').trim();
         if (!name || !quote) { toast('Name and quote are required.', 'error'); return false; }
-        const payload = { name, location: String(data.get('location') || ''), product: String(data.get('product') || ''), quote, published: data.get('published') === 'true', date: t ? t.date : new Date().toISOString() };
-        if (t) { Object.assign(t, payload); toast('Testimonial updated.'); }
-        else { testimonials.unshift(Object.assign({ id: uid('TST-', 2) }, payload)); toast('Testimonial added.'); }
-        save.testimonials();
+        const payload = {
+          name,
+          location: String(data.get('location') || ''),
+          product: String(data.get('product') || ''),
+          quote,
+          published: data.get('published') === 'true',
+          date: t ? t.date : new Date().toISOString()
+        };
+        const next = t
+          ? testimonials.map(item => (item === t ? Object.assign({}, item, payload) : item))
+          : [Object.assign({ id: uid('TST-', 2) }, payload)].concat(testimonials);
+        const ok = await persistTestimonials(next, {
+          success: t ? 'Testimonial updated and published.' : 'Testimonial added and published.',
+          localSuccess: t ? 'Testimonial updated in this browser.' : 'Testimonial added in this browser.',
+          failure: 'The testimonial could not be saved.'
+        });
         renderAll();
+        return ok;
       }
     });
   }
@@ -3729,10 +4017,20 @@
     // applications section removed
 
     // products / partners / content
-    $('#add-product-btn').addEventListener('click', () => productModal());
-    $('#add-partner-btn').addEventListener('click', () => partnerModal());
-    $('#partner-filter').addEventListener('change', (e) => { filters.partnerType = e.target.value; renderPartners(); });
-    $('#add-testimonial-btn').addEventListener('click', () => testimonialModal());
+    const addProductBtn = $('#add-product-btn');
+    if (addProductBtn) addProductBtn.addEventListener('click', () => productModal());
+    const addPartnerBtn = $('#add-partner-btn');
+    if (addPartnerBtn) addPartnerBtn.addEventListener('click', () => partnerModal());
+    const partnerTypeFilter = $('#partner-filter');
+    if (partnerTypeFilter) partnerTypeFilter.addEventListener('change', (e) => { filters.partnerType = e.target.value; renderPartners(); });
+    const productSearch = $('#products-search');
+    if (productSearch) productSearch.addEventListener('input', debounce((e) => { filters.productSearch = e.target.value; renderProducts(); }, 180));
+    const partnerSearch = $('#partners-search');
+    if (partnerSearch) partnerSearch.addEventListener('input', debounce((e) => { filters.partnerSearch = e.target.value; renderPartners(); }, 180));
+    const contentProductSearch = $('#content-products-search');
+    if (contentProductSearch) contentProductSearch.addEventListener('input', debounce((e) => { filters.contentProductSearch = e.target.value; renderContent(); }, 180));
+    const addTestimonialBtn = $('#add-testimonial-btn');
+    if (addTestimonialBtn) addTestimonialBtn.addEventListener('click', () => testimonialModal());
     const fetchGoogleBtn = $('#fetch-google-reviews-btn');
     if (fetchGoogleBtn) fetchGoogleBtn.addEventListener('click', fetchGoogleReviewsUI);
     const closeGoogleBtn = $('#close-google-reviews-btn');
@@ -3775,12 +4073,12 @@
     });
     ['#reset-content-images-btn', '#reset-content-images-btn-content'].forEach(sel => {
       const btn = $(sel);
-      if (btn) btn.addEventListener('click', () => {
-        contentImages = {};
-        save.contentImages();
-        renderContentImages();
-        renderContent();
-        toast('Homepage images reset to defaults.');
+      if (btn) btn.addEventListener('click', async () => {
+        await persistImages({}, {
+          success: 'Homepage card images reset and published.',
+          localSuccess: 'Homepage card images reset in this browser.',
+          failure: 'Card images could not be reset on the server.'
+        });
       });
     });
     const addTaskBtn = $('#add-task-btn');
@@ -3928,13 +4226,30 @@
         const t = tasks.find(x => x.id === cb.dataset.task);
         if (t) { t.done = cb.checked; save.tasks(); renderTasks(); renderOverview(); }
       }
-      if (cb.dataset.toggle === 'product') {
+      if (cb.matches('[data-toggle="product"]')) {
         const p = products.find(x => x.id === cb.dataset.id);
-        if (p) { p.visible = cb.checked; save.products(); toast(p.name + (p.visible ? ' shown' : ' hidden') + ' on the website.'); }
+        if (p) { p.visible = cb.checked; save.products(); renderProducts(); renderContent(); toast(p.name + (p.visible ? ' shown' : ' hidden') + ' on the website.'); }
       }
-      if (cb.dataset.toggle === 'testimonial') {
+      if (cb.matches('[data-select-google-review]')) {
+        const list = $('#google-reviews-list');
+        const reviews = list && Array.isArray(list._googleReviews) ? list._googleReviews : [];
+        const review = reviews.find(r => String(r.id) === String(cb.dataset.id));
+        if (review) setGoogleReviewSelection(review, cb.checked, cb);
+        return;
+      }
+      if (cb.matches('[data-toggle="testimonial"]')) {
         const t = testimonials.find(x => x.id === cb.dataset.id);
-        if (t) { t.published = cb.checked; save.testimonials(); renderContent(); toast('Testimonial ' + (t.published ? 'published' : 'hidden') + '.'); }
+        if (!t) return;
+        const next = testimonials.map(item => (item === t ? Object.assign({}, item, { published: cb.checked }) : item));
+        cb.disabled = true;
+        persistTestimonials(next, {
+          success: cb.checked ? 'Review published on the website.' : 'Review hidden from the website.',
+          localSuccess: cb.checked ? 'Review shown in this browser.' : 'Review hidden in this browser.',
+          failure: 'Review visibility could not be saved.'
+        }).then((ok) => {
+          if (!ok) cb.checked = !cb.checked;
+        }).finally(() => { if (document.contains(cb)) cb.disabled = false; });
+        return;
       }
       if (cb.dataset.toggle === 'post') {
         const p = posts.find(x => x.id === cb.dataset.id);
@@ -3946,23 +4261,20 @@
         const slot = CONTENT_IMAGE_SLOTS.find(s => s.key === key);
         const file = cb.files && cb.files[0];
         if (!slot || !file) return;
+        cb.disabled = true;
         readImageFileAsDataUrl(file, 1200, 0.82).then((dataUrl) => {
-          contentImages[key] = dataUrl;
-          try {
-            save.contentImages();
-          } catch (err) {
-            delete contentImages[key];
-            toast('Image is too large to save in this browser. Try a smaller photo.', 'error');
-            renderContentImages();
-            return;
-          }
-          renderContentImages();
-          renderContent();
-          toast('Uploaded photo saved for ' + slot.label + '.');
+          const next = Object.assign({}, contentImages, { [key]: dataUrl });
+          return persistImages(next, {
+            success: 'Photo saved for ' + slot.label + ' and published.',
+            localSuccess: 'Photo saved for ' + slot.label + ' in this browser.',
+            failure: 'Photo could not be published for ' + slot.label + '.'
+          });
+        }).then((ok) => {
+          if (!ok) cb.value = '';
         }).catch(() => {
           toast('Could not read that image. Please choose a different file.', 'error');
           cb.value = '';
-        });
+        }).finally(() => { if (document.contains(cb)) cb.disabled = false; });
       }
       if (cb.matches('[data-gallery-upload]')) {
         const id = cb.dataset.galleryUpload;
@@ -3997,16 +4309,16 @@
         const key = imgBtn.dataset.key;
         const slot = CONTENT_IMAGE_SLOTS.find(s => s.key === key);
         if (!slot) return;
+        const next = Object.assign({}, contentImages);
         if (imgBtn.dataset.imageAction === 'icon') {
-          if (slot.fallback === 'icon') delete contentImages[key]; else contentImages[key] = 'icon';
+          if (slot.fallback === 'icon') delete next[key]; else next[key] = 'icon';
         }
-        if (imgBtn.dataset.imageAction === 'default') {
-          delete contentImages[key];
-        }
-        try { save.contentImages(); } catch (err) { toast('Could not save image selection.', 'error'); return; }
-        renderContentImages();
-        renderContent();
-        toast(imgBtn.dataset.imageAction === 'icon' ? 'Card set to icon only.' : 'Card restored to default.');
+        if (imgBtn.dataset.imageAction === 'default') delete next[key];
+        persistImages(next, {
+          success: imgBtn.dataset.imageAction === 'icon' ? 'Card set to icon only and published.' : 'Card restored to default and published.',
+          localSuccess: imgBtn.dataset.imageAction === 'icon' ? 'Card set to icon only in this browser.' : 'Card restored to default in this browser.',
+          failure: 'Card image selection could not be saved.'
+        });
         return;
       }
       const galBtn = e.target.closest('[data-gallery-action]');
@@ -4164,6 +4476,11 @@
           products = products.filter(x => x.id !== id); save.products(); renderAll(); toast('Product deleted.');
         });
       }
+      if (action === 'clear-product-search') {
+        filters.productSearch = '';
+        const input = $('#products-search'); if (input) input.value = '';
+        renderProducts();
+      }
       if (action === 'edit-partner') partnerModal(id);
       if (action === 'delete-partner') {
         const p = partners.find(x => x.id === id);
@@ -4171,35 +4488,34 @@
           partners = partners.filter(x => x.id !== id); save.partners(); renderAll(); toast('Partner removed.');
         });
       }
+      if (action === 'clear-partner-filters') {
+        filters.partnerSearch = ''; filters.partnerType = '';
+        const search = $('#partners-search'); if (search) search.value = '';
+        const type = $('#partner-filter'); if (type) type.value = '';
+        renderPartners();
+      }
       if (action === 'publish-google-review') {
         const grid = btn.dataset.grid || id;
         const list = $('#google-reviews-list');
         const reviews = list && Array.isArray(list._googleReviews) ? list._googleReviews : [];
         const rv = reviews.find(r => String(r.id) === String(grid));
-        if (!rv) { toast('Review not found.', 'error'); return; }
-        const exists = testimonials.some(t => String(t.googleReviewId || '') === String(rv.id));
-        if (exists) { toast('This review is already added.', 'error'); return; }
-        testimonials.unshift({
-          id: uid('TST-', 3),
-          name: rv.author || 'Google user',
-          quote: rv.text || '',
-          product: 'Google Review',
-          location: rv.placeName || 'Google Maps',
-          date: rv.time ? rv.time.slice(0,10) : new Date().toISOString().slice(0,10),
-          published: true,
-          rating: Number(rv.rating) || 5,
-          googleReviewId: rv.id,
-          source: 'google_maps'
-        });
-        save.testimonials();
-        renderAll();
-        fetchGoogleReviewsUI();
-        toast('Google review added to website testimonials.');
+        if (rv) setGoogleReviewSelection(rv, true, btn);
+        return;
       }
       if (action === 'edit-testimonial') testimonialModal(id);
       if (action === 'delete-testimonial') {
-        confirmDialog('Delete this testimonial?', 'The review will be permanently removed.', () => {
-          testimonials = testimonials.filter(x => x.id !== id); save.testimonials(); renderAll(); toast('Testimonial deleted.');
+        confirmDialog('Delete this testimonial?', 'The review will be permanently removed.', async () => {
+          const next = testimonials.filter(x => x.id !== id);
+          const ok = await persistTestimonials(next, {
+            success: 'Testimonial deleted from the website.',
+            localSuccess: 'Testimonial deleted in this browser.',
+            failure: 'The testimonial could not be deleted.'
+          });
+          if (ok) {
+            renderAll();
+            const panel = $('#google-reviews-panel');
+            if (panel && panel.style.display !== 'none') fetchGoogleReviewsUI();
+          }
         });
       }
       if (action === 'edit-post') postModal(id);
@@ -4207,6 +4523,11 @@
         confirmDialog('Delete this article?', 'The article will be permanently removed.', () => {
           posts = posts.filter(x => x.id !== id); save.posts(); renderAll(); toast('Article deleted.');
         });
+      }
+      if (action === 'clear-content-product-search') {
+        filters.contentProductSearch = '';
+        const input = $('#content-products-search'); if (input) input.value = '';
+        renderContent();
       }
     });
 

@@ -67,6 +67,11 @@ function testimonial(item, index) {
     // Public cards render a source label. Admin records created without one
     // are shown as customer feedback rather than an invented review platform.
     source: text(item.source, 80) || 'Customer feedback',
+    // Selection metadata survives publishing so an admin can recognise and
+    // re-select a Google review after another content save or reload.
+    googleReviewId: text(item.googleReviewId, 80),
+    rating: Math.min(5, Math.max(0, Math.round(Number(item.rating) || 0))),
+    date: text(item.date, 40),
     published: Boolean(item.published)
   };
 }

@@ -476,7 +476,17 @@ button {
   transition: transform 0.4s var(--ease);
 }
 
-.btn:hover .btn__arrow {
+/* Some CTAs embed the arrow SVG directly instead of wrapping it in
+   .btn__arrow. Without an intrinsic size the SVG stretches the button. */
+.btn > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  transition: transform 0.4s var(--ease);
+}
+
+.btn:hover .btn__arrow,
+.btn:hover > svg {
   transform: translateX(5px);
 }
 

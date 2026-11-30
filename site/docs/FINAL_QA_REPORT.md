@@ -14,6 +14,7 @@ This addendum is the authoritative final status. The sections below it record th
 | Area | Fix and files | Root cause addressed |
 | --- | --- | --- |
 | Published content boundary | `server/index.js`, `server/validate.js`, `server/store-pg.js`, `site/public/assets/js/published-content.js`, `site/public/assets/js/site.js`, `site/public/assets/js/render.js`, `site/public/index.html` | Public `/api/content` could expose draft bodies and the frontend relied only on bundled arrays. The public response now exposes only published items plus counts; draft counts require staff scope. The browser treats a successful server payload as authoritative, including empty arrays, and falls back to bundled content only on failure/non-OK. Sparse server products merge over matching static shapes so published edits do not break layout. |
+| Google review metadata persistence | `server/validate.js`, `server/store-json.js`, `server/store-pg.js`, `server/index.js`, `tests/content-metadata-roundtrip.test.js` | Browser verification against the deployed Vercel API (default local proxy target before current code is deployed) returned testimonial metadata stripped of `source`, `googleReviewId`, `rating`, and `date`. Current local code preserves these fields in validation, JSON/PG storage, and admin GET responses. Added isolated HTTP PUT/GET regression test (1/1 pass) and re-verified with mock reviews against the local JSON API; original local testimonials restored. Deployed API still needs current code before this fix is live. |
 | Admin lead CRUD | `site/public/assets/js/admin.js`, `assets/js/admin.js`, `site/public/assets/js/admin-sync.js` | Leads were browser-local and whole-collection PUTs could overwrite server history. Leads now use `POST/PATCH/DELETE /api/admin/leads`; browser-only leads are promoted on first authenticated edit; notifications and leads are server-authoritative in both sync copies. |
 | Enquiry writes and persistence | `server/index.js`, `server/validate.js`, `server/store-pg.js` | Incomplete edit validation and partial persistence. `enquiryPatch` validates every editable field, full edited enquiry data is persisted to core columns, unsupported statuses were removed, and all server writes are awaited before success is returned. |
 | Proxy/IP security | `server/index.js`, `site/server.cjs`, `.env.example` | Trusting caller-supplied forwarding headers allowed rate-limit/audit spoofing. Proxy trust is now explicit; the site signs the verified client IP with `AS_CLIENT_IP_SECRET`; the API accepts only a valid HMAC signature and ignores raw `X-Forwarded-For`. Rate limits, audit entries, and analytics use the verified IP. |
@@ -239,3 +240,31 @@ Owner confirmation is still needed before treating the following as verified cla
 - Phase 17 PG authz test remains env-gated and unrun.
 - Owner/client confirmations still required for testimonials/attribution/consent, photos, partner-count framing, claims, legal review, and custom domain.
 - Legacy `assets/js/admin.js` parity for the new leads mobile UI was not updated.
+
+## Addendum — post-push mobile CTA check
+
+Live browser measurement of `#mobileNav .btn.btn--gold` at 378px viewport showed the CTA was still **161.7px tall**, with the embedded arrow SVG rendering at 160x160. Root cause: the mobile CTA embeds `ICONS.arrow` as a bare `<svg>`; unlike `.btn__arrow`, it had no intrinsic size and was stretched by the flex/grid layout.
+
+Fix: added `.btn > svg { width:18px; height:18px; flex:0 0 auto; }` and matching hover transform in `site/public/assets/css/core.css`. Also hardened `site/scripts/visual-check.mjs` by waiting for `data-app-ready` before assistant interaction and guarding optional assistant controls so a transient UI state cannot fail the whole visual run.
+
+Live re-check after reload:
+- CTA: **323.2 x 44px**, `min-height:44px`
+- arrow SVG: **18 x 18px**
+- mobile-nav footer: **94px** (was 211.7px)
+- visible mobile-nav controls under 44px: **0**
+
+Verification: `npm --prefix site run check` passed; `npm --prefix site run visual` passed with 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 missing image dimensions, 11 expected 404 pages, 0 external-network warnings. These changes are local and uncommitted after the push.
+
+## Addendum — mobile boot-error notice
+
+The boot-error banner was functional but cramped on phones: the existing mobile rule kept a wrapping row layout with 12px text and inline links that did not provide reliable 44px tap targets.
+
+Fix applied in `site/public/assets/css/fallbacks.css`:
+
+- at `<=640px`, the banner stacks into a left-aligned column with 13px/1.5 text and a slightly larger 14px heading;
+- contact links become padded 44px-tall targets with a soft white chip and preserved underline;
+- spacing and the existing pale-red notice colours remain unchanged, so this is a mobile refinement rather than a redesign.
+
+`site/scripts/visual-check.mjs` now forces `data-boot-error` at a 390px viewport and records the result as `interaction.bootErrorUx` with a screenshot at `site/docs/screenshots/boot-error-390.png`. Measured after the fix: banner visible, `flex-direction: column`, `390 x 127.09px`, `0` horizontal overflow, phone link `120 x 44px`, email link `52 x 44px`, both tap-target checks passing.
+
+Verification: `npm --prefix site run check` passed; `npm --prefix site run audit` passed; final `npm --prefix site run visual` passed with 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 missing image dimensions, 11 expected 404 pages, 0 external-network warnings. These post-push changes remain local and uncommitted.
