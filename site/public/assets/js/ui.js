@@ -608,6 +608,35 @@ function initTestimonialDeck() {
   });
 }
 
+function initGallery() {
+  const viewport = document.querySelector('[data-gallery-viewport]');
+  if (!viewport) return;
+  const track = viewport.querySelector('.gallery__track');
+  const progress = document.querySelector('[data-gallery-progress]');
+  if (!track) return;
+
+  const update = () => {
+    if (!progress) return;
+    const max = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
+    progress.style.width = Math.max(12, Math.min(100, (viewport.scrollLeft / max) * 88 + 12)) + '%';
+  };
+  const step = () => {
+    const card = track.querySelector('.gallery__card');
+    const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 24;
+    return card ? card.getBoundingClientRect().width + gap : viewport.clientWidth * 0.8;
+  };
+
+  viewport.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update, { passive: true });
+  document.querySelector('[data-gallery-prev]')?.addEventListener('click', () => {
+    viewport.scrollBy({ left: -step(), behavior: 'smooth' });
+  });
+  document.querySelector('[data-gallery-next]')?.addEventListener('click', () => {
+    viewport.scrollBy({ left: step(), behavior: 'smooth' });
+  });
+  update();
+}
+
 export function initUI() {
   initChrome();
   initNavMenus();
@@ -619,4 +648,5 @@ export function initUI() {
   initForms();
   initPageTransitions();
   initTestimonialDeck();
+  initGallery();
 }

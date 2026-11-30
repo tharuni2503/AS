@@ -13,6 +13,8 @@ const ASSET_SRC = /^assets\/img\/[A-Za-z0-9/._-]+$/;
 const DATA_SRC = /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/;
 const MAX_DATA_SRC = 3_000_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const HUMAN_AMOUNT = /^[\d,\s.\-–₹A-Za-z/()]+$/;
 
 const MAX_LENDERS = 80;
 const MAX_LENDER_NAME = 100;
@@ -62,6 +64,9 @@ function testimonial(item, index) {
     quote,
     product: text(item.product, 80),
     location: text(item.location, 80),
+    // Public cards render a source label. Admin records created without one
+    // are shown as customer feedback rather than an invented review platform.
+    source: text(item.source, 80) || 'Customer feedback',
     published: Boolean(item.published)
   };
 }
@@ -233,6 +238,53 @@ function enquiry(payload) {
   };
 }
 
+/* Admin edits to a stored enquiry. Unlike the public enquiry form this is an
+ * authenticated, partial update: only fields present in the payload are
+ * returned, so the API can never silently overwrite an omitted value. */
+function enquiryPatch(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new HttpError(400, 'Invalid enquiry update.');
+  }
+  const out = {};
+  const has = (key) => Object.prototype.hasOwnProperty.call(payload, key);
+
+  if (has('name')) {
+    const name = text(payload.name, 100, { required: true, label: 'name' });
+    if (name.length < 2) throw new HttpError(400, 'Please enter the full name.');
+    out.name = name;
+  }
+  if (has('phone')) {
+    const phone = text(payload.phone, 20, { required: true, label: 'mobile number' }).replace(/\D/g, '');
+    if (!/^\d{10,13}$/.test(phone)) throw new HttpError(400, 'Please enter a valid mobile number.');
+    out.phone = phone;
+  }
+  if (has('email')) {
+    const email = text(payload.email, 120);
+    if (email && !EMAIL.test(email)) throw new HttpError(400, 'Please enter a valid email address.');
+    out.email = email;
+  }
+  ['city', 'income', 'employment', 'source', 'note', 'priority', 'owner', 'status', 'submissionId'].forEach((key) => {
+    if (has(key)) out[key] = text(payload[key], key === 'message' ? 2000 : (key === 'note' ? 1000 : 120), { label: key });
+  });
+  if (has('product')) out.product = text(payload.product, 80, { required: true, label: 'loan type' });
+  if (has('message')) out.message = text(payload.message, 2000, { label: 'message' });
+  if (has('amount')) {
+    const amount = text(payload.amount, 40, { label: 'loan amount' });
+    if (amount && !HUMAN_AMOUNT.test(amount)) throw new HttpError(400, 'Please enter a valid loan amount.');
+    out.amount = amount;
+  }
+  if (has('consent')) {
+    out.consent = payload.consent === true || payload.consent === 'true' || payload.consent === 'on' || payload.consent === 1;
+  }
+  ['followUpDate', 'lastContactedAt'].forEach((key) => {
+    if (!has(key)) return;
+    const value = text(payload[key], 20, { label: key });
+    if (value && !ISO_DATE.test(value)) throw new HttpError(400, 'Please enter a valid ' + key + '.');
+    out[key] = value;
+  });
+  return out;
+}
+
 const ADMIN_ARRAYS = ['leads', 'applications', 'products', 'partners', 'tasks', 'customers', 'documents', 'notifications'];
 
 function scalar(value, maxString) {
@@ -292,4 +344,4 @@ function adminItem(payload) {
   return out;
 }
 
-module.exports = { HttpError, content, enquiry, text, adminCollection, adminItem, sanitize, ADMIN_ARRAYS };
+module.exports = { HttpError, content, enquiry, enquiryPatch, text, adminCollection, adminItem, sanitize, ADMIN_ARRAYS };

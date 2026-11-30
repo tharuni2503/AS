@@ -376,13 +376,6 @@
               </select>
               <button type="button" class="a-btn a-btn-ghost a-btn-sm" id="clear-lead-filters">Reset</button>
             </div>
-            <div class="bulk-bar" id="leads-bulk-bar" hidden>
-              <span id="leads-selected-count">0 selected</span>
-              <div class="bulk-actions">
-                <button type="button" class="a-btn a-btn-light a-btn-sm" id="leads-bulk-clear">Clear selection</button>
-                <button type="button" class="a-btn a-btn-danger a-btn-sm" id="leads-bulk-delete">Delete selected</button>
-              </div>
-            </div>
             <div class="table-wrap">
               <table class="a-table responsive-cards enquiry-table">
                 <thead><tr><th scope="col" class="select-col"><span class="sr-only">Select</span></th><th scope="col">Full name</th><th scope="col">Mobile number</th><th scope="col">Email address</th><th scope="col">Product of interest</th><th scope="col">Loan amount</th><th scope="col">Employment profile</th><th scope="col">City</th><th scope="col">Anything else we should know?</th><th scope="col">Consent</th><th scope="col">Source</th><th scope="col">Submission ID</th><th scope="col">Received</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Next follow-up</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
@@ -390,6 +383,13 @@
               </table>
             </div>
             <div class="pagination" id="leads-pagination"></div>
+            <div class="bulk-bar" id="leads-bulk-bar" hidden>
+              <span id="leads-selected-count">0 selected</span>
+              <div class="bulk-actions">
+                <button type="button" class="a-btn a-btn-light a-btn-sm" id="leads-bulk-clear">Clear selection</button>
+                <button type="button" class="a-btn a-btn-danger a-btn-sm" id="leads-bulk-delete">Delete selected</button>
+              </div>
+            </div>
           </div>
         </section>
 

@@ -1062,6 +1062,9 @@ body.menu-open .mobile-nav {
 .mobile-nav__foot .btn {
   width: 100%;
   justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  font-size: 0.82rem;
 }
 
 .mobile-nav__phone {
@@ -3188,11 +3191,14 @@ body.page-leaving .page-veil {
     height: min(620px, calc(100svh - 92px - env(safe-area-inset-bottom, 0px)));
   }
   .assistant-panel__close {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .assistant-panel__suggestions button {
-    min-height: 36px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .site-footer__grid {
     grid-template-columns: 1fr;

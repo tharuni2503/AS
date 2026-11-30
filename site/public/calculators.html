@@ -22,8 +22,22 @@
     {"@context":"https://schema.org","@type":"CollectionPage","name":"Financial Calculators","url":"https://as-financial-services-psi.vercel.app/calculators.html","publisher":{"@type":"FinancialService","name":"AS Financial Services and Solutions","telephone":"+91 91827 03079"}}
   </script>
   <script type="module" src="assets/js/site.js"></script>
+<link rel="stylesheet" href="assets/css/fallbacks.css" />
 </head>
 <body data-page="calculators">
+<noscript>
+  <div class="nojs-strip" role="note">
+    <strong>JavaScript is required for the full interactive site.</strong>
+    <span>You can still reach us: <a href="tel:+919182703079">+91 91827 03079</a> · <a href="https://wa.me/919182703079">WhatsApp</a> · <a href="mailto:asfinancialservicesandsolution@gmail.com">Email</a>.</span>
+    <nav aria-label="No JavaScript navigation"><a href="index.html">Home</a><a href="loans.html">Loans</a><a href="lenders.html">Lenders</a><a href="calculators.html">Calculators</a><a href="guides.html">Guides</a><a href="about.html">About</a><a href="contact.html#enquiry">Enquiry</a></nav>
+    <span>Forms, calculators and dynamic listings need JavaScript.</span>
+  </div>
+</noscript>
+<div class="boot-error-banner" role="alert">
+  <strong>Some parts of this page could not load.</strong>
+  <span>Please refresh. If it continues, contact us on <a href="tel:+919182703079">+91 91827 03079</a> or <a href="mailto:asfinancialservicesandsolution@gmail.com">email</a>.</span>
+</div>
+
   <a class="skip-link" href="#main">Skip to content</a>
   <div id="siteHeaderMount"></div>
   <main id="main">
@@ -56,14 +70,14 @@
           <a class="text-link" href="calculator.html?tool=emi" data-reveal>Full-page EMI tool</a>
         </div>
         <div class="calc-tabs" role="group" aria-label="Calculator tools">
-          <a class="filter-tab" href="calculator.html?tool=emi" aria-current="page">EMI</a>
+          <a class="filter-tab" href="calculator.html?tool=emi">EMI</a>
           <a class="filter-tab" href="calculator.html?tool=affordability">Affordability</a>
           <a class="filter-tab" href="calculator.html?tool=down-payment">Down payment</a>
           <a class="filter-tab" href="calculator.html?tool=balance-transfer">Balance transfer</a>
         </div>
         <div class="calc-shell">
-          <div class="calc-panel" data-reveal><h3 id="calcWidgetTitle">EMI Calculator</h3><p class="calc-panel__intro" id="calcWidgetIntro">See how amount, rate and tenure shape a monthly payment.</p><div id="calcControls"></div></div>
-          <div class="result" id="calcResult" data-reveal="right" style="--reveal-delay:100ms"></div>
+          <div class="calc-panel" data-reveal><h3 id="calcWidgetTitle">EMI Calculator</h3><p class="calc-panel__intro" id="calcWidgetIntro">See how amount, rate and tenure shape a monthly payment.</p><div id="calcControls"><noscript><p class="calc-panel__intro">Calculator controls need JavaScript. Call +91 91827 03079 or use the enquiry form link above for help with numbers.</p></noscript></div></div>
+          <div class="result" id="calcResult" data-reveal="right" style="--reveal-delay:100ms"><noscript><p class="calc-panel__intro">Results appear here when JavaScript is enabled.</p></noscript></div>
         </div>
         <p class="disclaimer">Indicative only. Actual rates, eligibility, processing charges and approval are determined by the lender. For a personalised discussion, speak with an advisor.</p>
       </div>

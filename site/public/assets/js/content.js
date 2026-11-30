@@ -841,24 +841,24 @@ export const LENDER_CATEGORIES = {
 // LENDER_DISCLAIMER — index.html (lender network note).
 export const LENDER_DISCLAIMER = "*Indicative rates/terms only. Actual offers vary by lender policy, eligibility, and profile. Lender names/logos belong to their respective owners.";
 
-// TESTIMONIALS — index.html (three published Google testimonials).
+// TESTIMONIALS — index.html (three published customer quotes; exact attribution requires owner sign-off).
 export const TESTIMONIALS = [
   {
     name: "Donthuri Aravind Goud",
     product: "Personal loan",
-    source: "Google review",
+    source: "Customer feedback",
     quote: `“I had a very good experience with their service. They provided excellent support and helped me process my personal loan very quickly. The process was smooth, simple, and hassle-free. The staff were very helpful and responsive throughout the process. Highly recommended for their fast and professional service.”`
   },
   {
     name: "Asarla Kumar",
     product: "Home loan",
-    source: "Google review",
+    source: "Customer feedback",
     quote: `“Very happy with the home loan service. The team explained everything clearly, handled the documentation properly and completed the process much faster than I expected. Good communication and professional support from start to finish — thank you for the excellent service.”`
   },
   {
     name: "Sudhakar Sindhu",
     product: "Financial services",
-    source: "Google review",
+    source: "Customer feedback",
     quote: `“Excellent Financial Services & Solutions! I had a very positive experience with their services. The team is professional, supportive, and provides clear and honest guidance throughout the process.”`
   }
 ];
@@ -996,8 +996,8 @@ export const GUIDES = [
 // ABOUT — about.html (Our mission, Our reach, Our promise, Our difference).
 export const ABOUT = {
   mission: "Make borrowing understandable, affordable and accessible for every Indian family and small business.",
-  reach: "Local advice in Hyderabad, lender access across India — including NRI and overseas education files.",
-  promise: "Zero hidden charges. Clear documentation. A human being who answers the phone.",
+  reach: "Local advice in Hyderabad and a published lender directory for a range of loan needs.",
+  promise: "Charges disclosed by the lender. Clear documentation. Advisor support during business hours.",
   difference: "We work for your outcome, not a single lender's product sheet."
 };
 
@@ -1121,7 +1121,7 @@ export const LEGAL = {
       },
       {
         title: "4. Data storage & security",
-        summary: "We take reasonable steps to protect your information. We take reasonable technical and organizational measures to protect information submitted through this website. No method of transmission or storage is completely secure, so please avoid submitting unnecessary sensitive information on shared devices."
+        summary: "We take reasonable technical and organizational measures to protect information submitted through this website. No method of transmission or storage is completely secure, so please avoid submitting unnecessary sensitive information on shared devices."
       },
       {
         title: "5. Your choices",
@@ -1129,7 +1129,7 @@ export const LEGAL = {
       },
       {
         title: "6. Analytics and website usage",
-        summary: "We use first-party analytics to understand website usage and improve our services, such as page views, button clicks, and form submission status. We do not intentionally store your name, phone number, email address, or enquiry message in analytics events. IP addresses are processed in a hashed/anonymized form for security and aggregate analytics. Your browser may also store limited local data (such as preferences or session information) needed for site functionality."
+        summary: "We use first-party analytics to understand website usage and improve our services, such as page views, button clicks, and form submission status. We do not intentionally store your name, phone number, email address, or enquiry message in analytics events. IP addresses are processed in a hashed/anonymized form for security and aggregate analytics. On the contact page, a Google Maps iframe loads when the embedded map is used and may receive technical data such as your IP address under Google's privacy policy. When a site key is configured, Cloudflare Turnstile may load to protect forms and may process device and network information for bot detection. Your browser may also store limited local data (such as preferences or session information) needed for site functionality."
       },
       {
         title: "7. Contact us",
@@ -1157,6 +1157,11 @@ Email: asfinancialservicesandsolution@gmail.com`
     facilitatorDisclosure: "AS Financial Services and Solutions acts as a loan facilitator/intermediary support service and does not itself lend money unless explicitly stated. Final loan decisions, terms, charges, and approvals are determined by the respective banks/NBFCs and applicable policies."
   }
 };
+
+// GALLERY / POSTS — server-published only. The static baseline is empty so no
+// unpublished posters or articles can appear when the API is unavailable.
+export const GALLERY = [];
+export const POSTS = [];
 
 // IMAGES — local business photographs sourced from the existing live site at
 // https://as-financial.vercel.app. Filenames map to PRODUCTS/GUIDES slugs.

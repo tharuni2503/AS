@@ -72,9 +72,11 @@ test('Notification state counts come from the server for every state', () => {
 
 test('Paginated notification client never replaces the server collection', () => {
   const sync = read('assets/js/admin-sync.js');
-  assert.ok(sync.includes('var SERVER_AUTHORITATIVE = { notifications: true }'), 'notifications are server-authoritative');
+  assert.ok(sync.includes('var SERVER_AUTHORITATIVE = { notifications: true, leads: true }'), 'notifications and leads are server-authoritative');
   assert.ok(sync.includes("if (sectionType === 'admin' && SERVER_AUTHORITATIVE[name]) return;"), 'whole-collection notification PUT is skipped');
   assert.ok(sync.includes("api.request(path, { method: 'PUT', body: value })"), 'other admin collections still sync');
+  const siteSync = read('site/public/assets/js/admin-sync.js');
+  assert.ok(siteSync.includes('var SERVER_AUTHORITATIVE = { notifications: true, leads: true }'), 'deployed admin sync is server-authoritative for notifications and leads');
   const admin = read('assets/js/admin.js');
   assert.ok(admin.includes("api.request('api/admin/notifications/' + encodeURIComponent(id)"), 'individual notification mutations use dedicated endpoints');
 });

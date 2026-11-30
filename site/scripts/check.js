@@ -96,7 +96,7 @@ function checkAssets() {
   for (const file of fs.readdirSync(pub).filter((name) => name.endsWith('.html'))) collect(file);
   for (const file of [
     'assets/js/content.js', 'assets/js/render.js', 'assets/js/pages.js',
-    'assets/js/ui.js', 'assets/js/lender-view.js'
+    'assets/js/ui.js', 'assets/js/lender-view.js', 'assets/js/admin.js'
   ]) collect(file);
 
   Object.values(IMAGES.products).forEach((file) => expected.add(file));

@@ -147,6 +147,22 @@ html.motion-ready body[data-page='home'] [data-scene] [data-reveal].is-visible {
   background: linear-gradient(180deg, transparent 55%, rgba(10, 23, 40, 0.28));
 }
 
+.product-card__media-icon,
+.loan-card__media .product-card__media-icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  color: var(--gold);
+  background: linear-gradient(140deg, var(--navy), #244a72);
+}
+
+.product-card__media-icon svg {
+  width: 48px;
+  height: 48px;
+}
+
 .product-card__body {
   display: flex;
   flex: 1;

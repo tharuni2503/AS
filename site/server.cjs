@@ -2,8 +2,9 @@
  * Lightweight static server for the new AS Financial premium frontend.
  * It never contains business logic for lending and never holds API keys.
  * Enquiry submissions and a method-safe, full-parity admin API allowlist are
- * forwarded to the existing secured backend on https://as-financial.vercel.app
- * (override with AS_API_ORIGIN). Session cookies and CSRF tokens are passed
+ * forwarded to the existing secured backend (known deployment origin
+ * https://as-financial.vercel.app). Set AS_API_ORIGIN explicitly in production
+ * rather than relying on the default. Session cookies and CSRF tokens are passed
  * through; no credentials are stored here. No success is reported unless the
  * backend confirms it.
  *
@@ -15,10 +16,41 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const crypto = require('node:crypto');
 
 const PORT = Number(process.env.SITE_PORT || 4173);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const API_ORIGIN = (process.env.AS_API_ORIGIN || 'https://as-financial.vercel.app').replace(/\/$/, '');
+
+// Client IP handling. Only a configured platform proxy may supply forwarded
+// headers; the API receives a signed IP so a caller cannot spoof its own rate
+// limit bucket by inventing X-Forwarded-For.
+const TRUST_PLATFORM_IP = process.env.AS_TRUST_PLATFORM_IP === '1';
+const CLIENT_IP_SECRET = process.env.AS_CLIENT_IP_SECRET || '';
+const firstValue = (value) => String(value || '').split(',')[0].trim();
+
+function clientIp(req) {
+  if (TRUST_PLATFORM_IP) {
+    const forwarded = firstValue(req.headers && req.headers['x-forwarded-for']);
+    if (forwarded) return forwarded;
+  }
+  return firstValue(req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function signedClientIpHeaders(req) {
+  const ip = clientIp(req);
+  if (!CLIENT_IP_SECRET) return {};
+  const sig = crypto.createHmac('sha256', CLIENT_IP_SECRET).update(ip).digest('hex');
+  return { 'x-as-client-ip': ip, 'x-as-client-ip-sig': sig };
+}
+
+function requestProto(req) {
+  if (TRUST_PLATFORM_IP) {
+    const forwarded = firstValue(req.headers && req.headers['x-forwarded-proto']);
+    if (forwarded) return forwarded;
+  }
+  return (req && req.socket && req.socket.encrypted) ? 'https' : 'http';
+}
 
 // Method-safe allowlist for the full-parity admin portal. Dynamic id segments
 // are matched as a single path segment so no other backend route is exposed.
@@ -152,12 +184,11 @@ async function proxyEnquiry(req, res) {
   try {
     const response = await fetch(`${API_ORIGIN}/api/enquiries`, {
       method: 'POST',
-      headers: {
+      headers: Object.assign({
         'Content-Type': req.headers['content-type'] || 'application/json',
         Accept: 'application/json',
-        'X-Forwarded-For': ((req.socket && req.socket.remoteAddress) || (req.headers && req.headers['x-forwarded-for']) || ''),
         'User-Agent': 'AS-Premium-Site/1.0'
-      },
+      }, signedClientIpHeaders(req)),
       body,
       signal: AbortSignal.timeout(15000)
     });
@@ -199,8 +230,7 @@ function forwardSetCookie(upstream, res, req) {
     : (upstream.headers.get('set-cookie') ? [upstream.headers.get('set-cookie')] : []);
   if (!cookies.length) return;
   const host = String(req && req.headers && req.headers.host || '');
-  const proto = String(req && req.headers && req.headers['x-forwarded-proto'] || '').split(',')[0].trim()
-    || (req && req.socket && req.socket.encrypted ? 'https' : 'http');
+  const proto = requestProto(req);
   const localHttp = proto === 'http' && /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
   const scopedCookies = cookies.map((cookie) => cookie
     .split(';')
@@ -231,11 +261,10 @@ async function proxyApi(req, res, requestUrl) {
   }
   const body = Buffer.concat(chunks);
 
-  const headers = {
+  const headers = Object.assign({
     accept: 'application/json',
-    'user-agent': 'AS-Premium-Admin/1.0',
-    'x-forwarded-for': ((req.socket && req.socket.remoteAddress) || (req.headers && req.headers['x-forwarded-for']) || '')
-  };
+    'user-agent': 'AS-Premium-Admin/1.0'
+  }, signedClientIpHeaders(req));
   if (req.headers.cookie) headers.cookie = req.headers.cookie;
   if (req.headers['x-csrf-token']) headers['x-csrf-token'] = req.headers['x-csrf-token'];
   if (body.length && req.headers['content-type']) headers['content-type'] = req.headers['content-type'];

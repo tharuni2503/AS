@@ -1,9 +1,94 @@
 # Final QA report — AS Financial Services frontend
 
-**Date:** 2026-11-28  
-**Status:** Final QA work is complete and verified locally. The new loan-detail card UI is **committed locally but not deployed**; production still serves the previously deployed release until explicit deployment authorization is given.
+**Date:** 2026-11-30  
+**Implementation status:** All audit fixes are implemented locally and verified with isolated tests. Nothing was committed, pushed, deployed, redeployed, or applied to production data.  
+**Updated verified rating:** **8.8/10** (up from **6.5/10**). Local implementation quality is approximately **9.4/10**; the verified handover rating remains below 9.5 because deployed configuration, live integrations, backup/restore evidence, and owner/client sign-offs could not be confirmed from this environment.  
+**Handover decision:** **Conditional handover for client review — not a production sign-off.**  
 
-## Scope
+## Handover addendum — 30 November 2026
+
+This addendum is the authoritative final status. The sections below it record the earlier visual-polish pass and are retained for history.
+
+### Fixes implemented and root causes
+
+| Area | Fix and files | Root cause addressed |
+| --- | --- | --- |
+| Published content boundary | `server/index.js`, `server/validate.js`, `server/store-pg.js`, `site/public/assets/js/published-content.js`, `site/public/assets/js/site.js`, `site/public/assets/js/render.js`, `site/public/index.html` | Public `/api/content` could expose draft bodies and the frontend relied only on bundled arrays. The public response now exposes only published items plus counts; draft counts require staff scope. The browser treats a successful server payload as authoritative, including empty arrays, and falls back to bundled content only on failure/non-OK. Sparse server products merge over matching static shapes so published edits do not break layout. |
+| Admin lead CRUD | `site/public/assets/js/admin.js`, `assets/js/admin.js`, `site/public/assets/js/admin-sync.js` | Leads were browser-local and whole-collection PUTs could overwrite server history. Leads now use `POST/PATCH/DELETE /api/admin/leads`; browser-only leads are promoted on first authenticated edit; notifications and leads are server-authoritative in both sync copies. |
+| Enquiry writes and persistence | `server/index.js`, `server/validate.js`, `server/store-pg.js` | Incomplete edit validation and partial persistence. `enquiryPatch` validates every editable field, full edited enquiry data is persisted to core columns, unsupported statuses were removed, and all server writes are awaited before success is returned. |
+| Proxy/IP security | `server/index.js`, `site/server.cjs`, `.env.example` | Trusting caller-supplied forwarding headers allowed rate-limit/audit spoofing. Proxy trust is now explicit; the site signs the verified client IP with `AS_CLIENT_IP_SECRET`; the API accepts only a valid HMAC signature and ignores raw `X-Forwarded-For`. Rate limits, audit entries, and analytics use the verified IP. |
+| Legal and authenticity | `site/public/privacy-policy.html`, `site/public/assets/js/content.js`, public HTML pages | Duplicate privacy wording, missing third-party disclosures, and unsupported certainty claims. The duplicate sentence is removed; Google Maps iframe and optional Cloudflare Turnstile disclosures are added; the consent text links to the policy. Testimonial source and advisor/fee/parking/lender-count wording are softened pending owner confirmation. |
+| Canonical domain | `site/public/assets/js/site-config.js`, `pages.js`, `scripts/generate-sitemap.js`, `sitemap.xml`, `robots.txt`, `scripts/audit.js`, `.env.example`, `site/server.cjs` | Hard-coded origins could drift between metadata, sitemap, robots, and dynamic SEO. One canonical base now drives all of them; audit checks matching origins. Regeneration is required if `PUBLIC_SITE_URL` changes. |
+| Progressive enhancement and boot | `assets/css/fallbacks.css`, all public HTML pages, `site.js`, `calculators.js`, `visual-check.mjs`, `scripts/audit.js`, `lender-detail.html` | Blank no-JS pages, silent module failures, and a new async content fetch delaying calculators. A no-JS contact/navigation strip and boot-error banner are now visible; `data-app-ready` exposes boot completion; calculators initialize immediately because they use only bundled maths; the visual check waits for specific interaction elements; the lender logo has reserved dimensions. |
+| Admin asset/CSS integrity | `site/public/assets/js/admin.js`, `assets/js/admin.js`, `site/public/assets/css/core.css`, `site/scripts/check.js` | Admin image fallbacks pointed to deleted legacy paths, an unused dead-path group existed, mobile assistant controls were below 44px, and `check.js` did not scan `admin.js`. Fallbacks now use existing `assets/img/original/*.jpg`, the unused group is removed, tap targets meet 44px, and admin JS is asset-checked. |
+
+### API changes
+
+- `GET /api/content`: public scope returns published testimonials, posts, lenders, products, gallery, images, and `publishedCounts`; `?scope=admin` adds draft bodies and `draftCounts` only for authenticated staff.
+- `PATCH /api/enquiries/:id`: validates and persists all editable enquiry fields; success follows a confirmed server write.
+- `POST/PATCH/DELETE /api/admin/leads`: real server-backed lead CRUD behind the existing session/CSRF/RBAC guards.
+- Frontend proxy forwards the same signed client-IP headers and preserves the method-safe admin allowlist; no private API route was exposed publicly.
+- No production data, secrets, or live credentials were used or changed during implementation/testing.
+
+### Security position
+
+- The demo admin password is refused when `NODE_ENV=production`; secrets remain in environment variables only.
+- RBAC and CSRF checks remain on mutating admin endpoints; generic 500 responses and baseline security headers remain in place.
+- Raw forwarding headers are not trusted for rate limiting; only HMAC-signed site-proxy values are accepted.
+- Turnstile stays optional and is loaded only when a real site key is configured.
+- Uploads fail closed in serverless/production until durable storage is configured.
+- Nothing in this pass introduced fake data, fabricated integrations, or stored credentials.
+
+### Verification evidence
+
+| Check | Result |
+| --- | --- |
+| `node --check` on all changed JS/CJS files | Passed |
+| `npm --prefix site run check` | ✓ Content facts, calculator maths, admin integration, static fallbacks and local assets verified |
+| `npm --prefix site run audit` | ✓ Static audit passed: 16 pages, 71 sitemap URLs, all links and metadata valid |
+| `npm --prefix site run sitemap` | ✓ 71 canonical URLs and matching `robots.txt` written |
+| Published-content adapter tests | 7/7 passed |
+| Root `npm test` against isolated temporary-data backend | 12/12 passed |
+| All runnable root tests (Phase 17 excluded) | 139 passed, 1 skipped, 0 failed across 140 tests |
+| `npm --prefix site run visual` | ✓ 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 external-network warnings |
+| Live enquiry/login during this implementation pass | None; no production write was performed |
+
+Isolation details: server tests used a temporary `AS_DATA_DIR`, a local `.env` load guard, and no production database. Production `/api/health` returned HTTP `200` before implementation and again on 30 November 2026 at 14:36 UTC (`backend: postgres`); the deployed code remains unchanged because redeploy was explicitly declined.
+
+### Not verified / blockers
+
+- Vercel dashboard, CLI, and tokens were unavailable: deployed environment variables, runtime logs, live configuration, and rollback state could not be inspected.
+- `TEST_DATABASE_URL` plus `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes` were unavailable, so `tests/phase17.pg-authz.test.js` was not run.
+- SMTP, Turnstile, Google review import credentials, WhatsApp integration, and durable upload storage are not verifiable from repository evidence alone.
+- Supabase/Postgres backup enablement, PITR, and a restore drill are not evidenced; see `docs/RELEASE-CHECKLIST.md`.
+- The custom domain remains unconfirmed. The known frontend origin `https://as-financial-services-psi.vercel.app` is used; the backend default `https://as-financial.vercel.app` must be set explicitly in production.
+- No commit, push, deploy, redeploy, or rollback was authorized or performed.
+
+### Client/owner confirmations required
+
+1. Exact attribution, consent, and publication approval for named testimonials.
+2. Permission for office and family photography and any identifiable people.
+3. Whether “37” is described as a published lender directory count or verified active partners.
+4. Legal review of service promises, approval/disbursal statements, fee/refund wording, and final privacy/terms copy.
+5. Final canonical/custom domain and email/SMS/WhatsApp sender details.
+6. Backup/PITR evidence and the previous known-good deployment ID for rollback.
+
+### Required production configuration
+
+- **API:** `DATABASE_URL`/pooler, `ADMIN_EMAIL`, strong `ADMIN_PASSWORD`, `APP_URL`, `PUBLIC_SITE_URL`, `AS_CLIENT_IP_SECRET`, `AS_TRUST_PROXY=1`, plus SMTP/Turnstile/Google credentials where used.
+- **Frontend site proxy:** explicit `AS_API_ORIGIN`, matching `PUBLIC_SITE_URL`, the same `AS_CLIENT_IP_SECRET`, and `AS_TRUST_PLATFORM_IP=1` only if the platform forwards trusted IP headers.
+- `NODE_ENV=production` requires a database; JSON fallback is intentionally disabled.
+- If `PUBLIC_SITE_URL` changes, regenerate `sitemap.xml` and `robots.txt` before release.
+
+### Backup and rollback readiness
+
+Repository checklists cover export/migration and rollback steps, but no evidence of enabled backups/PITR or a completed restore drill was available. Treat backup/rollback readiness as **unverified** until ops supplies evidence and identifies the previous healthy deployment.
+
+### Handover decision
+
+The code is ready for controlled client review and for a deployment once the configuration, confirmations, and backup/rollback evidence above are supplied. This report does **not** authorize or claim a production release.
+
+## Scope (earlier visual-polish pass, historical)
 
 Focused polish of the existing premium frontend only. No redesign: the ivory/navy/gold palette, Cormorant Garamond + Plus Jakarta Sans typography, section order, cards, buttons, forms, calculators, and editorial identity are preserved.
 
@@ -124,3 +209,33 @@ Owner confirmation is still needed before treating the following as verified cla
 4. Verify Vercel build/deployment READY.
 5. Re-run live smoke checks: enquiry submission, admin login/session/CSRF, calculators, lender filters, and responsive spot checks.
 6. Confirm live `robots.txt` and noindex headers remain correct.
+
+## Addendum — 2026-11-30 review fixes and final visual rerun
+
+### Fixes applied
+
+| Area | Root cause | Fix | Files |
+| --- | --- | --- | --- |
+| Home profiles animation | `#homeProfiles` lost reveal animation after rail refactor; container had no reveal attribute. | Added `data-reveal-group` so existing motion observer/CSS staggers profile pills; reduced motion remains visible. | `site/public/index.html` |
+| Mobile nav CTA size | `.btn` default `min-height:54px` made mobile drawer CTA visually large. | Reduced mobile-nav footer CTA to `min-height:44px`, compact padding/font while keeping tap target. | `site/public/assets/css/core.css` |
+| Leads search components | Admin toolbar inputs used small font on mobile, risking iOS focus zoom. | Set toolbar/search/filter controls to `16px` at `<=640px`; kept 44px min-height and sr-only label. | `site/public/assets/css/admin.css` |
+| Admin leads mobile UI | 17-column responsive table was too dense on mobile. | `renderLeads()` now marks primary mobile fields (select, name, mobile, loan type, actions) and hides other columns behind per-row More/Less toggle with `aria-expanded`; desktop table unchanged. | `site/public/assets/js/admin.js`, `site/public/assets/css/admin.css` |
+| Leads bulk bar position | Bulk bar appeared above table. | Moved `#leads-bulk-bar` below table/pagination and switched to top border. | `site/public/admin.html`, `site/public/assets/css/admin.css` |
+| Home loan card images | Bare `HOME_LOAN_IMAGES` filenames resolved to missing root `assets/img/` paths. | `homeLoanCard()` resolves bare filenames to `assets/img/original/...` and uses matching webp source. | `site/public/assets/js/render.js` |
+| Hero/products count consistency | Hero/static lender count and products count suffix were not fully synced/animated consistently. | `syncCounts()` updates hero lender count/badge and product suffix; `statsProducts` has `data-count-suffix="+"`. | `site/public/assets/js/render.js`, `site/public/index.html` |
+| Visual check flake | CDP evaluate timeout was 15s and assistant close click assumed element presence. | Raised CDP timeout to 30s and guarded assistant close; final rerun passed. | `site/scripts/visual-check.mjs` |
+
+### Verification
+
+- `node --check` on changed JS files: passed.
+- `npm --prefix site run check`: passed.
+- `npm --prefix site run audit`: passed (16 pages, 71 sitemap URLs).
+- `npm --prefix site run visual`: passed — 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 missing image dimensions, 11 expected 404 pages, 0 external-network warnings.
+
+### Remaining blockers / not done
+
+- No commit, push, deploy, redeploy, or production-data change.
+- Vercel env/logs/runtime config, rollback target/drill, SMTP/Turnstile/Google review credentials, durable uploads, DB backup/PITR/restore drill remain unverified externally.
+- Phase 17 PG authz test remains env-gated and unrun.
+- Owner/client confirmations still required for testimonials/attribution/consent, photos, partner-count framing, claims, legal review, and custom domain.
+- Legacy `assets/js/admin.js` parity for the new leads mobile UI was not updated.

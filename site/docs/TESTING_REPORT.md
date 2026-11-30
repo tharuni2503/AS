@@ -46,7 +46,7 @@ npm run visual
 - 12 loan products
 - 12 specialised profiles
 - 37 lenders — 10 public sector, 10 private banks, 17 NBFCs/HFCs
-- 3 published Google testimonials only
+- 3 published customer quotes; exact Google attribution/consent pending owner sign-off
 - 10 FAQs
 - 8 published guides
 - Business phone, WhatsApp, email, address and hours exactly as published
@@ -69,11 +69,11 @@ Every calculator displays the indicative-only disclaimer. The balance-transfer r
 
 ## Responsive coverage
 
-`scripts/visual-check.mjs` drives a fresh headless Chrome instance with cache disabled and checks 14 routes at:
+`scripts/visual-check.mjs` drives a fresh headless Chrome instance with cache disabled and checks 15 routes at:
 
-320, 375, 390, 430, 560, 768, 1024, 1280 and 1440 px.
+320, 360, 375, 390, 414, 430, 560, 768, 1024, 1280 and 1440 px.
 
-Routes include home, products, a loan detail page, lenders, calculator hub, an individual calculator, guides, a guide detail page, about, contact, privacy, terms, a deliberate 404 and the private admin sign-in. No route overflows horizontally at any width.
+Routes include home, products, a loan detail page, lenders, lender detail, calculator hub, an individual calculator, guides, a guide detail page, about, contact, privacy, terms, a deliberate 404 and the private admin sign-in. No route overflows horizontally at any width. The final run covered 165 layouts.
 
 Screenshots are in `docs/screenshots/`:
 
@@ -186,9 +186,10 @@ A final pass was run after the enquiry amount/source fix, the form-hardening pas
 - `npm run check`, `npm run audit`, `npm run sitemap` and `npm run visual` all passed. Responsive check: **126 layouts, 0 horizontal overflow, 0 JavaScript exceptions** after the mobile responsive pass as well.
 - Fresh Lighthouse 12.8.2 runs against the local frontend: home **Accessibility 100, Best Practices 100, SEO 100**; admin sign-in **Accessibility 100, Best Practices 100**. Both reports have zero runtime errors and zero run warnings. The admin SEO score is intentionally lower because the private portal is `noindex, nofollow` (`docs/lighthouse-final.json`, `docs/lighthouse-admin.json`).
 - Headless form check: invalid fields made **0** requests; a valid submission posted the normalised payload with a `submissionId`; a mocked backend `400` stayed a visible error; optional Turnstile blocked a missing token and forwarded a returned token. No JavaScript exceptions.
-- Root `npm test`: **12/12 passed** on the final handoff check.
-- Root `npm run test:all`: **132 passed, 1 skipped, 1 environment-blocked failure**. The skipped PostgreSQL persistence test and the failed Phase 1.7 PostgreSQL authorisation test both require an isolated `TEST_DATABASE_URL` plus `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`; no test database was configured here. Every runnable local assertion passed.
-- No live enquiry was submitted and no live login was attempted. The full root admin/user work was left untouched, and nothing was committed.
+- Root `npm test`: **12/12 passed** against an isolated temporary-data backend on the final handoff check.
+- All runnable root tests: **139 passed, 1 skipped, 0 failed across 140 tests**. `tests/phase17.pg-authz.test.js` was not run because it requires an isolated `TEST_DATABASE_URL` plus `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`; no such database was available.
+- Published-content adapter tests: **7/7 passed**.
+- No live enquiry was submitted and no live login was attempted. The full root admin/user work was left untouched, and nothing was committed, pushed, or deployed.
 
 ## Notes
 
@@ -197,4 +198,75 @@ A final pass was run after the enquiry amount/source fix, the form-hardening pas
 - Branding and all photography were switched to the business's own assets from `https://as-financial.vercel.app`; the earlier stock images were removed. See `IMAGE_SOURCES.md`.
 - The top bar and footer now link to the private `/admin.html` console inside this frontend, and the enquiry/admin proxy defaults to the live backend at `https://as-financial.vercel.app`. No further live form submissions or live logins were made during verification.
 - After restarting the local server so the new default took effect, `http://localhost:4173/api/health` proxied the live backend successfully (`200`, `backend: postgres`). The earlier `503` was from the pre-restart process still advertising the old origin; no code change was needed.
+
+## Final implementation QA addendum — 30 November 2026
+
+The entries above record the original build and polish passes. This addendum records the verification of the audit-fix implementation and supersedes any older counts that conflict with it.
+
+### Commands and results
+
+| Command | Result |
+| --- | --- |
+| `node --check` on changed JS/CJS files | Passed |
+| `npm --prefix site run check` | ✓ Content facts, calculator maths, admin integration, static fallbacks and local assets verified |
+| `npm --prefix site run audit` | ✓ Static audit passed: 16 pages, 71 sitemap URLs, all links and metadata valid, including canonical origins and no-JS/boot states |
+| `npm --prefix site run sitemap` | ✓ 71 canonical URLs and matching `robots.txt` written |
+| `npm --prefix site run visual` | ✓ 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 external-network warnings |
+| `tests/published-content.test.js` | 7/7 passed |
+| Root `npm test` | 12/12 passed against an isolated temporary-data backend |
+| All runnable root tests | 139 passed, 1 skipped, 0 failed across 140 tests |
+
+Test isolation used a temporary `AS_DATA_DIR`, empty `DATABASE_URL`/`POSTGRES_URL`, and a test-only `process.loadEnvFile` guard so a local `.env` could not redirect the run to Postgres. No production database, live enquiry, live login, secret, or deployment was used. `tests/phase17.pg-authz.test.js` remains unrun because it requires an explicitly confirmed isolated `TEST_DATABASE_URL`.
+
+### Published-content adapter coverage
+
+The isolated adapter tests verify that:
+
+- a successful public server payload is authoritative, including empty arrays;
+- failed or non-OK requests fall back to the bundled content and set `data-content-source="static"`;
+- sparse server products inherit missing shape/detail fields from matching static products rather than breaking cards;
+- published image overrides and aliases reach the correct image bags and home-loan image records;
+- testimonial, gallery, and post records tolerate missing optional fields.
+
+### Boot and visual-check fix
+
+The first visual run failed because the new boot awaited `/api/content` before initializing any page module, while the interaction check ran 120 ms after `load`. Calculators do not depend on published content, so `site.js` now imports and initializes them immediately; all content-dependent modules still initialize after the adapter. `data-app-ready` is set after boot, and `visual-check.mjs` waits for the exact elements used by the calculator, lender, assistant, and reduced-motion checks. This is a timing/interaction fix, not a design change. The lender logo also now reserves width/height attributes to prevent layout shift.
+
+### Backend and admin verification
+
+Isolated tests and static assertions cover the public/admin content boundary, draft filtering and counts, enquiry patch validation and full-field persistence, supported notification states, server-authoritative notifications and leads in both admin-sync copies, signed client-IP handling with explicit proxy trust, and the method-safe admin proxy allowlist. No whole-collection lead PUT remains.
+
+### Still unverified
+
+Vercel environment variables and logs, deployed runtime configuration, SMTP/Turnstile/Google review credentials, durable upload storage, backup/PITR and restore drill, rollback target, custom domain, and live post-deploy behaviour remain unverified. No commit, push, deploy, redeploy, or production-data change was performed.
 - `server.cjs` now exports its request handler instead of listening on import, and `api/index.js` imports it cleanly as a Vercel Node function. The local `npm start` server was restarted and still serves `/admin.html` with HTTP 200.
+
+## Addendum — 2026-11-30 review fixes and final visual rerun
+
+### Commands and results
+
+| Command | Result |
+| --- | --- |
+| `node --check` on changed JS files (`admin.js`, `render.js`, `motion.js`, `visual-check.mjs`) | Passed |
+| `npm --prefix site run check` | Passed — content facts, calculator maths, admin integration, static fallbacks and local assets verified |
+| `npm --prefix site run audit` | Passed — 16 pages, 71 sitemap URLs, all links and metadata valid |
+| `npm --prefix site run visual` | Passed — 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 missing image dimensions, 11 expected 404 pages, 0 external-network warnings |
+
+### Review items addressed
+
+- **Home profiles animation**: restored reveal/stagger by adding `data-reveal-group` to `#homeProfiles` in `site/public/index.html`. Existing `motion.js` observer and `core.css` reveal-group styles apply stagger; reduced motion remains visible/non-animated.
+- **Mobile nav CTA size**: `.mobile-nav__foot .btn` set to `min-height:44px`, `padding:0 20px`, `font-size:0.82rem` in `site/public/assets/css/core.css`, preserving 44px tap target while reducing oversized mobile CTA.
+- **Leads search components**: toolbar/search/filter inputs set to `font-size:16px` at `<=640px` in `site/public/assets/css/admin.css` to avoid iOS focus zoom; existing 44px min-height, sr-only label, and full-width mobile layout retained.
+- **Admin leads mobile UI**: `renderLeads()` in `site/public/assets/js/admin.js` now renders compact mobile rows showing Select, Full name, Mobile number, Loan type/Product of interest, and Actions, with other columns behind a per-row More/Less toggle (`lead-detail-cell`, `toggle-lead-details`, `aria-expanded`). Desktop table remains intact.
+- **Leads bulk bar position**: `#leads-bulk-bar` moved below table/pagination in `site/public/admin.html`; bulk-bar styling changed to top border in `site/public/assets/css/admin.css`.
+
+### Additional safe fixes included
+
+- `site/public/assets/js/render.js`: fixed home-loan card image resolution for bare `HOME_LOAN_IMAGES` filenames by mapping to `assets/img/original/...`; `syncCounts()` now updates hero lender count/badge and sets product count suffix.
+- `site/public/index.html`: added `data-count-suffix="+"` for products and IDs for hero lender count/badge.
+- `site/scripts/visual-check.mjs`: CDP timeout raised to 30s and assistant close interaction guarded; prior CDP timeout/null-click failure no longer reproduced in final rerun.
+
+### Not changed / parity note
+
+- Legacy `assets/js/admin.js` was not refactored for the new leads mobile card/toggle UI; `site/public/assets/js/admin.js` is the active script used by `site/public/admin.html`.
+- No commit, push, deploy, redeploy, production-data change, or live enquiry/login performed.

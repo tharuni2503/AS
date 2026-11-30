@@ -8,6 +8,7 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const friendlyError = (error, fallback) => (error && error.message ? error.message : fallback);
   const inr = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
   const compact = (n) => {
     n = Math.round(Number(n) || 0);
@@ -116,47 +117,15 @@
 
   /* ---------------------------------------------------------------- data init (no sample data) */
   const CONTENT_IMAGE_SLOTS = [
-    { key: 'home-loan', label: 'Home Loans', fallback: 'assets/img/poster/home-loan.jpg' },
-    { key: 'mortgage', label: 'Mortgage Loans', fallback: 'assets/img/poster/mortgage.jpg' },
-    { key: 'personal-loan', label: 'Personal Loans', fallback: 'assets/img/poster/personal-loan.jpg' },
-    { key: 'business-loan', label: 'Business Loans', fallback: 'assets/img/poster/business-loan.jpg' },
-    { key: 'education-loan', label: 'Education Loans', fallback: 'assets/img/poster/education-loan.jpg' },
-    { key: 'plot-loan', label: 'Plot Loans', fallback: 'assets/img/plot.jpg' },
+    { key: 'home-loan', label: 'Home Loans', fallback: 'assets/img/original/home-loan.jpg' },
+    { key: 'mortgage', label: 'Mortgage Loans', fallback: 'assets/img/original/mortgage.jpg' },
+    { key: 'personal-loan', label: 'Personal Loans', fallback: 'assets/img/original/personal-loan.jpg' },
+    { key: 'business-loan', label: 'Business Loans', fallback: 'assets/img/original/business-loan.jpg' },
+    { key: 'education-loan', label: 'Education Loans', fallback: 'assets/img/original/education-loan.jpg' },
+    { key: 'plot-loan', label: 'Plot Loans', fallback: 'assets/img/original/plot.jpg' },
     { key: 'car-loan', label: 'Car & Two-Wheeler Loans', fallback: 'icon' },
     { key: 'doctor-loan', label: 'Doctors Loans', fallback: 'icon' },
     { key: 'insurance', label: 'Insurance', fallback: 'icon' }
-  ];
-
-  const CONTENT_IMAGE_GROUPS = [
-    { label: 'Loan posters', items: [
-      { src: 'assets/img/poster/home-loan.jpg', label: 'Home loan — family home' },
-      { src: 'assets/img/poster/mortgage.jpg', label: 'Mortgage — house and keys' },
-      { src: 'assets/img/poster/personal-loan.jpg', label: 'Personal loan — couple' },
-      { src: 'assets/img/poster/business-loan.jpg', label: 'Business loan — professional' },
-      { src: 'assets/img/poster/education-loan.jpg', label: 'Education loan — graduate' },
-      { src: 'assets/img/poster/services-strip.jpg', label: 'Services strip' },
-      { src: 'assets/img/poster/bank-partners.jpg', label: 'Bank partners poster' },
-      { src: 'assets/img/poster/nbfc-partners.jpg', label: 'NBFC partners poster' }
-    ] },
-    { label: 'Photos', items: [
-      { src: 'assets/img/home-loan.jpg', label: 'Family home' },
-      { src: 'assets/img/family.jpg', label: 'Family' },
-      { src: 'assets/img/plot.jpg', label: 'Open land' },
-      { src: 'assets/img/car-loan.jpg', label: 'Car' },
-      { src: 'assets/img/keys.jpg', label: 'House keys' },
-      { src: 'assets/img/office.jpg', label: 'Office' },
-      { src: 'assets/img/advisor.jpg', label: 'Advisor' },
-      { src: 'assets/img/hero-house.jpg', label: 'House exterior' }
-    ] },
-    { label: 'Office & gallery', items: [
-      { src: 'assets/img/gallery/storefront.jpg', label: 'Our office in Medipalli' },
-      { src: 'assets/img/gallery/banner.jpg', label: 'Signboard banner' },
-      { src: 'assets/img/gallery/partner.jpg', label: 'Loan types poster' },
-      { src: 'assets/img/gallery/services.jpg', label: 'Services poster' },
-      { src: 'assets/img/gallery/banks.jpg', label: 'Partner banks' },
-      { src: 'assets/img/gallery/dreams.jpg', label: 'Dreams poster' },
-      { src: 'assets/img/gallery/instant.jpg', label: 'Instant loan poster' }
-    ] }
   ];
 
   function clearSampleDataOnce() {
@@ -229,6 +198,93 @@
     applications: () => store.set('as_applications', applications),
     settings: () => store.set('as_settings', settings)
   };
+
+  /* ---------------------------------------------- server-backed lead mutations */
+  // All lead writes go through these helpers. They never report success until
+  // the server confirms the mutation, and they never fall back to a local-only
+  // success for a record that came from the server.
+  const LeadAPI = {
+    ready() { return !!(window.ASBackend && window.ASBackend.request); },
+    patch(id, body) {
+      return window.ASBackend.request('api/enquiries/' + encodeURIComponent(id), { method: 'PATCH', body: body });
+    },
+    create(item) {
+      return window.ASBackend.request('api/admin/leads', { method: 'POST', body: item });
+    },
+    remove(id) {
+      return window.ASBackend.request('api/enquiries/' + encodeURIComponent(id), { method: 'DELETE' });
+    }
+  };
+
+  function applyServerEnquiry(lead, enquiry) {
+    if (!enquiry) return lead;
+    const timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
+    const notes = Array.isArray(lead.notes) ? lead.notes : [];
+    Object.assign(lead, mapServerEnquiry(enquiry));
+    lead.timeline = timeline;
+    if (notes.length) lead.notes = notes;
+    lead._server = true;
+    return lead;
+  }
+
+  async function persistLeadPatch(lead, body) {
+    if (!lead || !lead._server) return null;
+    if (!LeadAPI.ready()) throw new Error('The admin service is unavailable. The change was not saved.');
+    const res = await LeadAPI.patch(lead.id, body);
+    if (!res || res.ok !== true) throw new Error('The server did not confirm this change.');
+    return applyServerEnquiry(lead, res.enquiry);
+  }
+
+  // A lead that only exists in the browser is promoted to the server on its
+  // first authenticated edit. A failed promotion leaves the local record as
+  // the only source of truth and never renders a false success.
+  async function promoteLocalLead(lead, body) {
+    if (!lead) return null;
+    if (!LeadAPI.ready()) throw new Error('The admin service is unavailable. The change was not saved.');
+    const item = Object.assign({}, lead, body, { id: lead.id });
+    delete item._server;
+    const res = await LeadAPI.create(item);
+    if (!res || !res.item) throw new Error('The server did not confirm this lead.');
+    Object.assign(lead, res.item, { _server: true });
+    return lead;
+  }
+
+  async function deleteLeads(ids) {
+    const unique = Array.from(new Set((Array.isArray(ids) ? ids : [ids]).map(String))).filter(Boolean);
+    if (!unique.length) return false;
+    const records = unique.map((id) => leads.find((l) => String(l.id) === id)).filter(Boolean);
+    const serverRecords = records.filter((l) => l._server);
+    const localIds = unique.filter((id) => !leads.some((l) => String(l.id) === id && l._server));
+    const failedIds = [];
+
+    if (serverRecords.length) {
+      if (!LeadAPI.ready()) {
+        toast('The admin service is unavailable. No enquiries were deleted.', 'error');
+        return false;
+      }
+      const results = await Promise.allSettled(serverRecords.map((l) => LeadAPI.remove(l.id)));
+      results.forEach((result, index) => {
+        if (result.status !== 'fulfilled' || !result.value || result.value.ok !== true) {
+          failedIds.push(String(serverRecords[index].id));
+        }
+      });
+      if (failedIds.length) {
+        toast('Could not delete ' + failedIds.length + ' server enquiry' + (failedIds.length === 1 ? '' : 'ies') + '. Nothing else was changed.', 'error');
+        return false;
+      }
+    }
+
+    leads = leads.filter((l) => !unique.includes(String(l.id)));
+    unique.forEach((id) => selectedLeadIds.delete(id));
+    save.leads();
+    renderAll();
+    if (localIds.length && !serverRecords.length) {
+      toast('Removed from this browser only. The admin service was not available.', 'error');
+    } else {
+      toast(unique.length === 1 ? 'Enquiry deleted.' : unique.length + ' enquiries deleted.');
+    }
+    return true;
+  }
 
   /* ------------------------------------------------------------ server enquiries */
   function mapServerEnquiry(e) {
@@ -1829,46 +1885,60 @@
           lastContactedAt: String(data.get('lastContactedAt') || '').trim(),
           message: String(data.get('message') || '')
         };
-        const api = window.ASBackend;
-        const canUseApi = api && api.request;
         const nowIso = new Date().toISOString();
         const addTimeline = (obj, event, detail) => {
           obj.timeline = Array.isArray(obj.timeline) ? obj.timeline : [];
           obj.timeline.unshift({ at: nowIso, event, detail: String(detail || '').slice(0, 240) });
           if (obj.timeline.length > 50) obj.timeline.length = 50;
         };
+        const patch = {
+          name, phone, email,
+          city: payload.city,
+          product: payload.product,
+          amount: String(data.get('amount') || '') || '0',
+          source: payload.source,
+          employment: payload.employment,
+          status: payload.status,
+          priority: payload.priority,
+          owner: payload.owner,
+          followUpDate: payload.followUpDate,
+          lastContactedAt: payload.lastContactedAt,
+          message: payload.message
+        };
         try {
           if (lead) {
             const prevStatus = lead.status;
-            payload.timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
-            if (prevStatus !== payload.status) addTimeline(payload, 'status_changed', 'Status: ' + prevStatus + ' → ' + payload.status);
-            if ((lead.followUpDate || '') !== (payload.followUpDate || '')) addTimeline(payload, 'follow_up_updated', payload.followUpDate ? ('Next follow-up: ' + payload.followUpDate) : 'Follow-up cleared');
-            if ((lead.message || '') !== (payload.message || '') && payload.message) addTimeline(payload, 'note_updated', payload.message);
-            if (lead._server && canUseApi) {
-              await api.request('api/enquiries/' + lead.id, { method: 'PATCH', body: { status: payload.status, handled: payload.status !== 'New', note: payload.message || '', followUpDate: payload.followUpDate || '' } }).catch(()=>{});
-              Object.assign(lead, payload);
-            } else if (canUseApi) {
-              const res = await api.request('api/admin/leads/' + encodeURIComponent(lead.id), { method: 'PATCH', body: payload }).catch(() => null);
-              Object.assign(lead, (res && res.item) ? res.item : payload);
+            lead.timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
+            if (prevStatus !== payload.status) addTimeline(lead, 'status_changed', 'Status: ' + prevStatus + ' → ' + payload.status);
+            if ((lead.followUpDate || '') !== (payload.followUpDate || '')) addTimeline(lead, 'follow_up_updated', payload.followUpDate ? ('Next follow-up: ' + payload.followUpDate) : 'Follow-up cleared');
+            if ((lead.message || '') !== (payload.message || '') && payload.message) addTimeline(lead, 'note_updated', payload.message);
+            if (lead._server) {
+              await persistLeadPatch(lead, patch);
+            } else if (LeadAPI.ready()) {
+              await promoteLocalLead(lead, patch);
             } else {
               Object.assign(lead, payload);
+              toast('Saved in this browser only. The admin service was unavailable.', 'error');
+              return false;
             }
             toast('Lead updated.');
           } else {
-            const itemBase = Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [] }, payload);
+            const itemBase = Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [] }, patch);
             addTimeline(itemBase, 'created', 'Lead created');
-            if (canUseApi) {
-              const res = await api.request('api/admin/leads', { method: 'POST', body: itemBase }).catch(() => null);
-              const item = (res && res.item) ? res.item : itemBase;
-              leads.unshift(item);
+            if (LeadAPI.ready()) {
+              const res = await LeadAPI.create(itemBase);
+              if (!res || !res.item) throw new Error('The server did not confirm this lead.');
+              leads.unshift(Object.assign({}, itemBase, res.item, { _server: true }));
             } else {
               leads.unshift(itemBase);
+              toast('Saved in this browser only. The admin service was unavailable.', 'error');
+              return false;
             }
             toast('Lead added to the pipeline.');
           }
         } catch (e) {
-          if (lead) Object.assign(lead, payload); else leads.unshift(Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [{ at: nowIso, event: 'created', detail: 'Lead created' }] }, payload));
-          toast('Saved locally. Server sync may be pending.', 'error');
+          toast(friendlyError(e, 'The lead could not be saved. Please try again.'), 'error');
+          return false;
         }
         save.leads();
         renderAll();
@@ -2008,53 +2078,89 @@
       '<button class="a-btn a-btn-light" id="drawer-edit" aria-label="Edit lead"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
       '<button class="a-btn a-btn-danger" id="drawer-delete" aria-label="Delete lead"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>';
 
-    $('#drawer-status').addEventListener('change', (e) => {
+    $('#drawer-status').addEventListener('change', async (e) => {
+      const control = e.target;
       const prev = leadStatus(lead);
-      lead.status = e.target.value;
-      lead.timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
-      if (prev !== lead.status) lead.timeline.unshift({ at: new Date().toISOString(), event: 'status_changed', detail: 'Status: ' + prev + ' → ' + lead.status });
-      if (lead.timeline.length > 50) lead.timeline.length = 50;
-      if (lead._server && window.ASBackend && window.ASBackend.request) {
-        var handled = ['New'].indexOf(lead.status) === -1;
-        lead._handled = handled;
-        window.ASBackend.request('api/enquiries/' + lead.id, { method: 'PATCH', body: { status: lead.status, handled: handled } }).catch(function () {});
+      const next = control.value;
+      const prevHandled = lead._handled;
+      const timelineLength = Array.isArray(lead.timeline) ? lead.timeline.length : 0;
+      let localOnly = false;
+      control.disabled = true;
+      try {
+        lead.timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
+        if (prev !== next) lead.timeline.unshift({ at: new Date().toISOString(), event: 'status_changed', detail: 'Status: ' + prev + ' → ' + next });
+        if (lead.timeline.length > 50) lead.timeline.length = 50;
+        if (lead._server) {
+          await persistLeadPatch(lead, { status: next, handled: next !== 'New' });
+        } else if (LeadAPI.ready()) {
+          await promoteLocalLead(lead, { status: next });
+        } else {
+          localOnly = true;
+        }
+        lead.status = next;
+        lead._handled = next !== 'New';
+        save.leads();
+        renderAll();
+        renderDrawer();
+        if (localOnly) toast('Saved in this browser only. The admin service was unavailable.', 'error');
+        else toast('Status updated to ' + next + '.');
+      } catch (err) {
+        lead.status = prev;
+        lead._handled = prevHandled;
+        if (Array.isArray(lead.timeline)) lead.timeline.length = timelineLength;
+        control.value = prev;
+        renderAll();
+        renderDrawer();
+        toast(friendlyError(err, 'The status could not be saved.'), 'error');
+      } finally {
+        control.disabled = false;
       }
-      save.leads();
-      toast('Status updated to ' + lead.status + '.');
-      renderAll();
-      renderDrawer();
     });
-    $('#note-form').addEventListener('submit', (e) => {
+    $('#note-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = $('#note-input');
       const text = input.value.trim();
       if (!text) return;
+      const button = input.parentElement ? input.parentElement.querySelector('button[type="submit"]') : null;
       const at = new Date().toISOString();
-      lead.notes = lead.notes || [];
-      lead.notes.unshift({ text, at });
-      lead.internalNotes = Array.isArray(lead.internalNotes) ? lead.internalNotes : [];
-      lead.internalNotes.push({ at, by: (currentUser && (currentUser.name || currentUser.email)) || 'Admin', text });
+      const notes = Array.isArray(lead.notes) ? lead.notes.slice() : [];
+      const internalNotes = Array.isArray(lead.internalNotes) ? lead.internalNotes.slice() : [];
+      const timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
+      lead.notes = [{ text, at }].concat(notes);
+      lead.internalNotes = internalNotes.concat([{ at, by: (currentUser && (currentUser.name || currentUser.email)) || 'Admin', text }]);
       if (lead.internalNotes.length > 100) lead.internalNotes.splice(0, lead.internalNotes.length - 100);
-      lead.timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
-      lead.timeline.unshift({ at, event: 'note_added', detail: text.slice(0, 240) });
+      lead.timeline = [{ at, event: 'note_added', detail: text.slice(0, 240) }].concat(timeline);
       if (lead.timeline.length > 50) lead.timeline.length = 50;
-      if (lead._server && window.ASBackend && window.ASBackend.request) {
-        window.ASBackend.request('api/enquiries/' + lead.id, { method: 'PATCH', body: { note: text, internalNote: text } }).catch(function () {});
+      let localOnly = false;
+      if (button) button.disabled = true;
+      try {
+        if (lead._server) {
+          await persistLeadPatch(lead, { note: text, internalNote: text });
+        } else if (LeadAPI.ready()) {
+          await promoteLocalLead(lead, { note: text, internalNotes: lead.internalNotes });
+        } else {
+          localOnly = true;
+        }
+        save.leads();
+        input.value = '';
+        renderAll();
+        renderDrawer();
+        toast(localOnly ? 'Note saved in this browser only.' : 'Note added.', localOnly ? 'error' : undefined);
+      } catch (err) {
+        lead.notes = notes;
+        lead.internalNotes = internalNotes;
+        lead.timeline = timeline;
+        renderAll();
+        renderDrawer();
+        toast(friendlyError(err, 'The note could not be saved.'), 'error');
+      } finally {
+        if (button) button.disabled = false;
       }
-      save.leads();
-      input.value = '';
-      toast('Note added.');
-      renderAll();
-      renderDrawer();
     });
     $('#drawer-edit').addEventListener('click', () => { closeDrawer(); leadModal(lead.id); });
     $('#drawer-delete').addEventListener('click', () => {
       confirmDialog('Delete this lead?', 'This will permanently remove ' + lead.name + ' from the pipeline.', () => {
-        leads = leads.filter(l => l.id !== lead.id);
-        save.leads();
-        closeDrawer();
-        renderAll();
-        toast('Lead deleted.');
+        deleteLeads([lead.id]).then((ok) => { if (ok) closeDrawer(); });
       });
     });
     const convApp = $('#drawer-convert-app');
@@ -3928,12 +4034,7 @@
       if (action === 'delete-lead') {
         const l = leads.find(x => x.id === id);
         if (l) confirmDialog('Delete this lead?', l.name + ' will be removed from the pipeline permanently.', () => {
-          const done = () => { leads = leads.filter(x => x.id !== id); save.leads(); renderAll(); toast('Lead deleted.'); };
-          if (l._server && window.ASBackend && window.ASBackend.request) {
-            window.ASBackend.request('api/enquiries/' + id, { method: 'DELETE' }).catch(() => {}).then(done);
-          } else {
-            done();
-          }
+          deleteLeads([id]);
         });
       }
       if (action === 'fu-view') {

@@ -7,12 +7,13 @@ import {
   lenderBenefits, lenderProducts, relatedLenders, lenderLogo
 } from './lender-view.js';
 import { calculatorTools } from './calculators.js';
+import { PUBLIC_SITE_URL } from './site-config.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[ch]));
 
-const BASE = 'https://as-financial-services-psi.vercel.app';
+const BASE = PUBLIC_SITE_URL.replace(/\/$/, '');
 
 function setMeta(selector, attribute, key, value) {
   let node = document.head.querySelector(selector);

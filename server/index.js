@@ -51,6 +51,12 @@ const PORT = Number(process.env.PORT || 3000);
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'asfinancialservicesandsolution@gmail.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AS@2026';
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+// Proxy trust is explicit. Deployments behind a known platform proxy set
+// AS_TRUST_PROXY=1; anything else keeps Express on the direct socket address.
+const TRUST_PROXY = process.env.AS_TRUST_PROXY === '1';
+// Shared secret with the site proxy. When set, only a signed client-IP header
+// is accepted for rate limiting; ordinary X-Forwarded-For is never trusted.
+const CLIENT_IP_SECRET = process.env.AS_CLIENT_IP_SECRET || '';
 let BOOT_FATAL = null;
 
 if (!process.env.ADMIN_PASSWORD) {
@@ -113,6 +119,26 @@ async function removeLegacyAdminUsers() {
   }
 }
 
+function requestHeader(req, name) {
+  if (!req) return '';
+  if (typeof req.get === 'function') return String(req.get(name) || '');
+  return String((req.headers && req.headers[name]) || '');
+}
+
+function verifiedClientIp(req) {
+  if (CLIENT_IP_SECRET) {
+    const ip = requestHeader(req, 'x-as-client-ip').slice(0, 80);
+    const sig = requestHeader(req, 'x-as-client-ip-sig').slice(0, 130);
+    if (ip && sig) {
+      const expected = crypto.createHmac('sha256', CLIENT_IP_SECRET).update(ip).digest('hex');
+      const supplied = Buffer.from(sig);
+      const actual = Buffer.from(expected);
+      if (supplied.length === actual.length && crypto.timingSafeEqual(supplied, actual)) return ip;
+    }
+  }
+  return req && req.ip ? String(req.ip) : 'unknown';
+}
+
 function cookieSecure(req) {
   return Boolean(req.secure || (req.headers && req.headers['x-forwarded-proto'] === 'https') || IS_PRODUCTION);
 }
@@ -120,7 +146,7 @@ function cookieSecure(req) {
 const app = express();
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+app.set('trust proxy', TRUST_PROXY);
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -322,7 +348,7 @@ function audit(req, entry) {
     actorEmail: session ? (session.email || '') : '',
     actorUserId: session ? (session.userId || null) : null,
     actorRole: session ? (session.role || '') : '',
-    ip: req && req.ip ? String(req.ip) : '',
+    ip: req ? verifiedClientIp(req) : '',
     targetType: '',
     targetId: '',
     summary: '',
@@ -415,7 +441,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.post('/api/login', asyncRoute(async (req, res) => {
-  const ip = req.ip || 'unknown';
+  const ip = verifiedClientIp(req);
   const email = String((req.body && req.body.email) || '').trim().toLowerCase();
   const acctKey = email ? ('acct:' + email) : '';
   const ipRl = await takeRateLimit('login:ip:' + ip, 20, 15 * 60 * 1000);
@@ -541,6 +567,37 @@ function mergeLendersWithPartners(contentLenders, adminPartners, includeInactive
   return out;
 }
 
+function productSlug(value) {
+  return String(value || '').toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 80);
+}
+
+// Products live in the admin collection. Public callers receive only the
+// fields needed by the existing cards/detail pages, and only visible records.
+function publicProduct(raw, index) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const name = validate.text(raw.name || raw.title, 100, { label: 'product name' });
+  if (!name) return null;
+  return {
+    id: validate.text(raw.id, 40) || 'PRD-' + (index + 1),
+    name,
+    title: name,
+    shortTitle: name,
+    slug: validate.text(raw.slug, 80) || productSlug(name),
+    category: validate.text(raw.category, 60),
+    rate: Number(raw.rate) > 0 ? Number(raw.rate) : 0,
+    maxAmount: Number(raw.maxAmount) > 0 ? Number(raw.maxAmount) : 0,
+    tenure: validate.text(raw.tenure, 80),
+    icon: validate.text(raw.icon, 40),
+    description: validate.text(raw.description, 600),
+    visible: true,
+    published: true,
+    source: 'admin'
+  };
+}
+
 app.get('/api/content', asyncRoute(async (req, res) => {
   const session = await auth.read(auth.tokenFrom(req));
   const wantsAdmin = req.query.scope === 'admin';
@@ -550,15 +607,43 @@ app.get('/api/content', asyncRoute(async (req, res) => {
   const stats = await store.stats();
   const adminData = await store.adminData();
   const lenders = mergeLendersWithPartners(content.lenders || [], adminData.partners || [], admin);
+  const allProducts = Array.isArray(adminData.products) ? adminData.products : [];
+  const visibleProducts = allProducts
+    .filter((item) => item && item.visible !== false && item.published !== false)
+    .map(publicProduct)
+    .filter(Boolean);
+  const testimonials = Array.isArray(content.testimonials) ? content.testimonials : [];
+  const gallery = Array.isArray(content.gallery) ? content.gallery : [];
+  const posts = Array.isArray(content.posts) ? content.posts : [];
+  const images = content.images && typeof content.images === 'object' && !Array.isArray(content.images) ? content.images : {};
+  const publicLenders = admin ? lenders : lenders.filter((item) => item && item.active !== false && item.published !== false);
 
   res.json({
     scope: admin ? 'admin' : 'public',
     updatedAt: stats.updatedAt,
-    testimonials: admin ? content.testimonials : content.testimonials.filter((item) => item && item.published),
-    gallery: content.gallery,
-    posts: admin ? content.posts : content.posts.filter((item) => item && item.published),
-    lenders,
-    images: content.images
+    // Counts make the publish boundary explicit without sending draft bodies to
+    // public callers. Only authenticated staff receive draft counts.
+    publishedCounts: {
+      testimonials: testimonials.filter((item) => item && item.published).length,
+      gallery: gallery.length,
+      posts: posts.filter((item) => item && item.published).length,
+      lenders: publicLenders.length,
+      products: visibleProducts.length,
+      images: Object.keys(images).length
+    },
+    ...(admin ? {
+      draftCounts: {
+        testimonials: testimonials.filter((item) => item && !item.published).length,
+        posts: posts.filter((item) => item && !item.published).length,
+        products: allProducts.filter((item) => item && (item.visible === false || item.published === false)).length
+      }
+    } : {}),
+    testimonials: admin ? testimonials : testimonials.filter((item) => item && item.published),
+    gallery,
+    posts: admin ? posts : posts.filter((item) => item && item.published),
+    lenders: publicLenders,
+    images,
+    products: admin ? allProducts : visibleProducts
   });
 }));
 
@@ -599,7 +684,7 @@ async function verifyTurnstile(token, ip) {
 }
 
 app.post('/api/enquiries', asyncRoute(async (req, res) => {
-  const ip = req.ip || 'unknown';
+  const ip = verifiedClientIp(req);
   if (await enquiryRateLimited(ip)) {
     res.status(429).json({ error: 'Too many enquiries from this connection. Please call us instead.' });
     return;
@@ -758,21 +843,17 @@ app.patch('/api/enquiries/:id', requireSession, requireRole('advisor', 'staff', 
     res.status(404).json({ error: 'Enquiry not found.' });
     return;
   }
-  const patch = {};
   const allowedStatus = new Set(['New', 'Contacted', 'In Progress', 'Approved', 'Rejected', 'Accepted', 'Qualified', 'Documents', 'Sanctioned', 'Disbursed', 'Declined', 'Lost']);
-  if (req.body && typeof req.body.status === 'string') {
-    const status = String(req.body.status).trim();
-    if (allowedStatus.has(status)) {
-      patch.status = status;
-      patch.handled = status !== 'New';
-    }
+  if (req.body && req.body.status !== undefined && !allowedStatus.has(String(req.body.status).trim())) {
+    res.status(400).json({ error: 'Unsupported enquiry status.' });
+    return;
+  }
+  const patch = validate.enquiryPatch(req.body);
+  if (Object.prototype.hasOwnProperty.call(patch, 'status')) {
+    patch.status = String(patch.status).trim();
+    if (!Object.prototype.hasOwnProperty.call(patch, 'handled')) patch.handled = patch.status !== 'New';
   }
   if (req.body && typeof req.body.handled === 'boolean') patch.handled = req.body.handled;
-  if (req.body && typeof req.body.note === 'string') patch.note = validate.text(req.body.note, 1000);
-  if (req.body && typeof req.body.followUpDate === 'string') {
-    const d = validate.text(req.body.followUpDate, 20);
-    patch.followUpDate = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : (d === '' ? '' : undefined);
-  }
   if (req.body && typeof req.body.internalNote === 'string') {
     const t = validate.text(req.body.internalNote, 1000);
     if (t) patch.internalNote = { at: new Date().toISOString(), by: (req.session && req.session.name) || (req.session && req.session.email) || 'Admin', text: t };
@@ -787,11 +868,9 @@ app.patch('/api/enquiries/:id', requireSession, requireRole('advisor', 'staff', 
         patch.followUpCompletedAt = nowIso;
         patch.followUpActivityEntry = { id: activityId || ('fu-done-' + id + '-' + nowIso), at: nowIso, by: actor, type: 'follow_up_completed', detail: 'Follow-up marked completed' };
       }
-    } else {
-      if (current.followUpCompletedAt) {
-        patch.followUpCompletedAt = '';
-        patch.followUpActivityEntry = { id: activityId || ('fu-reopen-' + id + '-' + nowIso), at: nowIso, by: actor, type: 'follow_up_reopened', detail: 'Follow-up reopened' };
-      }
+    } else if (current.followUpCompletedAt) {
+      patch.followUpCompletedAt = '';
+      patch.followUpActivityEntry = { id: activityId || ('fu-reopen-' + id + '-' + nowIso), at: nowIso, by: actor, type: 'follow_up_reopened', detail: 'Follow-up reopened' };
     }
   }
 
@@ -822,7 +901,7 @@ app.patch('/api/enquiries/:id', requireSession, requireRole('advisor', 'staff', 
   if (Object.prototype.hasOwnProperty.call(patch, 'followUpDate') || Object.prototype.hasOwnProperty.call(patch, 'followUpCompletedAt')) {
     markNotificationDataDirty('enquiry-follow-up-changed');
   }
-  audit(req, { type: 'enquiry.updated', summary: 'Enquiry updated: ' + id, targetType: 'enquiry', targetId: id, meta: { status: patch.status, handled: patch.handled, hasNote: !!patch.note, hasInternalNote: !!patch.internalNote, followUpDate: patch.followUpDate, followUpCompleted: req.body && req.body.followUpCompleted } });
+  audit(req, { type: 'enquiry.updated', summary: 'Enquiry updated: ' + id, targetType: 'enquiry', targetId: id, meta: { fields: Object.keys(patch), status: patch.status, handled: patch.handled, followUpDate: patch.followUpDate } });
   res.json({ ok: true, enquiry: updated });
 }));
 
@@ -994,7 +1073,7 @@ async function writeAdminCollection(req, name, list) {
 }
 
 app.post('/api/track', asyncRoute(async (req, res) => {
-  const ip = req.ip || 'unknown';
+  const ip = verifiedClientIp(req);
   if (await pwRateLimited('track:' + ip, 120, 60 * 1000)) {
     res.status(429).json({ error: 'Too many requests.' });
     return;
@@ -2038,7 +2117,7 @@ function userPublic(user) {
 }
 
 app.post('/api/change-password', requireSession, requireCsrf, asyncRoute(async (req, res) => {
-  const ip = req.ip || 'unknown';
+  const ip = verifiedClientIp(req);
   if (await pwRateLimited(ip, 12, 15 * 60 * 1000)) {
     res.status(429).json({ error: 'Too many attempts. Please try again later.' });
     return;
@@ -2070,7 +2149,7 @@ app.post('/api/change-password', requireSession, requireCsrf, asyncRoute(async (
 }));
 
 app.post('/api/forgot-password', asyncRoute(async (req, res) => {
-  const ip = req.ip || 'unknown';
+  const ip = verifiedClientIp(req);
   if (await pwRateLimited('forgot:' + ip, 6, 15 * 60 * 1000)) {
     res.status(429).json({ error: 'Too many requests. Please try again later.' });
     return;
@@ -2108,7 +2187,7 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/reset-password', asyncRoute(async (req, res) => {
-  const ip = req.ip || 'unknown';
+  const ip = verifiedClientIp(req);
   if (await pwRateLimited('reset:' + ip, 10, 15 * 60 * 1000)) {
     res.status(429).json({ error: 'Too many attempts. Please try again later.' });
     return;

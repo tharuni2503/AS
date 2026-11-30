@@ -128,47 +128,15 @@
 
   /* ---------------------------------------------------------------- data init (no sample data) */
   const CONTENT_IMAGE_SLOTS = [
-    { key: 'home-loan', label: 'Home Loans', fallback: 'assets/img/poster/home-loan.jpg' },
-    { key: 'mortgage', label: 'Mortgage Loans', fallback: 'assets/img/poster/mortgage.jpg' },
-    { key: 'personal-loan', label: 'Personal Loans', fallback: 'assets/img/poster/personal-loan.jpg' },
-    { key: 'business-loan', label: 'Business Loans', fallback: 'assets/img/poster/business-loan.jpg' },
-    { key: 'education-loan', label: 'Education Loans', fallback: 'assets/img/poster/education-loan.jpg' },
-    { key: 'plot-loan', label: 'Plot Loans', fallback: 'assets/img/plot.jpg' },
+    { key: 'home-loan', label: 'Home Loans', fallback: 'assets/img/original/home-loan.jpg' },
+    { key: 'mortgage', label: 'Mortgage Loans', fallback: 'assets/img/original/mortgage.jpg' },
+    { key: 'personal-loan', label: 'Personal Loans', fallback: 'assets/img/original/personal-loan.jpg' },
+    { key: 'business-loan', label: 'Business Loans', fallback: 'assets/img/original/business-loan.jpg' },
+    { key: 'education-loan', label: 'Education Loans', fallback: 'assets/img/original/education-loan.jpg' },
+    { key: 'plot-loan', label: 'Plot Loans', fallback: 'assets/img/original/plot.jpg' },
     { key: 'car-loan', label: 'Car & Two-Wheeler Loans', fallback: 'icon' },
     { key: 'doctor-loan', label: 'Doctors Loans', fallback: 'icon' },
     { key: 'insurance', label: 'Insurance', fallback: 'icon' }
-  ];
-
-  const CONTENT_IMAGE_GROUPS = [
-    { label: 'Loan posters', items: [
-      { src: 'assets/img/poster/home-loan.jpg', label: 'Home loan — family home' },
-      { src: 'assets/img/poster/mortgage.jpg', label: 'Mortgage — house and keys' },
-      { src: 'assets/img/poster/personal-loan.jpg', label: 'Personal loan — couple' },
-      { src: 'assets/img/poster/business-loan.jpg', label: 'Business loan — professional' },
-      { src: 'assets/img/poster/education-loan.jpg', label: 'Education loan — graduate' },
-      { src: 'assets/img/poster/services-strip.jpg', label: 'Services strip' },
-      { src: 'assets/img/poster/bank-partners.jpg', label: 'Bank partners poster' },
-      { src: 'assets/img/poster/nbfc-partners.jpg', label: 'NBFC partners poster' }
-    ] },
-    { label: 'Photos', items: [
-      { src: 'assets/img/home-loan.jpg', label: 'Family home' },
-      { src: 'assets/img/family.jpg', label: 'Family' },
-      { src: 'assets/img/plot.jpg', label: 'Open land' },
-      { src: 'assets/img/car-loan.jpg', label: 'Car' },
-      { src: 'assets/img/keys.jpg', label: 'House keys' },
-      { src: 'assets/img/office.jpg', label: 'Office' },
-      { src: 'assets/img/advisor.jpg', label: 'Advisor' },
-      { src: 'assets/img/hero-house.jpg', label: 'House exterior' }
-    ] },
-    { label: 'Office & gallery', items: [
-      { src: 'assets/img/gallery/storefront.jpg', label: 'Our office in Medipalli' },
-      { src: 'assets/img/gallery/banner.jpg', label: 'Signboard banner' },
-      { src: 'assets/img/gallery/partner.jpg', label: 'Loan types poster' },
-      { src: 'assets/img/gallery/services.jpg', label: 'Services poster' },
-      { src: 'assets/img/gallery/banks.jpg', label: 'Partner banks' },
-      { src: 'assets/img/gallery/dreams.jpg', label: 'Dreams poster' },
-      { src: 'assets/img/gallery/instant.jpg', label: 'Instant loan poster' }
-    ] }
   ];
 
   function clearSampleDataOnce() {
@@ -246,6 +214,93 @@
     applications: () => store.set('as_applications', applications),
     settings: () => store.set('as_settings', settings)
   };
+
+  /* ---------------------------------------------- server-backed lead mutations */
+  // All lead writes go through these helpers. They never report success until
+  // the server confirms the mutation, and they never fall back to a local-only
+  // success for a record that came from the server.
+  const LeadAPI = {
+    ready() { return !!(window.ASBackend && window.ASBackend.request); },
+    patch(id, body) {
+      return window.ASBackend.request('api/enquiries/' + encodeURIComponent(id), { method: 'PATCH', body: body });
+    },
+    create(item) {
+      return window.ASBackend.request('api/admin/leads', { method: 'POST', body: item });
+    },
+    remove(id) {
+      return window.ASBackend.request('api/enquiries/' + encodeURIComponent(id), { method: 'DELETE' });
+    }
+  };
+
+  function applyServerEnquiry(lead, enquiry) {
+    if (!enquiry) return lead;
+    const timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
+    const notes = Array.isArray(lead.notes) ? lead.notes : [];
+    Object.assign(lead, mapServerEnquiry(enquiry));
+    lead.timeline = timeline;
+    if (notes.length) lead.notes = notes;
+    lead._server = true;
+    return lead;
+  }
+
+  async function persistLeadPatch(lead, body) {
+    if (!lead || !lead._server) return null;
+    if (!LeadAPI.ready()) throw new Error('The admin service is unavailable. The change was not saved.');
+    const res = await LeadAPI.patch(lead.id, body);
+    if (!res || res.ok !== true) throw new Error('The server did not confirm this change.');
+    return applyServerEnquiry(lead, res.enquiry);
+  }
+
+  // A lead that only exists in the browser is promoted to the server on its
+  // first authenticated edit. A failed promotion leaves the local record as
+  // the only source of truth and never renders a false success.
+  async function promoteLocalLead(lead, body) {
+    if (!lead) return null;
+    if (!LeadAPI.ready()) throw new Error('The admin service is unavailable. The change was not saved.');
+    const item = Object.assign({}, lead, body, { id: lead.id });
+    delete item._server;
+    const res = await LeadAPI.create(item);
+    if (!res || !res.item) throw new Error('The server did not confirm this lead.');
+    Object.assign(lead, res.item, { _server: true });
+    return lead;
+  }
+
+  async function deleteLeads(ids) {
+    const unique = Array.from(new Set((Array.isArray(ids) ? ids : [ids]).map(String))).filter(Boolean);
+    if (!unique.length) return false;
+    const records = unique.map((id) => leads.find((l) => String(l.id) === id)).filter(Boolean);
+    const serverRecords = records.filter((l) => l._server);
+    const localIds = unique.filter((id) => !leads.some((l) => String(l.id) === id && l._server));
+    const failedIds = [];
+
+    if (serverRecords.length) {
+      if (!LeadAPI.ready()) {
+        toast('The admin service is unavailable. No enquiries were deleted.', 'error');
+        return false;
+      }
+      const results = await Promise.allSettled(serverRecords.map((l) => LeadAPI.remove(l.id)));
+      results.forEach((result, index) => {
+        if (result.status !== 'fulfilled' || !result.value || result.value.ok !== true) {
+          failedIds.push(String(serverRecords[index].id));
+        }
+      });
+      if (failedIds.length) {
+        toast('Could not delete ' + failedIds.length + ' server enquiry' + (failedIds.length === 1 ? '' : 'ies') + '. Nothing else was changed.', 'error');
+        return false;
+      }
+    }
+
+    leads = leads.filter((l) => !unique.includes(String(l.id)));
+    unique.forEach((id) => selectedLeadIds.delete(id));
+    save.leads();
+    renderAll();
+    if (localIds.length && !serverRecords.length) {
+      toast('Removed from this browser only. The admin service was not available.', 'error');
+    } else {
+      toast(unique.length === 1 ? 'Enquiry deleted.' : unique.length + ' enquiries deleted.');
+    }
+    return true;
+  }
 
   /* ------------------------------------------------------------ server enquiries */
   function mapServerEnquiry(e) {
@@ -1795,31 +1850,34 @@
     $('#leads-converted').textContent = leads.filter(l => hasLeadStatus(l, 'Approved')).length;
     $('#leads-value').textContent = compact(leads.reduce((s, l) => s + amountToNumber(l.amount), 0));
 
-    $('#leads-body').innerHTML = pageItems.length ? pageItems.map(l =>
-      '<tr>' +
-      '<td data-label="Select"><input type="checkbox" class="lead-select" data-lead-select="' + esc(l.id) + '" aria-label="Select enquiry ' + esc(l.name || l.id) + '"' + (selectedLeadIds.has(String(l.id)) ? ' checked' : '') + '></td>' +
-      '<td data-label="Full name"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.id) + '</span></span></div></td>' +
-      '<td data-label="Mobile number">' + esc(l.phone) + '</td>' +
-      '<td data-label="Email address">' + esc(l.email || '—') + '</td>' +
-      '<td data-label="Product of interest">' + esc(l.product) + '</td>' +
-      '<td class="num" data-label="Loan amount">' + esc(displayAmount(l)) + '</td>' +
-      '<td data-label="Employment profile">' + esc(l.employment || '—') + '</td>' +
-      '<td data-label="City">' + esc(l.city || 'Hyderabad') + '</td>' +
-      '<td data-label="Anything else we should know?"><span class="lead-message" title="' + esc(l.message || '') + '">' + esc(l.message || '—') + '</span></td>' +
-      '<td data-label="Consent">' + (l.consent ? 'Recorded' : 'Not recorded') + '</td>' +
-      '<td data-label="Source">' + esc(l.source || 'Website form') + '</td>' +
-      '<td data-label="Submission ID">' + esc(l.submissionId || l.id) + '</td>' +
-      '<td data-label="Received" title="' + esc(fmtDateTimeIST(l.createdAt)) + '">' + esc(fmtShort(l.createdAt)) + '</td>' +
-      '<td data-label="Status"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></td>' +
-      '<td data-label="Priority"><span class="badge badge-' + String(l.priority || 'medium').toLowerCase() + '">' + esc(l.priority || 'Medium') + '</span></td>' +
-      '<td data-label="Next follow-up">' + (l.followUpDate ? esc(fmtShort(l.followUpDate)) : '—') + '</td>' +
-      '<td data-label="Actions"><div class="row-actions">' +
+    $('#leads-body').innerHTML = pageItems.length ? pageItems.map(l => {
+      const waPhone = esc(String(l.phone || '').replace(/\D/g, '').replace(/^0/, '91').slice(-12));
+      const detailId = 'lead-details-' + esc(String(l.id).replace(/[^A-Za-z0-9_-]/g, ''));
+      return '<tr class="lead-row" data-lead-row="' + esc(l.id) + '">' +
+      '<td data-label="Select" class="lead-cell-select"><input type="checkbox" class="lead-select" data-lead-select="' + esc(l.id) + '" aria-label="Select enquiry ' + esc(l.name || l.id) + '"' + (selectedLeadIds.has(String(l.id)) ? ' checked' : '') + '></td>' +
+      '<td data-label="Full name" class="lead-cell-primary"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.id) + '</span></span></div></td>' +
+      '<td data-label="Mobile number" class="lead-cell-primary"><a class="lead-phone-link" href="tel:' + esc(String(l.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(l.phone) + '</a></td>' +
+      '<td data-label="Email address" class="lead-detail-cell">' + esc(l.email || '—') + '</td>' +
+      '<td data-label="Product of interest" class="lead-cell-primary"><span class="lead-product-chip">' + esc(l.product) + '</span></td>' +
+      '<td class="num lead-detail-cell" data-label="Loan amount">' + esc(displayAmount(l)) + '</td>' +
+      '<td data-label="Employment profile" class="lead-detail-cell">' + esc(l.employment || '—') + '</td>' +
+      '<td data-label="City" class="lead-detail-cell">' + esc(l.city || 'Hyderabad') + '</td>' +
+      '<td data-label="Anything else we should know?" class="lead-detail-cell"><span class="lead-message" title="' + esc(l.message || '') + '">' + esc(l.message || '—') + '</span></td>' +
+      '<td data-label="Consent" class="lead-detail-cell">' + (l.consent ? 'Recorded' : 'Not recorded') + '</td>' +
+      '<td data-label="Source" class="lead-detail-cell">' + esc(l.source || 'Website form') + '</td>' +
+      '<td data-label="Submission ID" class="lead-detail-cell">' + esc(l.submissionId || l.id) + '</td>' +
+      '<td data-label="Received" class="lead-detail-cell" title="' + esc(fmtDateTimeIST(l.createdAt)) + '">' + esc(fmtShort(l.createdAt)) + '</td>' +
+      '<td data-label="Status" class="lead-detail-cell"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></td>' +
+      '<td data-label="Priority" class="lead-detail-cell"><span class="badge badge-' + String(l.priority || 'medium').toLowerCase() + '">' + esc(l.priority || 'Medium') + '</span></td>' +
+      '<td data-label="Next follow-up" class="lead-detail-cell">' + (l.followUpDate ? esc(fmtShort(l.followUpDate)) : '—') + '</td>' +
+      '<td data-label="Actions" class="lead-cell-actions"><div class="row-actions lead-row-actions">' +
+        '<button class="a-btn a-btn-light a-btn-sm lead-details-toggle" data-action="toggle-lead-details" data-id="' + esc(l.id) + '" aria-expanded="false" aria-controls="' + detailId + '" title="Show more details" aria-label="Show more details for ' + esc(l.name || l.id) + '"><span class="lead-details-toggle__text">More</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>' +
         '<button class="a-btn-icon" data-action="view-lead" data-id="' + esc(l.id) + '" title="View details" aria-label="View details for ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>' +
-        '<a class="a-btn-icon" href="https://wa.me/' + esc(String(l.phone || "").replace(/\D/g, "").replace(/^0/, "91").slice(-12)) + '" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="Message ' + esc(l.name || l.id) + ' on WhatsApp"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg></a>' +
+        '<a class="a-btn-icon" href="https://wa.me/' + waPhone + '" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="Message ' + esc(l.name || l.id) + ' on WhatsApp"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg></a>' +
         '<button class="a-btn-icon" data-action="edit-lead" data-id="' + esc(l.id) + '" title="Edit" aria-label="Edit enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
         '<button class="a-btn-icon danger" data-action="delete-lead" data-id="' + esc(l.id) + '" title="Delete" aria-label="Delete enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
-      '</div></td></tr>'
-    ).join('') : '<tr><td colspan="17" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No leads match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
+      '</div><div class="lead-details-sr" id="' + detailId + '" aria-hidden="true"></div></td></tr>';
+    }).join('') : '<tr><td colspan="17" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No leads match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
 
     renderPagination('#leads-pagination', list.length, leadPage, (p) => { leadPage = p; renderLeads(); }, PAGE_SIZE);
     updateLeadSelectionUI();
@@ -1939,47 +1997,63 @@
           lastContactedAt: String(data.get('lastContactedAt') || '').trim(),
           message: String(data.get('message') || '')
         };
-        const applyLeadUpdate = (target) => { Object.assign(target, payload); };
-        const api = window.ASBackend;
-        const canUseApi = api && api.request;
         const nowIso = new Date().toISOString();
         const addTimeline = (obj, event, detail) => {
           obj.timeline = Array.isArray(obj.timeline) ? obj.timeline : [];
           obj.timeline.unshift({ at: nowIso, event, detail: String(detail || '').slice(0, 240) });
           if (obj.timeline.length > 50) obj.timeline.length = 50;
         };
+        // The server PATCH accepts every field this modal can edit. Sending
+        // fewer fields was the reason edits appeared to save but disappeared.
+        const patch = {
+          name, phone, email, city, product,
+          amount: rawAmount || 'Not sure yet',
+          income: payload.income,
+          employment: payload.employment,
+          source: payload.source,
+          submissionId: payload.submissionId,
+          consent: payload.consent,
+          status: payload.status,
+          priority: payload.priority,
+          owner: payload.owner,
+          followUpDate: payload.followUpDate,
+          lastContactedAt: payload.lastContactedAt,
+          message: payload.message
+        };
         try {
           if (lead) {
             const prevStatus = lead.status;
-            payload.timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
-            if (prevStatus !== payload.status) addTimeline(payload, 'status_changed', 'Status: ' + prevStatus + ' → ' + payload.status);
-            if ((lead.followUpDate || '') !== (payload.followUpDate || '')) addTimeline(payload, 'follow_up_updated', payload.followUpDate ? ('Next follow-up: ' + payload.followUpDate) : 'Follow-up cleared');
-            if ((lead.message || '') !== (payload.message || '') && payload.message) addTimeline(payload, 'note_updated', payload.message);
-            if (lead._server && canUseApi) {
-              await api.request('api/enquiries/' + lead.id, { method: 'PATCH', body: { status: payload.status, handled: payload.status !== 'New', note: payload.message || '', followUpDate: payload.followUpDate || '' } }).catch(()=>{});
-              applyLeadUpdate(lead);
-            } else if (canUseApi) {
-              const res = await api.request('api/admin/leads/' + encodeURIComponent(lead.id), { method: 'PATCH', body: payload }).catch(() => null);
-              Object.assign(lead, (res && res.item) ? res.item : payload);
+            lead.timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
+            if (prevStatus !== payload.status) addTimeline(lead, 'status_changed', 'Status: ' + prevStatus + ' → ' + payload.status);
+            if ((lead.followUpDate || '') !== (payload.followUpDate || '')) addTimeline(lead, 'follow_up_updated', payload.followUpDate ? ('Next follow-up: ' + payload.followUpDate) : 'Follow-up cleared');
+            if ((lead.message || '') !== (payload.message || '') && payload.message) addTimeline(lead, 'note_updated', payload.message);
+            if (lead._server) {
+              await persistLeadPatch(lead, patch);
+            } else if (LeadAPI.ready()) {
+              await promoteLocalLead(lead, patch);
             } else {
-              applyLeadUpdate(lead);
+              Object.assign(lead, payload);
+              toast('Saved in this browser only. The admin service was unavailable.', 'error');
+              return false;
             }
             toast('Lead updated.');
           } else {
-            const itemBase = Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [] }, payload);
+            const itemBase = Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [] }, patch);
             addTimeline(itemBase, 'created', 'Lead created');
-            if (canUseApi) {
-              const res = await api.request('api/admin/leads', { method: 'POST', body: itemBase }).catch(() => null);
-              const item = (res && res.item) ? res.item : itemBase;
-              leads.unshift(item);
+            if (LeadAPI.ready()) {
+              const res = await LeadAPI.create(itemBase);
+              if (!res || !res.item) throw new Error('The server did not confirm this lead.');
+              leads.unshift(Object.assign({}, itemBase, res.item, { _server: true }));
             } else {
               leads.unshift(itemBase);
+              toast('Saved in this browser only. The admin service was unavailable.', 'error');
+              return false;
             }
             toast('Lead added to the pipeline.');
           }
         } catch (e) {
-          if (lead) applyLeadUpdate(lead); else leads.unshift(Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [{ at: nowIso, event: 'created', detail: 'Lead created' }] }, payload));
-          toast('Saved. Changes will appear shortly.', 'error');
+          toast(friendlyError(e, 'The lead could not be saved. Please try again.'), 'error');
+          return false;
         }
         save.leads();
         renderAll();
@@ -2115,54 +2189,89 @@
       '<button class="a-btn a-btn-light" id="drawer-edit" aria-label="Edit lead"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
       '<button class="a-btn a-btn-danger" id="drawer-delete" aria-label="Delete lead"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>';
 
-    $('#drawer-status').addEventListener('change', (e) => {
+    $('#drawer-status').addEventListener('change', async (e) => {
+      const control = e.target;
       const prev = leadStatus(lead);
-      lead.status = e.target.value;
-      lead.timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
-      if (prev !== lead.status) lead.timeline.unshift({ at: new Date().toISOString(), event: 'status_changed', detail: 'Status: ' + prev + ' → ' + lead.status });
-      if (lead.timeline.length > 50) lead.timeline.length = 50;
-      if (lead._server && window.ASBackend && window.ASBackend.request) {
-        var handled = ['New'].indexOf(lead.status) === -1;
-        lead._handled = handled;
-        window.ASBackend.request('api/enquiries/' + lead.id, { method: 'PATCH', body: { status: lead.status, handled: handled } }).catch(function () {});
+      const next = control.value;
+      const prevHandled = lead._handled;
+      const timelineLength = Array.isArray(lead.timeline) ? lead.timeline.length : 0;
+      let localOnly = false;
+      control.disabled = true;
+      try {
+        lead.timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
+        if (prev !== next) lead.timeline.unshift({ at: new Date().toISOString(), event: 'status_changed', detail: 'Status: ' + prev + ' → ' + next });
+        if (lead.timeline.length > 50) lead.timeline.length = 50;
+        if (lead._server) {
+          await persistLeadPatch(lead, { status: next, handled: next !== 'New' });
+        } else if (LeadAPI.ready()) {
+          await promoteLocalLead(lead, { status: next });
+        } else {
+          localOnly = true;
+        }
+        lead.status = next;
+        lead._handled = next !== 'New';
+        save.leads();
+        renderAll();
+        renderDrawer();
+        if (localOnly) toast('Saved in this browser only. The admin service was unavailable.', 'error');
+        else toast('Status updated to ' + next + '.');
+      } catch (err) {
+        lead.status = prev;
+        lead._handled = prevHandled;
+        if (Array.isArray(lead.timeline)) lead.timeline.length = timelineLength;
+        control.value = prev;
+        renderAll();
+        renderDrawer();
+        toast(friendlyError(err, 'The status could not be saved.'), 'error');
+      } finally {
+        control.disabled = false;
       }
-      save.leads();
-      toast('Status updated to ' + lead.status + '.');
-      renderAll();
-      renderDrawer();
     });
-    $('#note-form').addEventListener('submit', (e) => {
+    $('#note-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = $('#note-input');
       const text = input.value.trim();
       if (!text) return;
+      const button = input.parentElement ? input.parentElement.querySelector('button[type="submit"]') : null;
       const at = new Date().toISOString();
-      lead.notes = lead.notes || [];
-      lead.notes.unshift({ text, at });
-      lead.internalNotes = Array.isArray(lead.internalNotes) ? lead.internalNotes : [];
-      lead.internalNotes.push({ at, by: (currentUser && (currentUser.name || currentUser.email)) || 'Admin', text });
+      const notes = Array.isArray(lead.notes) ? lead.notes.slice() : [];
+      const internalNotes = Array.isArray(lead.internalNotes) ? lead.internalNotes.slice() : [];
+      const timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
+      lead.notes = [{ text, at }].concat(notes);
+      lead.internalNotes = internalNotes.concat([{ at, by: (currentUser && (currentUser.name || currentUser.email)) || 'Admin', text }]);
       if (lead.internalNotes.length > 100) lead.internalNotes.splice(0, lead.internalNotes.length - 100);
-      lead.timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
-      lead.timeline.unshift({ at, event: 'note_added', detail: text.slice(0, 240) });
+      lead.timeline = [{ at, event: 'note_added', detail: text.slice(0, 240) }].concat(timeline);
       if (lead.timeline.length > 50) lead.timeline.length = 50;
-      if (lead._server && window.ASBackend && window.ASBackend.request) {
-        window.ASBackend.request('api/enquiries/' + lead.id, { method: 'PATCH', body: { note: text, internalNote: text } }).catch(function () {});
+      let localOnly = false;
+      if (button) button.disabled = true;
+      try {
+        if (lead._server) {
+          await persistLeadPatch(lead, { note: text, internalNote: text });
+        } else if (LeadAPI.ready()) {
+          await promoteLocalLead(lead, { note: text, internalNotes: lead.internalNotes });
+        } else {
+          localOnly = true;
+        }
+        save.leads();
+        input.value = '';
+        renderAll();
+        renderDrawer();
+        toast(localOnly ? 'Note saved in this browser only.' : 'Note added.', localOnly ? 'error' : undefined);
+      } catch (err) {
+        lead.notes = notes;
+        lead.internalNotes = internalNotes;
+        lead.timeline = timeline;
+        renderAll();
+        renderDrawer();
+        toast(friendlyError(err, 'The note could not be saved.'), 'error');
+      } finally {
+        if (button) button.disabled = false;
       }
-      save.leads();
-      input.value = '';
-      toast('Note added.');
-      renderAll();
-      renderDrawer();
     });
     $('#drawer-edit').addEventListener('click', () => { closeDrawer(); leadModal(lead.id); });
     $('#drawer-delete').addEventListener('click', () => {
       confirmDialog('Delete this lead?', 'This will permanently remove ' + lead.name + ' from the pipeline.', () => {
-        leads = leads.filter(l => l.id !== lead.id);
-        selectedLeadIds.delete(String(lead.id));
-        save.leads();
-        closeDrawer();
-        renderAll();
-        toast('Lead deleted.');
+        deleteLeads([lead.id]).then((ok) => { if (ok) closeDrawer(); });
       }, { label: 'Delete lead', tone: 'danger' });
     });
   }
@@ -3747,10 +3856,7 @@
       if (!ids.length) return;
       const label = ids.length === 1 ? 'Delete enquiry' : 'Delete ' + ids.length + ' enquiries';
       confirmDialog(label + '?', ids.length === 1 ? 'This enquiry will be removed permanently.' : ids.length + ' enquiries will be removed permanently.', () => {
-        const done = () => { leads = leads.filter(l => !selectedLeadIds.has(String(l.id))); selectedLeadIds.clear(); save.leads(); renderAll(); toast(ids.length === 1 ? 'Enquiry deleted.' : ids.length + ' enquiries deleted.'); };
-        const serverRequests = leads.filter(l => selectedLeadIds.has(String(l.id)) && l._server && window.ASBackend && window.ASBackend.request)
-          .map(l => window.ASBackend.request('api/enquiries/' + l.id, { method: 'DELETE' }).catch(() => {}));
-        if (serverRequests.length) Promise.all(serverRequests).then(done); else done();
+        deleteLeads(ids);
       }, { label: label, tone: 'danger' });
     });
 
@@ -4000,17 +4106,23 @@
       const id = btn.dataset.id;
       const action = btn.dataset.action;
       if (action === 'notification-page') { syncNotifications(Number(btn.dataset.page || id)); return; }
+      if (action === 'toggle-lead-details') {
+        const row = btn.closest('tr');
+        if (!row) return;
+        const expanded = row.classList.toggle('is-expanded');
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        btn.setAttribute('title', expanded ? 'Hide details' : 'Show more details');
+        btn.setAttribute('aria-label', (expanded ? 'Hide details for ' : 'Show more details for ') + (row.querySelector('.cust b') ? row.querySelector('.cust b').textContent : 'enquiry'));
+        const txt = btn.querySelector('.lead-details-toggle__text');
+        if (txt) txt.textContent = expanded ? 'Less' : 'More';
+        return;
+      }
       if (action === 'view-lead') openDrawer(id);
       if (action === 'edit-lead') leadModal(id);
       if (action === 'delete-lead') {
         const l = leads.find(x => x.id === id);
         if (l) confirmDialog('Delete this lead?', l.name + ' will be removed from the pipeline permanently.', () => {
-          const done = () => { leads = leads.filter(x => x.id !== id); selectedLeadIds.delete(String(id)); save.leads(); renderAll(); toast('Lead deleted.'); };
-          if (l._server && window.ASBackend && window.ASBackend.request) {
-            window.ASBackend.request('api/enquiries/' + id, { method: 'DELETE' }).catch(() => {}).then(done);
-          } else {
-            done();
-          }
+          deleteLeads([id]);
         }, { label: 'Delete lead', tone: 'danger' });
       }
       if (action === 'fu-view') {

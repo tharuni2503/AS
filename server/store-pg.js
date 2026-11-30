@@ -293,7 +293,8 @@ async function updateEnquiry(id, patch) {
   try {
     await getPool().query(
       `UPDATE enquiries
-       SET handled=$2, note=$3, payload=$4::jsonb, status=$5, follow_up_date=$6, consent=$7, consent_at=$8, submission_id=$9, internal_notes=$10::jsonb, follow_up_completed_at=$11, follow_up_activity=$12::jsonb, updated_at=NOW()
+       SET handled=$2, note=$3, payload=$4::jsonb, status=$5, follow_up_date=$6, consent=$7, consent_at=$8, submission_id=$9, internal_notes=$10::jsonb, follow_up_completed_at=$11, follow_up_activity=$12::jsonb,
+           name=$13, phone=$14, email=$15, product=$16, amount=$17, income=$18, employment=$19, city=$20, source=$21, message=$22, updated_at=NOW()
        WHERE id=$1`,
       [
         id,
@@ -307,7 +308,17 @@ async function updateEnquiry(id, patch) {
         String(next.submissionId || ''),
         JSON.stringify(Array.isArray(next.internalNotes) ? next.internalNotes : []),
         next.followUpCompletedAt || null,
-        JSON.stringify(Array.isArray(next.followUpActivity) ? next.followUpActivity : [])
+        JSON.stringify(Array.isArray(next.followUpActivity) ? next.followUpActivity : []),
+        String(next.name || ''),
+        String(next.phone || ''),
+        String(next.email || ''),
+        String(next.product || ''),
+        String(next.amount || ''),
+        String(next.income || ''),
+        String(next.employment || ''),
+        String(next.city || ''),
+        String(next.source || ''),
+        String(next.message || '')
       ]
     );
   } catch (e) {

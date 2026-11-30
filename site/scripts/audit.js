@@ -7,9 +7,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PRODUCTS, GUIDES, LENDERS } from '../public/assets/js/content.js';
+import { PUBLIC_SITE_URL } from '../public/assets/js/site-config.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
+const expectedOrigin = new URL((process.env.PUBLIC_SITE_URL || PUBLIC_SITE_URL).replace(/\/$/, '')).origin;
+
+function checkCanonical(file, source, pattern, label) {
+  const match = source.match(pattern);
+  if (!match) return;
+  try {
+    const url = new URL(match[1]);
+    if (url.origin !== expectedOrigin) record(file, `${label} uses ${url.origin}, expected ${expectedOrigin}`);
+  } catch (error) {
+    record(file, `${label} is not a valid absolute URL`);
+  }
+}
 const htmlFiles = fs.readdirSync(pub).filter((name) => name.endsWith('.html'));
 const problems = [];
 
@@ -45,6 +58,8 @@ for (const file of htmlFiles) {
   for (const [needle, message] of required) {
     if (!source.includes(needle)) record(file, message);
   }
+  checkCanonical(file, source, /<link rel="canonical" href="([^"]+)"/, 'canonical');
+  checkCanonical(file, source, /<meta property="og:url" content="([^"]+)"/, 'og:url');
 
   if (privatePage) {
     if (!source.includes('name="robots" content="noindex, nofollow"')) {
@@ -60,6 +75,9 @@ for (const file of htmlFiles) {
       if (!source.includes(`id="${mount}"`)) record(file, `missing ${mount.replace(/([A-Z])/g, ' $1').toLowerCase()}`);
     });
     if (!source.includes('assets/js/site.js')) record(file, 'missing site.js entry point');
+    if (!source.includes('assets/css/fallbacks.css')) record(file, 'missing progressive-enhancement stylesheet');
+    if (!source.includes('class="nojs-strip"')) record(file, 'missing no-JavaScript contact/navigation state');
+    if (!source.includes('class="boot-error-banner"')) record(file, 'missing boot-error recovery state');
   }
 }
 
@@ -76,6 +94,7 @@ assert.ok(locs.length >= 33, 'Sitemap unexpectedly small');
 assert.equal(new Set(locs).size, locs.length, 'Sitemap contains duplicate URLs');
 for (const loc of locs) {
   const parsed = new URL(loc);
+  if (parsed.origin !== expectedOrigin) record('sitemap.xml', `wrong canonical host in ${loc}`);
   if (parsed.pathname === '/admin.html') record('sitemap.xml', 'private admin page must not be indexed');
   const target = decodeURIComponent(parsed.pathname.replace(/^\/+/, '')) || 'index.html';
   if (!exists(target)) record('sitemap.xml', `missing target ${loc}`);
@@ -93,6 +112,9 @@ for (const loc of locs) {
 // The private console must not be crawlable.
 const robots = fs.readFileSync(path.join(pub, 'robots.txt'), 'utf8');
 if (!/Disallow:\s*\/admin\.html/i.test(robots)) record('robots.txt', 'admin.html must be disallowed');
+const robotsSitemap = robots.match(/Sitemap:\s*(\S+)/i);
+if (!robotsSitemap) record('robots.txt', 'missing sitemap URL');
+else if (new URL(robotsSitemap[1]).origin !== expectedOrigin) record('robots.txt', 'wrong canonical host in sitemap URL');
 
 // No development-only hosts should escape into production files.
 for (const file of [...htmlFiles, 'robots.txt', 'sitemap.xml']) {

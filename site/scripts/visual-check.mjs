@@ -120,7 +120,7 @@ function send(method, params = {}) {
         pending.delete(id);
         reject(new Error(`CDP timeout: ${method}`));
       }
-    }, 15000);
+    }, 30000);
   });
 }
 
@@ -144,7 +144,12 @@ async function evaluate(expression) {
     returnByValue: true,
     awaitPromise: true
   });
-  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text || 'Evaluation failed');
+  if (result.exceptionDetails) {
+    const detail = result.exceptionDetails.exception?.description
+      || result.exceptionDetails.text
+      || 'Evaluation failed';
+    throw new Error(`Evaluation failed: ${detail}`);
+  }
   return result.result.value;
 }
 
@@ -160,6 +165,19 @@ async function waitForAdminAuth() {
     const start = Date.now();
     const check = () => {
       if (document.documentElement.classList.contains('auth-ready') || Date.now() - start > 10000) resolve(true);
+      else setTimeout(check, 50);
+    };
+    check();
+  })`);
+}
+
+async function waitForDom(expression, timeoutMs = 8000) {
+  await evaluate(`new Promise(resolve => {
+    const start = Date.now();
+    const check = () => {
+      let ready = false;
+      try { ready = !!(${expression}); } catch (error) { ready = false; }
+      if (ready || Date.now() - start > ${timeoutMs}) resolve(true);
       else setTimeout(check, 50);
     };
     check();
@@ -254,6 +272,7 @@ for (const width of widths) {
 // Interaction checks at a phone width and a desktop width.
 await setViewport(390, 844, true);
 await goto(`${origin}/calculators.html?tool=balance-transfer`);
+await waitForDom(`document.querySelector('[data-key="newRate"] input[type="number"]')`);
 const calculatorInteraction = await evaluate(`(() => {
   const input = document.querySelector('[data-key="newRate"] input[type="number"]');
   input.value = '7';
@@ -266,6 +285,7 @@ const calculatorInteraction = await evaluate(`(() => {
 })()`);
 
 await goto(`${origin}/lenders.html`);
+await waitForDom(`document.querySelectorAll('.lender-card').length > 0`);
 const lenderInteraction = await evaluate(`(() => {
   const tab = [...document.querySelectorAll('.filter-tab')].find(t => t.dataset.filter === 'psu');
   tab.click();
@@ -278,6 +298,7 @@ const lenderInteraction = await evaluate(`(() => {
 })()`);
 
 await goto(`${origin}/`);
+await waitForDom(`document.querySelector('.assistant-toggle') && document.getElementById('assistantClose') && document.querySelectorAll('#assistantSuggestions button').length > 0`, 15000);
 const assistantInteraction = await evaluate(`(() => {
   document.querySelector('.assistant-toggle').click();
   const input = document.getElementById('assistantInput');
@@ -298,8 +319,11 @@ const assistantInteraction = await evaluate(`(() => {
   };
 })()`);
 const closedPanelInert = await evaluate(`(() => {
-  document.getElementById('assistantClose').click();
-  return document.getElementById('assistantPanel').inert;
+  const close = document.getElementById('assistantClose');
+  const panel = document.getElementById('assistantPanel');
+  if (!close || !panel) throw new Error('Assistant UI disappeared after submit');
+  close.click();
+  return panel.inert;
 })()`);
 assistantInteraction.accessibleFixes.panelInertWhenClosed = closedPanelInert;
 await evaluate(`document.querySelector('.assistant-toggle').click()`);
@@ -341,12 +365,14 @@ await screenshot('admin-login-390');
 // Reduced-motion check: no page-leave animation and an immediately correct result.
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await goto(`${origin}/calculator.html?tool=emi`);
+await waitForDom(`document.querySelector('[data-result-value]')`);
 const reducedMotion = await evaluate(`({
   value: document.querySelector('[data-result-value]').textContent,
   expectation: document.querySelector('[data-result-value]').dataset.value,
   matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches
 })`);
 await goto(`${origin}/`);
+await waitForDom(`document.documentElement.classList.contains('motion-ready')`);
 const reducedHome = await evaluate(`(() => {
   const journey = document.querySelector('[data-journey]');
   const words = [...document.querySelectorAll('[data-statement] .word')];

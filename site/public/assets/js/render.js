@@ -1,24 +1,39 @@
 // Renders factual content into page-specific mounts using content.js.
 import {
   PRODUCTS, SPECIAL_PROFILES, PROFILE_DISCLAIMER, LENDERS, LENDER_CATEGORIES,
-  TESTIMONIALS, FAQS, GUIDES, IMAGES, HOME_LOAN_IMAGES, DOCUMENTS, FORM,
-  ABOUT, BUSINESS, LEGAL, IMAGE_SIZES
+  TESTIMONIALS, FAQS, GUIDES, GALLERY, POSTS, IMAGES, HOME_LOAN_IMAGES,
+  DOCUMENTS, FORM, ABOUT, BUSINESS, LEGAL, IMAGE_SIZES
 } from './content.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[ch]));
 
-const img = (file, alt, extra = '') => {
-  const small = file.replace('-1200.jpg', '-800.jpg');
-  const webp = file.replace(/\.jpg$/, '.webp');
+const ICON_MEDIA = '<span class="product-card__media-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 15h3"/></svg></span>';
+
+// Published image overrides may be a bundled filename, a site asset path, or
+// an uploaded data URI. Keep the original picture markup for bundled files and
+// use a plain image for uploaded assets so paths are never double-prefixed.
+function imageMarkup(file, alt, width, height, extra = '') {
+  const value = String(file || '').trim();
+  if (!value || value === 'icon') return ICON_MEDIA;
+  if (/^(data:image\/|https?:\/\/|\/|assets\/)/i.test(value)) {
+    return `<img src="${escape(value)}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" ${extra} />`;
+  }
+  const small = value.replace('-1200.jpg', '-800.jpg');
+  const webp = value.replace(/\.jpg$/, '.webp');
   const smallWebp = small.replace(/\.jpg$/, '.webp');
-  const size = IMAGE_SIZES[file] || [1200, 800];
   const sizes = '(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw';
   return `<picture>
     <source type="image/webp" srcset="assets/img/${smallWebp} 800w, assets/img/${webp} 1200w" sizes="${sizes}" />
-    <img src="assets/img/${file}" srcset="assets/img/${small} 800w, assets/img/${file} 1200w" sizes="${sizes}" alt="${escape(alt)}" width="${size[0]}" height="${size[1]}" loading="lazy" decoding="async" ${extra} />
+    <img src="assets/img/${value}" srcset="assets/img/${small} 800w, assets/img/${value} 1200w" sizes="${sizes}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" ${extra} />
   </picture>`;
+}
+
+const img = (file, alt, extra = '') => {
+  const value = String(file || '');
+  const size = IMAGE_SIZES[value] || [1200, 800];
+  return imageMarkup(value, alt, size[0], size[1], extra);
 };
 
 function productCard(product, index) {
@@ -34,11 +49,16 @@ function productCard(product, index) {
 }
 
 function homeLoanCard(product) {
-  const visual = HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'];
+  const visual = HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'] || {};
+  const file = String(visual.file || '').trim();
+  let src = file;
+  if (file && !/^(data:image\/|https?:\/\/|\/|assets\/)/i.test(file)) src = `assets/img/original/${file}`;
+  const webp = src.replace(/\.jpe?g$/i, '.webp');
+  const media = src
+    ? `<picture><source type="image/webp" srcset="${escape(webp)}" /><img src="${escape(src)}" alt="${escape(visual.alt || product.title)}" width="${visual.width || 1000}" height="${visual.height || 700}" loading="lazy" decoding="async" /></picture>`
+    : ICON_MEDIA;
   return `<article class="loan-card loan-card--compact">
-    <a class="loan-card__media" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">
-      <picture><source type="image/webp" srcset="assets/img/original/${visual.file.replace(/\.jpg$/, '.webp')}" /><img src="assets/img/original/${visual.file}" alt="${escape(visual.alt)}" width="${visual.width}" height="${visual.height}" loading="lazy" decoding="async" /></picture>
-    </a>
+    <a class="loan-card__media" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">${media}</a>
     <div class="loan-card__body">
       <span class="loan-card__tag">${escape(product.tag)}</span>
       <h3 class="loan-card__title">${escape(product.title)}</h3>
@@ -59,6 +79,26 @@ function guideCard(guide, index) {
       <h3 class="guide-card__title">${escape(guide.title)}</h3>
       <p class="guide-card__excerpt">${escape(guide.excerpt)}</p>
       <a class="guide-card__link" href="guide.html?guide=${guide.slug}">Read guide →</a>
+    </div>
+  </article>`;
+}
+
+function galleryCard(item, index) {
+  return `<article class="gallery__card" data-reveal style="--reveal-delay:${index * 70}ms">
+    <img src="${escape(item.src)}" alt="${escape(item.alt)}" loading="lazy" decoding="async" />
+    <div class="gallery__card-body">
+      <span class="gallery__index">${String(index + 1).padStart(2, '0')} / ${String(GALLERY.length).padStart(2, '0')}</span>
+      <h3 class="gallery__card-title">${escape(item.caption)}</h3>
+    </div>
+  </article>`;
+}
+
+function postCard(post, index) {
+  return `<article class="guide-card" data-reveal style="--reveal-delay:${(index % 3) * 90}ms">
+    <div class="guide-card__body">
+      <div class="guide-card__meta"><span>${escape(post.category || 'Insights')}</span><span>${escape(post.date)}</span></div>
+      <h3 class="guide-card__title">${escape(post.title)}</h3>
+      <p class="guide-card__excerpt">${escape(post.excerpt)}</p>
     </div>
   </article>`;
 }
@@ -103,6 +143,29 @@ function mount(id, html) {
   if (node) node.innerHTML = html;
 }
 
+function syncCounts() {
+  const lenderCount = String(LENDERS.length);
+  const lenders = document.getElementById('statsLenders');
+  if (lenders) {
+    lenders.textContent = lenderCount;
+    lenders.setAttribute('data-count', lenderCount);
+  }
+  ['heroLenderCount', 'heroLenderBadge', 'lenderLeadCount'].forEach((id) => {
+    const node = document.getElementById(id);
+    if (!node) return;
+    node.textContent = lenderCount;
+    if (node.hasAttribute('data-count')) node.setAttribute('data-count', lenderCount);
+  });
+  const products = document.getElementById('statsProducts');
+  if (products) {
+    products.textContent = PRODUCTS.length + '+';
+    products.setAttribute('data-count', String(PRODUCTS.length));
+    products.setAttribute('data-count-suffix', '+');
+  }
+  const showing = document.querySelector('[data-lender-count]');
+  if (showing) showing.textContent = `Showing 4 of ${LENDERS.length} lenders`;
+}
+
 function initHome() {
   mount('homeLoans', PRODUCTS.map(homeLoanCard).join(''));
   mount('homeProducts', PRODUCTS.map(productCard).join(''));
@@ -110,6 +173,13 @@ function initHome() {
   mount('homeTestimonials', testimonialDeck());
   mount('homeFaqs', FAQS.filter((faq) => faq.source === 'index.html').map(faqItem).join(''));
   mount('homeGuides', GUIDES.slice(0, 3).map(guideCard).join(''));
+  mount('homeGallery', GALLERY.map(galleryCard).join(''));
+  const gallerySection = document.getElementById('homeGallerySection');
+  if (gallerySection) gallerySection.hidden = GALLERY.length === 0;
+  mount('homePosts', POSTS.slice(0, 3).map(postCard).join(''));
+  const postsSection = document.getElementById('homePostsSection');
+  if (postsSection) postsSection.hidden = POSTS.length === 0;
+  syncCounts();
 }
 
 function initLoans() {
@@ -140,6 +210,29 @@ function initLenders() {
     const node = document.getElementById(`lenderCount-${key}`);
     if (node) node.textContent = String(value);
   });
+  syncCounts();
+}
+
+// Consent copy is plain text in content.js. Turn only the policy reference into
+// a real link without allowing HTML from published content.
+function setConsentText(element, text) {
+  if (!element) return;
+  const source = String(text || '');
+  const marker = 'Privacy Policy';
+  const at = source.indexOf(marker);
+  if (at === -1) {
+    element.textContent = source;
+    return;
+  }
+  element.textContent = '';
+  element.appendChild(document.createTextNode(source.slice(0, at)));
+  const link = document.createElement('a');
+  link.href = 'privacy-policy.html';
+  link.textContent = marker;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  element.appendChild(link);
+  element.appendChild(document.createTextNode(source.slice(at + marker.length)));
 }
 
 function initContact() {
@@ -151,8 +244,7 @@ function initContact() {
   fill('contactProduct', FORM.product);
   fill('contactAmount', FORM.amount);
   fill('contactEmployment', FORM.employment);
-  const consent = document.getElementById('contactConsentText');
-  if (consent) consent.textContent = FORM.consentText;
+  setConsentText(document.getElementById('contactConsentText'), FORM.consentText);
   const hint = document.getElementById('contactPhoneHint');
   if (hint) hint.textContent = FORM.phoneHint;
   const faqMount = document.querySelector('[data-contact-faqs]');
