@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PRODUCTS, GUIDES } from '../public/assets/js/content.js';
+import { PRODUCTS, GUIDES, LENDERS } from '../public/assets/js/content.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pub = path.join(root, 'public');
@@ -64,7 +64,7 @@ for (const file of htmlFiles) {
 }
 
 // Dynamic routes referenced from content.js must resolve to real base files.
-['loan-detail.html', 'guide.html', 'calculator.html'].forEach((file) => {
+['loan-detail.html', 'guide.html', 'calculator.html', 'lender-detail.html'].forEach((file) => {
   if (!exists(file)) record('content.js', `missing ${file}`);
 });
 if (!exists('404.html')) record('server.cjs', 'missing 404.html');
@@ -84,6 +84,9 @@ for (const loc of locs) {
   }
   if (parsed.searchParams.has('guide') && !GUIDES.some((g) => g.slug === parsed.searchParams.get('guide'))) {
     record('sitemap.xml', `unknown guide slug in ${loc}`);
+  }
+  if (parsed.searchParams.has('lender') && !LENDERS.some((l) => l.slug === parsed.searchParams.get('lender'))) {
+    record('sitemap.xml', `unknown lender slug in ${loc}`);
   }
 }
 

@@ -1,7 +1,11 @@
 // Client-side routers for individual loan, guide and calculator pages.
 // Metadata is updated so SEO/OG tags match the selected record.
 
-import { PRODUCTS, GUIDES, IMAGES, BUSINESS, LENDER_DISCLAIMER, IMAGE_SIZES } from './content.js';
+import { PRODUCTS, GUIDES, IMAGES, BUSINESS, LENDER_DISCLAIMER, IMAGE_SIZES, LENDERS } from './content.js';
+import {
+  categoryLabel, lenderLead, lenderDescription, lenderDisclaimer, lenderFacts,
+  lenderBenefits, lenderProducts, relatedLenders, lenderLogo
+} from './lender-view.js';
 import { calculatorTools } from './calculators.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -161,7 +165,12 @@ function renderGuidePage() {
   }
   const body = document.getElementById('guideBody');
   if (body) {
-    const blocks = guide.body.map((block) => {
+    // The published excerpt is already shown as the lead. Avoid repeating it
+    // verbatim as the first body paragraph.
+    const contentBlocks = guide.body.filter((block, index) => !(
+      index === 0 && block.type === 'p' && block.text === guide.excerpt
+    ));
+    const blocks = contentBlocks.map((block) => {
       if (block.type === 'h2') return `<h2>${escape(block.text)}</h2>`;
       if (block.type === 'ul') return `<ul>${block.items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul>`;
       return `<p>${escape(block.text)}</p>`;
@@ -173,6 +182,70 @@ function renderGuidePage() {
   if (related) {
     related.innerHTML = GUIDES.filter((item) => item.slug !== guide.slug).slice(0, 3)
       .map((item) => `<a class="calc-tile" href="guide.html?guide=${item.slug}"><span class="calc-tile__num">✦</span><h3>${escape(item.title)}</h3><p>${escape(item.excerpt)}</p></a>`).join('');
+  }
+}
+
+function renderLenderPage() {
+  const slug = new URLSearchParams(window.location.search).get('lender') || '';
+  const lender = LENDERS.find((item) => item.slug === slug) || LENDERS[0];
+  const path = `/lender-detail.html?lender=${lender.slug}`;
+  const category = categoryLabel(lender);
+  setSeo({
+    title: `${lender.name} | Lender Profile | AS Financial Services`,
+    description: lenderDescription(lender),
+    path
+  });
+  setStructuredData({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${BASE}/index.html` },
+      { '@type': 'ListItem', position: 2, name: 'Lender directory', item: `${BASE}/lenders.html` },
+      { '@type': 'ListItem', position: 3, name: lender.name, item: `${BASE}${path}` }
+    ]
+  });
+
+  const setText = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  };
+  const setHtml = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.innerHTML = value;
+  };
+  setText('lenderTitle', lender.name);
+  setText('lenderCrumb', lender.name);
+  setText('lenderCategory', category);
+  setText('lenderLead', lenderLead(lender));
+  setText('lenderDisclaimer', lenderDisclaimer());
+  setHtml('lenderFacts', lenderFacts(lender));
+  setHtml('lenderBenefits', lenderBenefits(lender));
+  setHtml('lenderProducts', lenderProducts(lender));
+  setHtml('relatedLenders', relatedLenders(lender));
+
+  const enquiryUrl = `contact.html?lender=${lender.slug}#enquiry`;
+  ['lenderContactHero', 'lenderContactAside'].forEach((id) => {
+    const link = document.getElementById(id);
+    if (link) {
+      link.href = enquiryUrl;
+      link.setAttribute('aria-label', `Discuss ${lender.name} with an advisor`);
+    }
+  });
+
+  const logo = lenderLogo(lender);
+  const image = document.getElementById('lenderLogo');
+  const mark = document.getElementById('lenderMark');
+  if (image) {
+    image.hidden = !logo.src;
+    if (logo.src) {
+      image.src = logo.src;
+      image.alt = `${lender.name} logo`;
+    }
+  }
+  if (mark) {
+    mark.hidden = Boolean(logo.src);
+    mark.textContent = logo.initials;
+    mark.style.background = logo.color;
   }
 }
 
@@ -203,5 +276,6 @@ export function initDynamicPages() {
   const view = document.body.dataset.view;
   if (view === 'loan') renderLoanPage();
   else if (view === 'guide') renderGuidePage();
+  else if (view === 'lender') renderLenderPage();
   else if (view === 'calculator') renderCalculatorPage();
 }

@@ -89,7 +89,7 @@
         } else if (hasContent(local)) {
           // Avoid overwriting server with potentially stale local data.
           // Keep local data in browser; server remains source of truth once populated.
-          console.info('[admin-sync] remote empty for', name, '- keeping local browser copy without overwriting server.');
+          console.info('[admin-sync] no published copy yet for', name, '- keeping the current browser copy.');
         }
       });
       return changed;
@@ -137,16 +137,16 @@
     if (sectionType === 'admin' && !canSyncAdmin) return;
     api.request(path, { method: 'PUT', body: value })
       .then(function () {
-        if (sectionType === 'admin' || canSyncAdmin) status('Saved to server.', 'ok');
+        if (sectionType === 'admin' || canSyncAdmin) status('Saved.', 'ok');
       })
       .catch(function (error) {
         if (error && error.status === 401) {
           canSyncAdmin = false;
-          status('Session expired. Sign in again to sync.', 'warn');
+          status('Session expired. Please sign in again.', 'warn');
         } else if (error && error.status === 400) {
-          status('Could not save: ' + error.message, 'warn');
+          status('That change could not be saved. Please review it and try again.', 'warn');
         } else if (sectionType === 'admin' || canSyncAdmin) {
-          status('Saved in this browser only (backend unavailable).', 'warn');
+          status('Saved in this browser for now.', 'warn');
         }
       });
   }
@@ -176,17 +176,8 @@
 
   document.addEventListener('as:auth-ready', onAuthReady);
 
-  // If already authenticated (page load with valid cookie), admin.js will
-  // dispatch as:auth-ready after session check. Also try a lightweight probe.
-  api.available().then(function (ok) {
-    if (!ok) return;
-    return api.session().then(function () {
-      // Session valid; admin.js may not have entered yet, but enable sync.
-      canSyncAdmin = true;
-      document.dispatchEvent(new Event('as:sync-enquiries'));
-      pull();
-    }).catch(function () { canSyncAdmin = false; });
-  }).catch(function () {});
+  // admin.js verifies the session and dispatches as:auth-ready, so syncing
+  // starts only once the dashboard is actually visible (no duplicate probe).
 
   // Logout buttons are handled in admin.js (calls backend). We just react.
   document.addEventListener('click', function (e) {

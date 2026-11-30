@@ -52,7 +52,11 @@
         <div class="section-head">
           <div class="section-head__copy"><p class="eyebrow" data-reveal>Beyond the standard file</p><h2 class="section-title" id="profilesTitle" data-reveal>Specialised <em>profiles.</em></h2><p class="section-lead" data-reveal>These profile notes are published on our existing website. Discuss which may apply to your case with an advisor.</p></div>
         </div>
-        <div class="profile-cloud" id="loansProfiles" data-reveal></div>
+        <div class="profile-rail" role="group" aria-label="Specialised profile shortcuts">
+          <button class="profile-rail__arrow" type="button" data-profile-prev aria-label="Scroll profiles left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="profile-cloud profile-cloud--rail" id="loansProfiles" data-profile-rail tabindex="0" aria-label="Specialised profiles, scroll horizontally"></div>
+          <button class="profile-rail__arrow" type="button" data-profile-next aria-label="Scroll profiles right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
         <p class="disclaimer" id="profileDisclaimer"></p>
       </div>
     </section>
@@ -63,9 +67,30 @@
           <div class="section-head__copy"><p class="eyebrow" data-reveal>Paperwork, simplified</p><h2 class="section-title" id="docsTitle" data-reveal>Send it once. <em>We check the gaps.</em></h2><p class="section-lead" data-reveal>We check it, fix gaps and coordinate with the lender so nothing comes back to you twice.</p></div>
         </div>
         <div class="grid grid--4" id="documentsGrid"></div>
-        <div class="grid grid--2" style="margin-top:50px">
-          <div class="card"><div class="card__body"><span class="tag">First discussion</span><h3 class="card__title">What to expect</h3><ol class="stack" id="expectList" style="list-style:none;padding:0;margin-top:18px;gap:22px"></ol></div></div>
-          <div class="card"><div class="card__body"><span class="tag">Bring along</span><h3 class="card__title">For your first conversation</h3><ul class="product-card__list"><li>Basic ID and contact details</li><li>Income details (salary/income proof or business overview, as applicable)</li><li>Details of existing loans/EMIs, if any</li><li>Property or purpose details, if you already have them</li></ul><p class="disclaimer">A specific document checklist can be shared after understanding your requirement. Originals are usually not needed for an initial discussion.</p></div></div>
+        <div class="info-grid">
+          <article class="info-card info-card--steps">
+            <div class="info-card__head">
+              <span class="tag">First discussion</span>
+              <h3 class="info-card__title">What to expect</h3>
+              <p class="info-card__lede">A clear, no-pressure first conversation.</p>
+            </div>
+            <ol class="expect-list" id="expectList"></ol>
+            <p class="disclaimer" id="expectDisclaimer"></p>
+          </article>
+          <article class="info-card info-card--list">
+            <div class="info-card__head">
+              <span class="tag">Bring along</span>
+              <h3 class="info-card__title">For your first conversation</h3>
+              <p class="info-card__lede">Just the basics to get started.</p>
+            </div>
+            <ul class="info-list">
+              <li><span class="info-list__num" aria-hidden="true">01</span><span>Basic ID and contact details</span></li>
+              <li><span class="info-list__num" aria-hidden="true">02</span><span>Income details (salary/income proof or business overview, as applicable)</span></li>
+              <li><span class="info-list__num" aria-hidden="true">03</span><span>Details of existing loans/EMIs, if any</span></li>
+              <li><span class="info-list__num" aria-hidden="true">04</span><span>Property or purpose details, if you already have them</span></li>
+            </ul>
+            <p class="disclaimer">A specific document checklist can be shared after understanding your requirement. Originals are usually not needed for an initial discussion.</p>
+          </article>
         </div>
       </div>
     </section>

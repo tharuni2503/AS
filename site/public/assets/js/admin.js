@@ -8,6 +8,12 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const friendlyError = (error, fallback) => {
+    const text = String((error && error.message) || '').trim();
+    if (!text) return fallback;
+    if (/backend|server|database|\bapi\b|npm|http|fetch|network|request failed|internal/i.test(text)) return fallback;
+    return text;
+  };
   const inr = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
   const compact = (n) => {
     n = Math.round(Number(n) || 0);
@@ -189,10 +195,15 @@
   let notificationPage = 1, notificationPageSize = 50, notificationTotal = 0, notificationCounts = null, notificationStateCounts = null;
   let notificationStateFilter = 'all';
   let analyticsData = null;
+  let weeklyReportData = null;
+  const selectedLeadIds = new Set();
   let apps = applications; // backward compat alias
   let leadPage = 1;
   const PAGE_SIZE = 8;
-  const filters = { leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all', partnerType: '' };
+  const filters = {
+    leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all',
+    partnerSearch: '', partnerType: '', productSearch: '', contentProductSearch: ''
+  };
   let currentView = 'overview';
   let activeLeadId = null;
   let charts = {};
@@ -240,7 +251,7 @@
   function mapServerEnquiry(e) {
     const status = normalizeStatus(e.status, e.handled);
     const internalNotes = Array.isArray(e.internalNotes) ? e.internalNotes : [];
-    const notes = internalNotes.length ? internalNotes.map(n => ({ at: n.at || e.receivedAt || new Date().toISOString(), text: n.text || '', by: n.by || 'Admin' })) : (e.note ? [{ at: e.receivedAt || new Date().toISOString(), text: e.note, by: 'Server' }] : []);
+    const notes = internalNotes.length ? internalNotes.map(n => ({ at: n.at || e.receivedAt || new Date().toISOString(), text: n.text || '', by: n.by || 'Admin' })) : (e.note ? [{ at: e.receivedAt || new Date().toISOString(), text: e.note, by: 'Enquiry' }] : []);
     const rawAmount = e.amount == null ? '' : String(e.amount);
     return {
       id: e.id,
@@ -251,6 +262,7 @@
       product: e.product || 'General enquiry',
       amount: amountToNumber(rawAmount) || 0,
       amountLabel: rawAmount,
+      income: e.income || '',
       source: e.source || 'Website form',
       employment: e.employment || '',
       status: status,
@@ -264,6 +276,7 @@
       consentAt: e.consentAt || '',
       submissionId: e.submissionId || '',
       internalNotes: internalNotes,
+      receivedAt: e.receivedAt || new Date().toISOString(),
       createdAt: e.receivedAt || new Date().toISOString(),
       notes: notes,
       _server: true,
@@ -348,7 +361,7 @@
         notificationPage = Math.min(requestedPage, pages);
         notificationsError = '';
       })
-      .catch((e) => { notificationsError = (e && e.message) ? e.message : 'Could not load notifications.'; })
+      .catch((e) => { notificationsError = friendlyError(e, 'Could not load notifications.'); })
       .then(() => {
         syncingNotifications = false;
         notificationsLoading = false;
@@ -407,7 +420,7 @@
     return api.request('api/admin/notifications/' + encodeURIComponent(id), opts)
       .then(() => syncNotifications())
       .catch((e) => {
-        toast((e && e.message) || 'Notification update failed.', 'error');
+        toast(friendlyError(e, 'Notification update failed.'), 'error');
         return syncNotifications();
       });
   }
@@ -788,7 +801,12 @@
     link.setAttribute('href', appVisible ? '#admin-app' : '#login-email');
     link.textContent = appVisible ? 'Skip to dashboard' : 'Skip to sign in';
   }
+  function markAuthReady() {
+    document.documentElement.classList.add('auth-ready');
+  }
+
   function showLogin(message) {
+    markAuthReady();
     $('#login-screen').classList.remove('hidden');
     $('#admin-app').classList.add('hidden');
     updateSkipLink();
@@ -835,6 +853,7 @@
   }
 
   function enterApp(user, remember) {
+    markAuthReady();
     if (!isAllowedAdminRole(user)) {
       denyAccess('Administrator access only.');
       return;
@@ -906,7 +925,7 @@
       const data = await api.request('api/users');
       renderUsers((data && data.users) || []);
     } catch (e) {
-      renderUsers([], e && e.message ? e.message : 'Could not load users.');
+      renderUsers([], friendlyError(e, 'Could not load users.'));
     }
   }
 
@@ -940,7 +959,7 @@
       const data = await api.request('api/sessions');
       renderSessions((data && data.sessions) || []);
     } catch (e) {
-      renderSessions([], e && e.message ? e.message : 'Could not load sessions.');
+      renderSessions([], friendlyError(e, 'Could not load sessions.'));
     }
   }
 
@@ -961,12 +980,11 @@
 
   /* ---------------------------------------------------------------- navigation */
   const VIEW_TITLES = {
-    overview: 'Dashboard', analytics: 'Analytics & Reports', funnel: 'Enquiry Funnel', recovery: 'Recovery Queue',
-    leads: 'Enquiries', customers: 'Customers', applications: 'Applications',
-    followups: 'Follow-ups', notifications: 'Notifications', marketing: 'Marketing & Campaigns',
-    growth: 'Business Growth', partners: 'Lenders & Products', reports: 'Reports',
-    audit: 'Activity & Security', content: 'Reviews & Content',
-    products: 'Loan products', settings: 'Settings'
+    overview: 'Dashboard', leads: 'Enquiries', followups: 'Follow-ups',
+    notifications: 'Notifications', analytics: 'Weekly report',
+    content: 'Reviews & testimonials', partners: 'Lenders & partners',
+    products: 'Loan products',
+    audit: 'Activity & Security', settings: 'Settings'
   };
 
   function setView(view, skipHash) {
@@ -1006,20 +1024,13 @@
     if (view === 'overview') renderOverview();
     else if (view === 'leads') renderLeads();
     else if (view === 'followups') loadFollowups();
-    else if (view === 'customers') renderCustomers();
-    else if (view === 'applications') renderApplications();
     else if (view === 'notifications') renderNotifications();
-    else if (view === 'reports') renderReports();
-    else if (view === 'products') renderProducts();
-    else if (view === 'partners') renderPartners();
-    else if (view === 'content') renderContent();
-    else if (view === 'settings') renderSettings();
     else if (view === 'analytics') renderAnalytics();
-    else if (view === 'funnel') renderFunnel();
-    else if (view === 'marketing') renderMarketing();
-    else if (view === 'growth') renderGrowth();
-    else if (view === 'recovery') renderRecovery();
+    else if (view === 'content') renderContent();
+    else if (view === 'partners') renderPartners();
+    else if (view === 'products') renderProducts();
     else if (view === 'audit') renderAudit();
+    else if (view === 'settings') renderSettings();
     syncChartRefs();
     requestAnimationFrame(() => requestAnimationFrame(redrawCharts));
   }
@@ -1078,17 +1089,11 @@
     const localPending = visibleNotifs.filter(isPendingReminder).length;
     const localUnread = visibleNotifs.filter(n => matchesNotificationState(n, 'unread')).length;
     // The server's pending count is authoritative; the local count is only a
-    // fallback for offline/first paint. Keep the menu copy in sync with it.
+    // fallback for offline/first paint. The sidebar badge stays in sync.
     const serverPending = serverPendingCount();
     const badge = serverPending !== null ? serverPending : (localPending || localUnread);
     const nel = $('#nav-notif-count');
     if (nel) { nel.textContent = String(badge); nel.style.display = badge ? '' : 'none'; }
-    const dot = document.querySelector('#notif-btn .notif-dot');
-    if (dot) dot.style.display = badge ? '' : 'none';
-    const menuCount = $('#notif-menu-count');
-    if (menuCount) menuCount.textContent = badge && (serverPending !== null || localPending)
-      ? (badge + ' pending')
-      : (localUnread ? (localUnread + ' unread') : 'No new alerts');
   }
 
   function populateFilters() {
@@ -1123,7 +1128,8 @@
     const inPrev30 = (d) => { const t = new Date(d || 0).getTime(); return t >= now - 60 * 864e5 && t < now - 30 * 864e5; };
     const openStatuses = ['New', 'Contacted'];
     const openLeads = leads.filter(l => openStatuses.includes(leadStatus(l))).length;
-    const acceptedLeads = leads.filter(l => hasLeadStatus(l, 'Approved')).length;
+    const acceptedLeadItems = leads.filter(l => hasLeadStatus(l, 'Approved'));
+    const acceptedLeads = acceptedLeadItems.length;
     const declinedLeads = leads.filter(l => hasLeadStatus(l, 'Rejected')).length;
     const newLeads = leads.filter(l => hasLeadStatus(l, 'New')).length;
     const pipelineValue = leads.reduce((sum, l) => sum + (typeof amountToNumber === 'function' ? amountToNumber(l.amount) : 0), 0);
@@ -1139,29 +1145,34 @@
     setText('ov-enquiries-trend', (pctChange(last30Enq, prev30Enq) >= 0 ? '+' : '') + pctChange(last30Enq, prev30Enq) + '%');
     setChip('ov-enquiries-chip', pctChange(last30Enq, prev30Enq));
 
-    const processedApps = (applications || []).filter(a => /disburs|approved|sanction|processed|closed/i.test(String(a.stage || a.status || '')));
-    const processedLeads = leads.filter(l => hasLeadStatus(l, 'Approved'));
-    const loansProcessed = processedApps.length + processedLeads.length;
-    const last30Proc = processedApps.filter(a => inLast30(a.updatedAt || a.createdAt)).length + processedLeads.filter(l => inLast30(l.updatedAt || l.createdAt)).length;
-    const prev30Proc = processedApps.filter(a => inPrev30(a.updatedAt || a.createdAt)).length + processedLeads.filter(l => inPrev30(l.updatedAt || l.createdAt)).length;
-    setText('ov-loans-processed', loansProcessed);
-    setText('ov-processed-trend', (pctChange(last30Proc, prev30Proc) >= 0 ? '+' : '') + pctChange(last30Proc, prev30Proc) + '%');
-    setChip('ov-processed-chip', pctChange(last30Proc, prev30Proc));
+    const openShare = leads.length ? Math.round((openLeads / leads.length) * 100) : 0;
+    setText('ov-open-enquiries', openLeads);
+    setText('ov-open-share', openShare + '%');
+    setChip('ov-open-chip', openShare);
 
-    const disbursedAmt = processedApps.reduce((s,a)=> s + (typeof amountToNumber==='function'?amountToNumber(a.amount):Number(a.amount||0)), 0)
-      + leads.filter(l=>hasLeadStatus(l, 'Approved')).reduce((s,l)=> s + (typeof amountToNumber==='function'?amountToNumber(l.amount):0), 0);
-    const last30Disb = processedApps.filter(a=>/disburs/i.test(String(a.stage||a.status||'')) && inLast30(a.updatedAt||a.createdAt)).reduce((s,a)=>s+(typeof amountToNumber==='function'?amountToNumber(a.amount):0),0);
-    const prev30Disb = processedApps.filter(a=>/disburs/i.test(String(a.stage||a.status||'')) && inPrev30(a.updatedAt||a.createdAt)).reduce((s,a)=>s+(typeof amountToNumber==='function'?amountToNumber(a.amount):0),0);
-    setText('ov-total-disbursed', typeof compact === 'function' ? compact(disbursedAmt) : ('₹' + disbursedAmt));
-    setText('ov-disbursed-trend', (pctChange(last30Disb, prev30Disb) >= 0 ? '+' : '') + pctChange(last30Disb, prev30Disb) + '%');
-    setChip('ov-disbursed-chip', pctChange(last30Disb, prev30Disb));
+    const last30Accepted = acceptedLeadItems.filter(l => inLast30(l.createdAt)).length;
+    const prev30Accepted = acceptedLeadItems.filter(l => inPrev30(l.createdAt)).length;
+    const acceptedTrend = pctChange(last30Accepted, prev30Accepted);
+    setText('ov-accepted-enquiries', acceptedLeads.length);
+    setText('ov-accepted-trend', (acceptedTrend >= 0 ? '+' : '') + acceptedTrend + '%');
+    setChip('ov-accepted-chip', acceptedTrend);
 
-    const rated = (testimonials || []).filter(t => Number(t.rating) > 0);
-    const avgRating = rated.length ? (rated.reduce((s,t)=>s+Number(t.rating||0),0) / rated.length) : 0;
-    setText('ov-customer-rating', rated.length ? avgRating.toFixed(1) : '—');
-    setText('ov-rating-count', rated.length);
-    const ratingChip = $('#ov-rating-chip');
-    if (ratingChip) { ratingChip.className = 'kpi-chip ' + (avgRating >= 4 ? 'up' : avgRating > 0 ? 'flat' : 'flat'); ratingChip.textContent = rated.length ? (avgRating >= 4 ? '★ Good' : '★') : 'Live'; }
+    const today = ASDateFormat && ASDateFormat.todayISO ? ASDateFormat.todayISO() : new Date().toISOString().slice(0, 10);
+    const dueIds = new Set();
+    const dueTodayIds = new Set();
+    const addFollowupDate = (item) => {
+      if (!item || item.followUpCompleted) return;
+      const day = String(item.followUpDate || '').slice(0, 10);
+      if (!day) return;
+      const id = String(item.id || '');
+      if (day <= today) dueIds.add(id);
+      if (day === today) dueTodayIds.add(id);
+    };
+    (followups || []).forEach(addFollowupDate);
+    leads.forEach(addFollowupDate);
+    setText('ov-followups-due', dueIds.size);
+    setText('ov-followups-today', dueTodayIds.size);
+    setChip('ov-followups-chip', dueTodayIds.size ? 100 : 0);
 
     const pipelineHost = $('#ov-lead-pipeline');
     if (pipelineHost) {
@@ -1434,6 +1445,107 @@
     drawBarChart(canvas, labels.length ? labels : ['—'], values.length ? values : [0]);
   }
 
+  function reportTopFromList(rows, labelKey, countKey) {
+    const list = Array.isArray(rows) ? rows : [];
+    if (!list.length) return null;
+    const top = list.reduce((best, row) => Number(row[countKey] || 0) > Number(best[countKey] || 0) ? row : best, list[0]);
+    return { label: String(top[labelKey] || '—'), count: Number(top[countKey] || 0) };
+  }
+
+  function weeklyRecentTop(d, kind) {
+    const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const counts = {};
+    (Array.isArray(d && d.recent) ? d.recent : []).forEach(e => {
+      const at = new Date(e && e.at || 0).getTime();
+      if (!at || at < since || !e || e.type !== 'page_view') return;
+      const meta = e.meta || {};
+      let key = '';
+      if (kind === 'source') {
+        key = e.utmSource || meta.utm_source || '';
+        if (!key && e.referrer) {
+          try { key = new URL(e.referrer).hostname.replace(/^www\./, ''); } catch (err) { key = 'referral'; }
+        }
+        if (!key) key = 'direct';
+      } else if (kind === 'page') {
+        key = e.page || '/';
+      } else {
+        key = e.utmCampaign || meta.utm_campaign || '';
+      }
+      if (!key) return;
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    return entries.length ? { label: entries[0][0], count: entries[0][1] } : null;
+  }
+
+  function renderWeeklyReport() {
+    const rangeEl = $('#weekly-report-range');
+    if (!rangeEl) return;
+    const d = analyticsData || {};
+    const s = d.summary || {};
+    const start = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+    const end = new Date();
+    const range = fmtDate(start.toISOString().slice(0, 10)) + ' – ' + fmtDate(end.toISOString().slice(0, 10));
+    const views = Number(s.last7PageViews || 0);
+    const visitors = Number(s.last7UniqueVisitors || 0);
+    const starts = Number(s.last7FormStarts || 0);
+    const submits = Number(s.last7FormSubmits || 0);
+    const engagement = Number(s.last7CtaClicks || 0) + Number(s.last7PhoneClicks || 0) + Number(s.last7WhatsappClicks || 0);
+    const conversion = starts > 0 ? Math.min(100, Math.round((submits / starts) * 100)) : 0;
+    const topSource = weeklyRecentTop(d, 'source') || reportTopFromList(d.trafficSources, 'source', 'count');
+    const topPage = weeklyRecentTop(d, 'page') || reportTopFromList(d.topPages, 'page', 'views');
+    const topCampaign = weeklyRecentTop(d, 'campaign') || reportTopFromList(d.utmCampaigns, 'campaign', 'count');
+    const generatedLabel = fmtDateTimeIST(new Date().toISOString());
+
+    weeklyReportData = { range, generatedLabel, views, visitors, starts, submits, engagement, conversion, topSource, topPage, topCampaign };
+    rangeEl.textContent = range;
+    const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
+    set('wr-views', views);
+    set('wr-visitors', visitors);
+    set('wr-starts', starts);
+    set('wr-submits', submits);
+    set('wr-engagement', engagement);
+    set('wr-conversion', conversion + '%');
+    set('wr-source', topSource ? topSource.label : '—');
+    set('wr-source-count', topSource ? topSource.count + ' visits' : 'No activity yet');
+    set('wr-page', topPage ? topPage.label : '—');
+    set('wr-page-count', topPage ? topPage.count + ' views' : 'No activity yet');
+    set('wr-campaign', topCampaign ? topCampaign.label : '—');
+    set('wr-campaign-count', topCampaign ? topCampaign.count + ' visits' : 'No campaign tagged visits');
+    set('wr-updated', 'Generated ' + generatedLabel + ' · Refresh to include the latest activity.');
+  }
+
+  function downloadWeeklyReport() {
+    if (!weeklyReportData) renderWeeklyReport();
+    const w = weeklyReportData || {};
+    const rows = [
+      ['Weekly website report'],
+      ['Period', w.range || ''],
+      ['Generated', w.generatedLabel || ''],
+      ['Metric', 'Value'],
+      ['Page views', w.views || 0],
+      ['Unique visitors', w.visitors || 0],
+      ['Form starts', w.starts || 0],
+      ['Submitted', w.submits || 0],
+      ['Engagement clicks', w.engagement || 0],
+      ['Conversion', (w.conversion || 0) + '%'],
+      ['Highlight', 'Name', 'Count'],
+      ['Top source', w.topSource ? w.topSource.label : '—', w.topSource ? w.topSource.count : 0],
+      ['Top page', w.topPage ? w.topPage.label : '—', w.topPage ? w.topPage.count : 0],
+      ['Top campaign', w.topCampaign ? w.topCampaign.label : '—', w.topCampaign ? w.topCampaign.count : 0]
+    ];
+    const stamp = ASDateFormat && ASDateFormat.todayISO ? ASDateFormat.todayISO() : new Date().toISOString().slice(0, 10);
+    downloadCSV('weekly-report-' + stamp + '.csv', rows);
+    toast('Weekly report downloaded.');
+  }
+
+  async function refreshAnalyticsData() {
+    const api = window.ASBackend;
+    if (!api) return false;
+    try { analyticsData = await api.request('api/admin/analytics'); return true; }
+    catch (e) { toast(friendlyError(e, 'Could not refresh the latest figures.'), 'error'); return false; }
+  }
+
   async function renderAnalytics() {
     const api = window.ASBackend; if (!api) return;
     if (!analyticsData) { try { analyticsData = await api.request('api/admin/analytics'); } catch(e) {} }
@@ -1460,6 +1572,7 @@
     if (engCanvas && typeof drawBarChart === 'function') {
       drawBarChart(engCanvas, ['CTA', 'Phone', 'WhatsApp', 'Email'], [Number(s.ctaClicks||0), Number(s.phoneClicks||0), Number(s.whatsappClicks||0), Number(s.emailClicks||0)]);
     }
+    renderWeeklyReport();
   }
 
   async function renderRecovery() {
@@ -1595,7 +1708,7 @@
         return;
       }
     } catch (e) {
-      toast((e && e.message) ? e.message : 'Could not load follow-ups.', 'error');
+      toast(friendlyError(e, 'Could not load follow-ups.'), 'error');
     }
     // Fallback: compute from local leads
     const todayISO = appTodayISO();
@@ -1666,7 +1779,7 @@
       await loadFollowups();
       syncServerEnquiries();
     } catch (e) {
-      toast((e && e.message) ? e.message : 'Could not update follow-up.', 'error');
+      toast(friendlyError(e, 'Could not update that follow-up.'), 'error');
     }
   }
 
@@ -1684,23 +1797,61 @@
 
     $('#leads-body').innerHTML = pageItems.length ? pageItems.map(l =>
       '<tr>' +
-      '<td data-label="Customer"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.id) + '</span></span></div></td>' +
-      '<td data-label="Phone">' + esc(l.phone) + '</td>' +
-      '<td data-label="Loan type">' + esc(l.product) + '<div style="font-size:.66rem;color:#5b6b7e">' + esc(l.city || 'Hyderabad') + '</div></td>' +
-      '<td class="num" data-label="Amount">' + esc(displayAmount(l)) + '</td>' +
+      '<td data-label="Select"><input type="checkbox" class="lead-select" data-lead-select="' + esc(l.id) + '" aria-label="Select enquiry ' + esc(l.name || l.id) + '"' + (selectedLeadIds.has(String(l.id)) ? ' checked' : '') + '></td>' +
+      '<td data-label="Full name"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.id) + '</span></span></div></td>' +
+      '<td data-label="Mobile number">' + esc(l.phone) + '</td>' +
+      '<td data-label="Email address">' + esc(l.email || '—') + '</td>' +
+      '<td data-label="Product of interest">' + esc(l.product) + '</td>' +
+      '<td class="num" data-label="Loan amount">' + esc(displayAmount(l)) + '</td>' +
+      '<td data-label="Employment profile">' + esc(l.employment || '—') + '</td>' +
+      '<td data-label="City">' + esc(l.city || 'Hyderabad') + '</td>' +
+      '<td data-label="Anything else we should know?"><span class="lead-message" title="' + esc(l.message || '') + '">' + esc(l.message || '—') + '</span></td>' +
+      '<td data-label="Consent">' + (l.consent ? 'Recorded' : 'Not recorded') + '</td>' +
+      '<td data-label="Source">' + esc(l.source || 'Website form') + '</td>' +
+      '<td data-label="Submission ID">' + esc(l.submissionId || l.id) + '</td>' +
+      '<td data-label="Received" title="' + esc(fmtDateTimeIST(l.createdAt)) + '">' + esc(fmtShort(l.createdAt)) + '</td>' +
       '<td data-label="Status"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></td>' +
       '<td data-label="Priority"><span class="badge badge-' + String(l.priority || 'medium').toLowerCase() + '">' + esc(l.priority || 'Medium') + '</span></td>' +
-      '<td data-label="Date" title="' + fmtDate(l.createdAt) + '">' + fmtShort(l.createdAt) + (l.followUpDate ? '<div style="font-size:.68rem;color:' + ((ASDateFormat && ASDateFormat.todayISO ? String(l.followUpDate).slice(0,10) < ASDateFormat.todayISO() : new Date(l.followUpDate+"T23:59:59").getTime() < Date.now()) ? "var(--red)" : "var(--muted)") + '">Follow-up ' + esc(fmtShort(l.followUpDate)) + '</div>' : '') + '</td>' +
+      '<td data-label="Next follow-up">' + (l.followUpDate ? esc(fmtShort(l.followUpDate)) : '—') + '</td>' +
       '<td data-label="Actions"><div class="row-actions">' +
+        '<button class="a-btn-icon" data-action="view-lead" data-id="' + esc(l.id) + '" title="View details" aria-label="View details for ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>' +
         '<a class="a-btn-icon" href="https://wa.me/' + esc(String(l.phone || "").replace(/\D/g, "").replace(/^0/, "91").slice(-12)) + '" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="Message ' + esc(l.name || l.id) + ' on WhatsApp"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg></a>' +
         '<button class="a-btn-icon" data-action="edit-lead" data-id="' + esc(l.id) + '" title="Edit" aria-label="Edit enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
         '<button class="a-btn-icon danger" data-action="delete-lead" data-id="' + esc(l.id) + '" title="Delete" aria-label="Delete enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
       '</div></td></tr>'
-    ).join('') : '<tr><td colspan="8" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No leads match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
+    ).join('') : '<tr><td colspan="17" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No leads match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
 
     renderPagination('#leads-pagination', list.length, leadPage, (p) => { leadPage = p; renderLeads(); }, PAGE_SIZE);
+    updateLeadSelectionUI();
     updateCounts();
     if (typeof renderOverviewLeads === 'function') renderOverviewLeads();
+  }
+
+  function currentLeadIds() {
+    return filteredLeads().map(l => String(l.id));
+  }
+
+  function clearLeadSelection() {
+    if (!selectedLeadIds.size) return;
+    selectedLeadIds.clear();
+    updateLeadSelectionUI();
+  }
+
+  function updateLeadSelectionUI() {
+    const ids = currentLeadIds();
+    const selectedVisible = ids.filter(id => selectedLeadIds.has(id)).length;
+    const selectAll = $('#leads-select-all');
+    if (selectAll) {
+      selectAll.checked = ids.length > 0 && selectedVisible === ids.length;
+      selectAll.indeterminate = selectedVisible > 0 && selectedVisible < ids.length;
+      selectAll.setAttribute('aria-label', 'Select all ' + ids.length + ' matching enquiries');
+    }
+    const bar = $('#leads-bulk-bar');
+    if (bar) bar.hidden = selectedLeadIds.size === 0;
+    const count = $('#leads-selected-count');
+    if (count) count.textContent = selectedLeadIds.size + (selectedLeadIds.size === 1 ? ' enquiry selected' : ' enquiries selected');
+    const deleteBtn = $('#leads-bulk-delete');
+    if (deleteBtn) deleteBtn.textContent = 'Delete selected' + (selectedLeadIds.size ? ' (' + selectedLeadIds.size + ')' : '');
   }
 
   function renderPagination(sel, total, page, onChange, pageSize) {
@@ -1727,41 +1878,60 @@
 
   function leadModal(id) {
     const lead = id ? leads.find(l => l.id === id) : null;
-    const productOpts = products.map(p => '<option ' + (lead && lead.product === p.name ? 'selected' : '') + '>' + esc(p.name) + '</option>').join('');
-    const statusOpts = STATUSES.map(s => '<option ' + (lead && lead.status === s ? 'selected' : '') + '>' + s + '</option>').join('');
-    const sourceOpts = ['Website form', 'Premium website', 'Homepage popup', 'AI Assistant', 'Phone call', 'WhatsApp', 'Walk-in', 'Referral'].map(s => '<option ' + (lead && lead.source === s ? 'selected' : '') + '>' + s + '</option>').join('');
-    const priorityOpts = ['High', 'Medium', 'Low'].map(p => '<option ' + (lead && lead.priority === p ? 'selected' : '') + '>' + p + '</option>').join('');
+    const optionsFor = (values, selected) => {
+      const all = values.slice();
+      if (selected && all.indexOf(selected) === -1) all.unshift(selected);
+      return all.map(v => '<option ' + (selected === v ? 'selected' : '') + '>' + esc(v) + '</option>').join('');
+    };
+    const productOpts = optionsFor(products.map(p => p.name), lead ? lead.product : '');
+    const statusOpts = optionsFor(STATUSES, lead ? lead.status : 'New');
+    const sourceOpts = optionsFor(['Website form', 'Premium website', 'Homepage popup', 'AI Assistant', 'Phone call', 'WhatsApp', 'Walk-in', 'Referral'], lead ? lead.source : 'Website form');
+    const employmentOpts = optionsFor(['Salaried', 'Self-employed', 'Business owner', 'NRI'], lead ? lead.employment : '');
+    const priorityOpts = optionsFor(['High', 'Medium', 'Low'], lead ? lead.priority : 'Medium');
     openModal({
       title: lead ? 'Edit lead' : 'Add a new lead',
       sub: lead ? 'Update the enquiry details for ' + lead.id : 'Log an enquiry taken over the phone, WhatsApp or in person.',
       body:
+        '<div class="form-section-title">Contact &amp; location</div>' +
         '<div class="form-row"><div class="a-field"><label>Full name <span class="req">*</span></label><input name="name" required value="' + esc(lead ? lead.name : '') + '" placeholder="e.g. Ramesh Kumar"></div>' +
-        '<div class="a-field"><label>Mobile <span class="req">*</span></label><input name="phone" required value="' + esc(lead ? lead.phone : '') + '" placeholder="10-digit number"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Email</label><input name="email" type="email" value="' + esc(lead ? lead.email : '') + '" placeholder="name@example.com"></div>' +
-        '<div class="a-field"><label>City / area</label><input name="city" value="' + esc(lead ? lead.city : 'Hyderabad') + '"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Loan product</label><select name="product">' + productOpts + '</select></div>' +
-        '<div class="a-field"><label>Loan amount (₹)</label><input name="amount" type="number" min="0" step="10000" value="' + esc(lead ? lead.amount : '') + '" placeholder="e.g. 2500000"></div></div>' +
+        '<div class="a-field"><label>Mobile number <span class="req">*</span></label><input name="phone" type="tel" inputmode="numeric" required value="' + esc(lead ? lead.phone : '') + '" placeholder="10-digit number"></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Email address</label><input name="email" type="email" value="' + esc(lead ? lead.email : '') + '" placeholder="name@example.com"></div>' +
+        '<div class="a-field"><label>City</label><input name="city" value="' + esc(lead ? lead.city : 'Hyderabad') + '"></div></div>' +
+        '<div class="form-section-title">Enquiry details</div>' +
+        '<div class="form-row"><div class="a-field"><label>Product of interest</label><select name="product">' + productOpts + '</select></div>' +
+        '<div class="a-field"><label>Loan amount</label><input name="amount" inputmode="numeric" value="' + esc(lead ? (lead.amountLabel || lead.amount || '') : '') + '" placeholder="e.g. 2500000 or Not sure yet"></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Employment profile</label><select name="employment">' + employmentOpts + '</select></div>' +
+        '<div class="a-field"><label>Monthly income</label><input name="income" value="' + esc(lead ? lead.income : '') + '" placeholder="If shared"></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Source</label><select name="source">' + sourceOpts + '</select></div>' +
-        '<div class="a-field"><label>Employment</label><select name="employment"><option ' + (lead && lead.employment === 'Salaried' ? 'selected' : '') + '>Salaried</option><option ' + (lead && lead.employment === 'Self-employed' ? 'selected' : '') + '>Self-employed</option><option ' + (lead && lead.employment === 'Business owner' ? 'selected' : '') + '>Business owner</option><option ' + (lead && lead.employment === 'NRI' ? 'selected' : '') + '>NRI</option></select></div></div>' +
+        '<div class="a-field"><label>Submission ID</label><input name="submissionId" value="' + esc(lead ? (lead.submissionId || lead.id) : '') + '" readonly></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Anything else we should know?</label><textarea name="message" placeholder="Purpose, timeline, existing loans — only what you are comfortable sharing.">' + esc(lead ? lead.message : '') + '</textarea></div></div>' +
+        '<div class="form-row"><div class="a-field"><label class="check-line"><input type="checkbox" name="consent"' + (lead && lead.consent ? ' checked' : '') + '> Consent recorded</label><span class="hint">Tick when the customer has agreed to be contacted.</span></div>' +
+        '<div class="a-field"><label>Received</label><input name="receivedAt" value="' + esc(lead ? fmtDateTimeIST(lead.receivedAt || lead.createdAt) : '') + '" readonly></div></div>' +
+        '<div class="form-section-title">Pipeline</div>' +
         '<div class="form-row three"><div class="a-field"><label>Status</label><select name="status">' + statusOpts + '</select></div>' +
         '<div class="a-field"><label>Priority</label><select name="priority">' + priorityOpts + '</select></div>' +
         '<div class="a-field"><label>Owner</label><input name="owner" value="' + esc(lead ? lead.owner : 'Admin') + '"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Next follow-up</label><input name="followUpDate" type="date" value="' + esc(lead && lead.followUpDate ? String(lead.followUpDate).slice(0,10) : '') + '"></div><div class="a-field"><label>Last contacted</label><input name="lastContactedAt" type="date" value="' + esc(lead && lead.lastContactedAt ? String(lead.lastContactedAt).slice(0,10) : '') + '"></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Enquiry notes</label><textarea name="message" placeholder="What is the customer looking for?">' + esc(lead ? lead.message : '') + '</textarea></div></div>',
+        '<div class="form-row"><div class="a-field"><label>Next follow-up</label><input name="followUpDate" type="date" value="' + esc(lead && lead.followUpDate ? String(lead.followUpDate).slice(0,10) : '') + '"></div><div class="a-field"><label>Last contacted</label><input name="lastContactedAt" type="date" value="' + esc(lead && lead.lastContactedAt ? String(lead.lastContactedAt).slice(0,10) : '') + '"></div></div>',
       submitLabel: lead ? 'Save changes' : 'Add lead',
       onSubmit: async (data) => {
         const name = String(data.get('name') || '').trim();
         const phone = String(data.get('phone') || '').trim();
         if (!name || !phone) { toast('Name and mobile number are required.', 'error'); return false; }
-        const nextAmount = Number(data.get('amount')) || 0;
+        const rawAmount = String(data.get('amount') || '').trim();
+        const nextAmount = amountToNumber(rawAmount);
         const payload = {
           name, phone,
           email: String(data.get('email') || '').trim(),
           city: String(data.get('city') || '').trim(),
           product: data.get('product'),
           amount: nextAmount,
+          amountLabel: rawAmount || 'Not sure yet',
+          income: String(data.get('income') || '').trim(),
           source: data.get('source'),
           employment: data.get('employment'),
+          submissionId: String(data.get('submissionId') || '').trim(),
+          receivedAt: String(data.get('receivedAt') || '').trim(),
+          consent: data.has('consent'),
           status: data.get('status'),
           priority: data.get('priority'),
           owner: String(data.get('owner') || 'Admin'),
@@ -1769,13 +1939,7 @@
           lastContactedAt: String(data.get('lastContactedAt') || '').trim(),
           message: String(data.get('message') || '')
         };
-        const amountChanged = !!lead && Number(lead.amount || 0) !== nextAmount;
-        const applyLeadUpdate = (target) => {
-          Object.assign(target, payload);
-          // Once an advisor edits the numeric amount, the old website amount
-          // wording is no longer accurate.
-          if (amountChanged) target.amountLabel = '';
-        };
+        const applyLeadUpdate = (target) => { Object.assign(target, payload); };
         const api = window.ASBackend;
         const canUseApi = api && api.request;
         const nowIso = new Date().toISOString();
@@ -1797,7 +1961,6 @@
             } else if (canUseApi) {
               const res = await api.request('api/admin/leads/' + encodeURIComponent(lead.id), { method: 'PATCH', body: payload }).catch(() => null);
               Object.assign(lead, (res && res.item) ? res.item : payload);
-              if (amountChanged) lead.amountLabel = '';
             } else {
               applyLeadUpdate(lead);
             }
@@ -1816,7 +1979,7 @@
           }
         } catch (e) {
           if (lead) applyLeadUpdate(lead); else leads.unshift(Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [{ at: nowIso, event: 'created', detail: 'Lead created' }] }, payload));
-          toast('Saved locally. Server sync may be pending.', 'error');
+          toast('Saved. Changes will appear shortly.', 'error');
         }
         save.leads();
         renderAll();
@@ -1913,16 +2076,24 @@
     $('#drawer-sub').textContent = lead.id + ' · Added ' + fmtDate(lead.createdAt);
     const currentStatus = leadStatus(lead);
     const statusOptions = STATUSES.map(s => '<option ' + (currentStatus === s ? 'selected' : '') + '>' + s + '</option>').join('');
+    const detail = (label, value, wide) => '<div class="detail-box' + (wide ? ' detail-box--wide' : '') + '"><small>' + esc(label) + '</small><b>' + esc(value || '—') + '</b></div>';
     $('#drawer-body').innerHTML =
-      '<div class="detail-grid-2">' +
-        '<div class="detail-box"><small>Loan type</small><b>' + esc(lead.product) + '</b></div>' +
-        '<div class="detail-box"><small>Amount</small><b>' + esc(displayAmount(lead)) + '</b></div>' +
-        '<div class="detail-box"><small>Phone</small><b>' + esc(lead.phone) + '</b></div>' +
-        '<div class="detail-box"><small>Source</small><b>' + esc(lead.source || 'Website') + '</b></div>' +
-        '<div class="detail-box"><small>City</small><b>' + esc(lead.city || 'Hyderabad') + '</b></div>' +
-        '<div class="detail-box"><small>Employment</small><b>' + esc(lead.employment || '—') + '</b></div>' +
-        '<div class="detail-box"><small>Next follow-up</small><b>' + esc(lead.followUpDate ? fmtShort(lead.followUpDate) : 'Not set') + '</b></div>' +
-        '<div class="detail-box"><small>Consent</small><b>' + (lead.consent ? 'Recorded' : 'Not recorded') + '</b></div>' +
+      '<div class="drawer-section"><h3>Submitted details</h3>' +
+        '<div class="detail-grid-2">' +
+          detail('Full name', lead.name) +
+          detail('Mobile number', lead.phone) +
+          detail('Email address', lead.email) +
+          detail('Product of interest', lead.product) +
+          detail('Loan amount', displayAmount(lead)) +
+          detail('Employment profile', lead.employment) +
+          detail('Monthly income', lead.income) +
+          detail('City', lead.city || 'Hyderabad') +
+          detail('Consent', lead.consent ? ('Recorded' + (lead.consentAt ? ' · ' + fmtDateTimeIST(lead.consentAt) : '')) : 'Not recorded') +
+          detail('Source', lead.source || 'Website form') +
+          detail('Submission ID', lead.submissionId || lead.id) +
+          detail('Received', fmtDateTimeIST(lead.receivedAt || lead.createdAt)) +
+          detail('Anything else we should know?', lead.message, true) +
+        '</div>' +
       '</div>' +
       '<div class="drawer-section"><h3>Update status</h3><select id="drawer-status" style="width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:.8rem">' + statusOptions + '</select></div>' +
       '<div class="drawer-section"><h3>Contact</h3>' +
@@ -1933,26 +2104,14 @@
         '</div>' +
         (lead.email ? '<p style="font-size:.74rem;color:var(--muted);margin:10px 0 0">' + esc(lead.email) + '</p>' : '') +
       '</div>' +
-      (lead.message ? '<div class="drawer-section"><h3>Enquiry</h3><div class="note-item" style="background:#fbf8f1">' + esc(lead.message) + '</div></div>' : '') +
       '<div class="drawer-section"><h3>Notes</h3><div class="note-list" id="drawer-notes">' +
         (lead.notes && lead.notes.length ? lead.notes.map(n => '<div class="note-item">' + esc(n.text) + '<time>' + fmtDate(n.at) + '</time></div>').join('') : '<div class="note-item" style="color:#5b6b7e">No notes yet.</div>') +
       '</div>' +
       '<form class="note-add" id="note-form"><input type="text" id="note-input" placeholder="Add a note…" autocomplete="off"><button class="a-btn-icon" type="submit" aria-label="Save note" style="background:var(--navy);color:#fff"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg></button></form></div>' +
-      '<div class="drawer-section"><h3>Linked records</h3><div class="note-list">' +
-        (() => { const linkedApps = applications.filter(a => a.leadId===lead.id || (a.phone && lead.phone && String(a.phone).replace(/\D/g,'').slice(-10)===String(lead.phone).replace(/\D/g,'').slice(-10)));
-          const linkedCust = customers.filter(c => c.leadId===lead.id || (c.phone && lead.phone && String(c.phone).replace(/\D/g,'').slice(-10)===String(lead.phone).replace(/\D/g,'').slice(-10)));
-          const items = [];
-          linkedApps.slice(0,3).forEach(a => items.push('<div class="note-item">Application: ' + esc(a.applicant||a.name||a.id) + ' <span class="badge badge-'+String(a.stage||'new').toLowerCase().replace(/[^a-z]/g,'')+'">'+esc(a.stage||'New')+'</span></div>'));
-          linkedCust.slice(0,3).forEach(c => items.push('<div class="note-item">Customer: ' + esc(c.name||c.id) + ' <span class="badge badge-'+String(c.status||'new').toLowerCase().replace(/[^a-z]/g,'')+'">'+esc(c.status||'New')+'</span></div>'));
-          return items.length ? items.join('') : '<div class="note-item" style="color:#5b6b7e">No linked applications/customers yet.</div>';
-        })() +
-      '</div></div>' +
       '<div class="drawer-section"><h3>Activity timeline</h3><div id="drawer-activity-timeline">' + (function(){ try { return renderActivityTimeline(lead); } catch(e){ return '<div class="note-item" style="color:var(--red)">Could not load activity timeline.</div>'; } })() + '</div></div>' +
       '<div class="drawer-section"><h3>Meta</h3><div class="detail-grid-2"><div class="detail-box"><small>Priority</small><b>' + esc(lead.priority || 'Medium') + '</b></div><div class="detail-box"><small>Owner</small><b>' + esc(lead.owner || 'Admin') + '</b></div></div></div>';
 
     $('#drawer-foot').innerHTML =
-      '<button class="a-btn a-btn-light" id="drawer-convert-app" style="flex:1">Create application</button>' +
-      '<button class="a-btn a-btn-light" id="drawer-convert-cust" style="flex:1">Create customer</button>' +
       '<button class="a-btn a-btn-light" id="drawer-edit" aria-label="Edit lead"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
       '<button class="a-btn a-btn-danger" id="drawer-delete" aria-label="Delete lead"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>';
 
@@ -1999,21 +2158,22 @@
     $('#drawer-delete').addEventListener('click', () => {
       confirmDialog('Delete this lead?', 'This will permanently remove ' + lead.name + ' from the pipeline.', () => {
         leads = leads.filter(l => l.id !== lead.id);
+        selectedLeadIds.delete(String(lead.id));
         save.leads();
         closeDrawer();
         renderAll();
         toast('Lead deleted.');
-      });
+      }, { label: 'Delete lead', tone: 'danger' });
     });
-    const convApp = $('#drawer-convert-app');
-    if (convApp) convApp.addEventListener('click', () => { closeDrawer(); applicationModal(null, { applicant: lead.name, phone: lead.phone, product: lead.product, amount: lead.amount, owner: lead.owner || 'Admin', leadId: lead.id, notes: lead.message || '' }); });
-    const convCust = $('#drawer-convert-cust');
-    if (convCust) convCust.addEventListener('click', () => { closeDrawer(); customerModal(null, { name: lead.name, phone: lead.phone, email: lead.email, city: lead.city, product: lead.product, owner: lead.owner || 'Admin', source: lead.source || 'Lead', notes: lead.message || '', leadId: lead.id }); });
   }
 
   /* ---------------------------------------------------------------- products */
   function renderProducts() {
-    $('#products-body').innerHTML = products.map(p => {
+    const q = String(filters.productSearch || '').trim().toLowerCase();
+    const list = products.filter(p => !q || [p.name, p.category, p.tenure, p.description].join(' ').toLowerCase().includes(q));
+    const body = $('#products-body');
+    if (!body) return;
+    body.innerHTML = list.length ? list.map(p => {
       const leadCount = leads.filter(l => l.product === p.name).length;
       return '<tr>' +
         '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b><span>' + esc(p.category) + '</span></span></div></td>' +
@@ -2026,7 +2186,7 @@
           '<button class="a-btn-icon" data-action="edit-product" data-id="' + esc(p.id) + '" title="Edit" aria-label="Edit product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
           '<button class="a-btn-icon danger" data-action="delete-product" data-id="' + esc(p.id) + '" title="Delete" aria-label="Delete product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
         '</div></td></tr>';
-    }).join('');
+    }).join('') : '<tr><td colspan="7" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><br>No products match your search.<br><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-product-search">Clear search</button></td></tr>';
     renderContentImages();
   }
 
@@ -2121,10 +2281,18 @@
       // best-effort load to enrich partners with website lender details
       loadContentLenders().then(() => { if (enrichPartnersFromWebsiteLenders()) renderPartners(); }).catch(() => {});
     }
-    const list = partners.filter(p => !filters.partnerType || p.type === filters.partnerType);
+    const q = String(filters.partnerSearch || '').trim().toLowerCase();
+    const list = partners.filter(p => {
+      if (filters.partnerType && p.type !== filters.partnerType) return false;
+      if (!q) return true;
+      const benefits = Array.isArray(p.benefits) ? p.benefits : String(p.benefits || '').split(/\r?\n/);
+      const products = Array.isArray(p.products) ? p.products : String(p.products || '').split(',');
+      return [p.name, p.type, p.interestRate, p.rate, p.tenure, p.amount, p.fee, benefits.join(' '), products.join(' ')].join(' ').toLowerCase().includes(q);
+    });
     const host = $('#partners-grid');
+    if (!host) return;
     if (!list.length) {
-      host.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><h3>No partners found</h3><p>Add a bank or NBFC to your panel.</p></div>';
+      host.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><h3>No partners found</h3><p>Try a different search or add a bank or NBFC to your panel.</p><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-partner-filters">Clear filters</button></div>';
       return;
     }
     host.innerHTML = list.map(p => {
@@ -2326,18 +2494,18 @@
     const host = $('#lenders-content-list');
     const summary = $('#lenders-content-summary');
     contentLendersLoading = true;
-    if (summary) summary.textContent = 'Loading lenders from server…';
+    if (summary) summary.textContent = 'Loading lenders…';
     try {
       const api = window.ASBackend;
-      if (!api || !api.request) throw new Error('Backend API not available.');
+      if (!api || !api.request) throw new Error('Could not load lenders.');
       const data = await api.content ? api.content('admin') : api.request('api/content?scope=admin');
       contentLendersCache = Array.isArray(data && data.lenders) ? data.lenders.slice() : [];
       if (host || summary) renderLendersContentAdmin();
       return contentLendersCache;
     } catch (err) {
       contentLendersCache = Array.isArray(contentLendersCache) ? contentLendersCache : [];
-      if (host) host.innerHTML = '<div class="empty-state"><p>Could not load lenders. ' + esc(err && err.message ? err.message : 'Sign in to the backend and try again.') + '</p></div>';
-      if (summary) summary.textContent = 'Lenders not loaded. Backend sign-in may be required.';
+      if (host) host.innerHTML = '<div class="empty-state"><p>' + esc(friendlyError(err, 'Could not load lenders. Please sign in and try again.')) + '</p></div>';
+      if (summary) summary.textContent = 'Lenders could not be loaded.';
       return contentLendersCache;
     } finally {
       contentLendersLoading = false;
@@ -2381,7 +2549,7 @@
 
   async function saveContentLenders(next, successMsg) {
     const api = window.ASBackend;
-    if (!api) { toast('Backend API not available.', 'error'); return false; }
+    if (!api) { toast('Could not save lenders. Please try again.', 'error'); return false; }
     try {
       await api.publish ? api.publish('lenders', next) : api.request('api/content/lenders', { method: 'PUT', body: next });
       contentLendersCache = Array.isArray(next) ? next.slice() : [];
@@ -2389,7 +2557,7 @@
       toast(successMsg || 'Lender directory saved to website content.', 'success');
       return true;
     } catch (err) {
-      toast('Could not save lenders: ' + (err && err.message ? err.message : 'request failed'), 'error');
+      toast(friendlyError(err, 'Could not save lenders. Please try again.'), 'error');
       return false;
     }
   }
@@ -2515,13 +2683,13 @@
     if (btn) { btn.disabled = true; btn.style.opacity = '.7'; }
     try {
       const api = window.ASBackend;
-      if (!api || !api.request) throw new Error('Backend API unavailable.');
+      if (!api || !api.request) throw new Error('Reviews are unavailable right now.');
       const res = await api.request('api/admin/google-reviews');
       const reviews = Array.isArray(res.reviews) ? res.reviews : [];
       const place = res.place || {};
       if (meta) meta.textContent = (place.name ? place.name + ' · ' : '') + (place.rating ? (place.rating + '★ (' + (place.total || reviews.length) + ')') : '') + ' · Select reviews to publish on the website.';
       if (!reviews.length) {
-        list.innerHTML = '<div class="empty-state"><p>No reviews returned. Check your Google Place ID and API configuration.</p></div>';
+        list.innerHTML = '<div class="empty-state"><p>No reviews are available right now. Please try again later.</p></div>';
         return;
       }
       list.innerHTML = reviews.map(rv => {
@@ -2541,7 +2709,7 @@
     } catch (err) {
       console.error('Google reviews fetch failed', err);
       if (meta) meta.textContent = 'Could not fetch Google reviews.';
-      list.innerHTML = '<div class="empty-state"><p>' + esc((err && err.message) ? err.message : 'Could not fetch Google reviews.') + '</p><p style="font-size:.72rem;color:#5b6b7e;margin-top:6px">Configure GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID on the server.</p></div>';
+      list.innerHTML = '<div class="empty-state"><p>' + esc(friendlyError(err, 'Could not fetch reviews right now.')) + '</p></div>';
     } finally {
       if (btn) { btn.disabled = false; btn.style.opacity = ''; }
     }
@@ -2577,7 +2745,9 @@
 
     const cProdList = $('#content-products-list');
     if (cProdList) {
-      cProdList.innerHTML = products.length ? products.map(p => {
+      const cq = String(filters.contentProductSearch || '').trim().toLowerCase();
+      const visibleProducts = products.filter(p => !cq || [p.name, p.category, p.description, p.tenure].join(' ').toLowerCase().includes(cq));
+      cProdList.innerHTML = visibleProducts.length ? visibleProducts.map(p => {
         const slot = CONTENT_IMAGE_SLOTS.find(s => (p.name || '').toLowerCase().includes(s.key.replace(/-/g,' ')) || (s.label || '').toLowerCase() === (p.name || '').toLowerCase());
         const img = slot ? (contentImages[slot.key] || slot.fallback) : '';
         const thumb = img && img !== 'icon' ? '<span class="img-preview" style="width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden;background:#f3f6fa;display:grid;place-items:center"><img src="' + esc(img) + '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></span>' : '<span class="img-preview" style="width:56px;height:56px;flex:none;border-radius:10px;background:#f3f6fa;display:grid;place-items:center"><svg class="icon" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span>';
@@ -2588,10 +2758,14 @@
           '<div class="ci-meta"><span>' + esc(p.category || 'Product') + '</span><span>' + (p.rate ? Number(p.rate).toFixed(2) + '% p.a.' : 'Rate N/A') + '</span><span class="badge badge-' + (p.visible ? 'active' : 'inactive') + '">' + (p.visible ? 'Visible' : 'Hidden') + '</span></div></div>' +
           '<div class="ci-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + uploadBtn + '<button class="a-btn-icon" data-action="edit-product" data-id="' + esc(p.id) + '" title="Edit product" aria-label="Edit product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button></div>' +
         '</div>';
-      }).join('') : '<div class="empty-state"><h4>No products yet</h4><p>Add products in the Loan products section.</p></div>';
+      }).join('') : '<div class="empty-state"><h4>No products found</h4><p>' + (cq ? 'Try a different search or clear the filter.' : 'Add products in the Loan products section.') + '</p><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-content-product-search">Clear search</button></div>';
     }
     const cProdSummary = $('#content-products-summary');
-    if (cProdSummary) cProdSummary.textContent = products.length ? (products.filter(p => p.visible).length + ' of ' + products.length + ' visible on the website') : 'No products configured yet.';
+    if (cProdSummary) {
+      const cq = String(filters.contentProductSearch || '').trim().toLowerCase();
+      if (cq) cProdSummary.textContent = products.filter(p => [p.name, p.category, p.description, p.tenure].join(' ').toLowerCase().includes(cq)).length + ' of ' + products.length + ' products match your search';
+      else cProdSummary.textContent = products.length ? (products.filter(p => p.visible).length + ' of ' + products.length + ' visible on the website') : 'No products configured yet.';
+    }
 
     renderGalleryAdmin();
   }
@@ -2749,35 +2923,65 @@
   function customerModal(id, prefill) {
     const c = id ? customers.find(x => x.id === id) : null;
     const p = prefill || {};
-    const statusOpts = ['New', 'Contacted', 'Qualified', 'Documents', 'Sanctioned', 'Disbursed', 'Inactive'].map(s => '<option ' + ((c ? c.status : 'New') === s ? 'selected' : '') + '>' + s + '</option>').join('');
+    const val = (key, fallback) => esc(c ? (c[key] != null ? c[key] : (fallback || '')) : (p[key] != null ? p[key] : (fallback || '')));
+    const opt = (values, selected) => {
+      const all = values.slice();
+      if (selected && all.indexOf(selected) === -1) all.unshift(selected);
+      return all.map(v => '<option ' + (selected === v ? 'selected' : '') + '>' + esc(v) + '</option>').join('');
+    };
+    const statusOpts = opt(['New', 'Contacted', 'Qualified', 'Documents', 'Sanctioned', 'Disbursed', 'Inactive'], c ? c.status : (p.status || 'New'));
+    const productOpts = opt(products.map(x => x.name), c ? (c.product || c.interest || '') : (p.product || ''));
+    const employmentOpts = opt(['Salaried', 'Self-employed', 'Business owner', 'NRI'], c ? c.employment : (p.employment || ''));
+    const leadId = c ? (c.leadId || '') : (p.leadId || '');
+    const consentChecked = (c && c.consent) || (!c && p.consent) ? ' checked' : '';
+    const received = c ? (c.receivedAt || c.createdAt || '') : (p.receivedAt || p.createdAt || '');
     openModal({
       title: c ? 'Edit customer' : 'Add customer',
-      sub: 'Customer profile and relationship details.',
+      sub: 'Customer profile, enquiry details and relationship history.',
       body:
-        '<div class="form-row"><div class="a-field"><label>Full name <span class="req">*</span></label><input name="name" required value="' + esc(c ? c.name : (p.name||'')) + '"></div>' +
-        '<div class="a-field"><label>Phone</label><input name="phone" value="' + esc(c ? c.phone : (p.phone||'')) + '"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Email</label><input name="email" type="email" value="' + esc(c ? c.email : (p.email||'')) + '"></div>' +
-        '<div class="a-field"><label>City</label><input name="city" value="' + esc(c ? c.city : (p.city||'')) + '"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Product interest</label><input name="product" value="' + esc(c ? (c.product || c.interest || '') : (p.product||'')) + '" placeholder="e.g. Home Loan"></div>' +
-        '<div class="a-field"><label>Status</label><select name="status">' + statusOpts + '</select></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Assigned to</label><input name="owner" value="' + esc(c ? (c.owner || '') : (p.owner||'')) + '"></div>' +
-        '<div class="a-field"><label>Source</label><input name="source" value="' + esc(c ? (c.source || '') : (p.source||'')) + '"></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Notes</label><textarea name="notes">' + esc(c ? (c.notes || '') : (p.notes||'')) + '</textarea></div></div>' +
-        (p.leadId || (c && c.leadId) ? '<input type="hidden" name="leadId" value="'+esc(c?c.leadId:p.leadId)+'">' : ''),
+        '<div class="form-section-title">Contact &amp; location</div>' +
+        '<div class="form-row"><div class="a-field"><label>Full name <span class="req">*</span></label><input name="name" required value="' + val('name') + '"></div>' +
+        '<div class="a-field"><label>Mobile number</label><input name="phone" type="tel" inputmode="numeric" value="' + val('phone') + '"></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Email address</label><input name="email" type="email" value="' + val('email') + '"></div>' +
+        '<div class="a-field"><label>City</label><input name="city" value="' + val('city') + '"></div></div>' +
+        '<div class="form-section-title">Enquiry details</div>' +
+        '<div class="form-row"><div class="a-field"><label>Product of interest</label><select name="product">' + productOpts + '</select></div>' +
+        '<div class="a-field"><label>Loan amount</label><input name="amount" inputmode="numeric" value="' + esc(c ? (c.amountLabel || c.amount || '') : (p.amountLabel || p.amount || '')) + '" placeholder="e.g. 2500000 or Not sure yet"></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Employment profile</label><select name="employment">' + employmentOpts + '</select></div>' +
+        '<div class="a-field"><label>Monthly income</label><input name="income" value="' + val('income') + '" placeholder="If shared"></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Anything else we should know?</label><textarea name="message" placeholder="Purpose, timeline, existing loans — only what you are comfortable sharing.">' + val('message') + '</textarea></div></div>' +
+        '<div class="form-row"><div class="a-field"><label class="check-line"><input type="checkbox" name="consent"' + consentChecked + '> Consent recorded</label><span class="hint">Tick when the customer has agreed to be contacted.</span></div>' +
+        '<div class="a-field"><label>Source</label><input name="source" value="' + val('source') + '"></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Submission ID</label><input name="submissionId" value="' + val('submissionId') + '" readonly></div>' +
+        '<div class="a-field"><label>Received</label><input name="receivedAt" value="' + esc(received ? fmtDateTimeIST(received) : '') + '" readonly></div></div>' +
+        '<div class="form-section-title">Relationship</div>' +
+        '<div class="form-row"><div class="a-field"><label>Status</label><select name="status">' + statusOpts + '</select></div>' +
+        '<div class="a-field"><label>Assigned to</label><input name="owner" value="' + (c ? esc(c.owner || '') : esc(p.owner || 'Admin')) + '"></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Notes</label><textarea name="notes" placeholder="Internal follow-up notes, not shown to the customer.">' + val('notes') + '</textarea></div></div>' +
+        (leadId ? '<input type="hidden" name="leadId" value="' + esc(leadId) + '">' : ''),
       submitLabel: c ? 'Save changes' : 'Add customer',
       onSubmit: (data) => {
         const name = String(data.get('name') || '').trim();
         if (!name) { toast('Customer name is required.', 'error'); return false; }
         const now = new Date().toISOString();
+        const rawAmount = String(data.get('amount') || '').trim();
         const payload = {
           name,
           phone: String(data.get('phone') || '').trim(),
           email: String(data.get('email') || '').trim(),
           city: String(data.get('city') || '').trim(),
           product: String(data.get('product') || '').trim(),
-          status: String(data.get('status') || 'New'),
-          owner: String(data.get('owner') || '').trim(),
+          amount: amountToNumber(rawAmount),
+          amountLabel: rawAmount || 'Not sure yet',
+          income: String(data.get('income') || '').trim(),
+          employment: String(data.get('employment') || '').trim(),
+          message: String(data.get('message') || '').trim(),
+          consent: data.has('consent'),
           source: String(data.get('source') || '').trim(),
+          submissionId: String(data.get('submissionId') || '').trim(),
+          receivedAt: String(data.get('receivedAt') || '').trim(),
+          status: String(data.get('status') || 'New'),
+          owner: String(data.get('owner') || 'Admin').trim(),
           leadId: String(data.get('leadId') || c?.leadId || p.leadId || '').trim(),
           notes: String(data.get('notes') || '').trim(),
           updatedAt: now
@@ -2850,7 +3054,7 @@
             applications.unshift(item);
             toast('Application added.');
           }
-        } catch(e) { if (a) Object.assign(a,payload); else applications.unshift(Object.assign({ id: uid('APP-',4), createdAt: now }, payload)); toast('Saved locally. Server sync may be pending.', 'error'); }
+        } catch(e) { if (a) Object.assign(a,payload); else applications.unshift(Object.assign({ id: uid('APP-',4), createdAt: now }, payload)); toast('Saved. Changes will appear shortly.', 'error'); }
         save.applications(); apps = applications; renderAll();
       }
     });
@@ -2926,23 +3130,6 @@
     if (navNotif) {
       navNotif.textContent = String(counts.pending || 0);
       navNotif.style.display = counts.pending ? '' : 'none';
-    }
-
-    const menu = $('#notif-menu');
-    if (menu) {
-      const unread = visible.filter(n => matchesNotificationState(n, 'unread')).length;
-      const head = '<div class="notif-head"><strong>Notifications</strong><div style="display:flex;align-items:center;gap:8px"><span id="notif-menu-count">' + (counts.pending ? (counts.pending + ' pending') : (unread ? (unread + ' unread') : 'No new alerts')) + '</span><button type="button" class="icon-btn" data-action="refresh-notifications" aria-label="Refresh notifications"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"></use></svg></button></div></div>';
-      if (!visible.length) {
-        menu.innerHTML = head + '<div class="notif-item"><span><b>No notifications</b><span>Follow-up reminders and alerts will appear here.</span></span></div>';
-      } else {
-        menu.innerHTML = head + visible.slice(0, 8).map(n => {
-          const when = n.createdAt ? timeAgo(n.createdAt) : '';
-          const pending = isPendingReminder(n);
-          return '<button type="button" class="notif-item" data-action="open-notification" data-id="' + esc(n.id) + '" style="width:100%;text-align:left;background:none;border:0;cursor:pointer;' + (pending || !n.read ? 'background:rgba(201,162,39,.06);' : '') + '">' +
-            '<span><b>' + esc(n.title || 'Notification') + '</b><span>' + esc(n.message || '') + (when ? ' \u00b7 ' + esc(when) : '') + '</span></span>' +
-          '</button>';
-        }).join('') + '<div style="padding:10px 12px;border-top:1px solid #f2eee4"><button type="button" class="a-btn a-btn-light a-btn-sm" data-action="go-notifications">View all notifications</button></div>';
-      }
     }
 
     if (!host) return;
@@ -3173,12 +3360,16 @@
   const _modalOverlay = $('#modal-overlay');
   if (_modalOverlay) _modalOverlay.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
 
-  function confirmDialog(title, message, onConfirm) {
+  function confirmDialog(title, message, onConfirm, options) {
+    const opts = options || {};
+    const confirmLabel = opts.label || 'Confirm';
+    const tone = opts.tone === 'danger' ? 'a-btn-danger' : 'a-btn-primary';
+    const sub = opts.sub || (opts.tone === 'danger' ? 'This action cannot be undone.' : 'Please confirm to continue.');
     modalLastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     $('#modal-title').textContent = title;
-    $('#modal-sub').textContent = 'This action cannot be undone.';
-    $('#modal-body').innerHTML = '<div style="display:flex;gap:12px;align-items:flex-start"><span style="width:38px;height:38px;border-radius:10px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;flex:none"><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg></span><p style="margin:0;font-size:.84rem;color:var(--muted);line-height:1.6">' + esc(message) + '</p></div>';
-    $('#modal-foot').innerHTML = '<button class="a-btn a-btn-light" id="modal-cancel">Cancel</button><button class="a-btn a-btn-danger" id="modal-confirm">Delete</button>';
+    $('#modal-sub').textContent = sub;
+    $('#modal-body').innerHTML = '<div style="display:flex;gap:12px;align-items:flex-start"><span style="width:38px;height:38px;border-radius:10px;background:' + (opts.tone === 'danger' ? 'var(--red-soft)' : 'var(--gold-soft)') + ';color:' + (opts.tone === 'danger' ? 'var(--red)' : 'var(--gold-deep)') + ';display:grid;place-items:center;flex:none"><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg></span><p style="margin:0;font-size:.84rem;color:var(--muted);line-height:1.6">' + esc(message) + '</p></div>';
+    $('#modal-foot').innerHTML = '<button class="a-btn a-btn-light" id="modal-cancel">Cancel</button><button class="a-btn ' + tone + '" id="modal-confirm">' + esc(confirmLabel) + '</button>';
     $('#modal-overlay').classList.add('open');
     document.body.style.overflow = 'hidden';
     $('#modal-cancel').addEventListener('click', closeModal);
@@ -3306,14 +3497,14 @@
       const err = $('#login-error');
       const api = window.ASBackend;
       if (!api) {
-        err.textContent = 'Backend client unavailable. Please reload the page.';
+        err.textContent = 'Sign-in is not ready yet. Please reload the page.';
         err.classList.add('show');
         return;
       }
       if (submitBtn) { submitBtn.disabled = true; submitBtn.setAttribute('aria-busy', 'true'); }
       err.classList.remove('show');
       api.available(true).then((ok) => {
-        if (!ok) throw Object.assign(new Error('Backend is unavailable. Start the backend server (npm start) and verify database configuration.'), { status: 503 });
+        if (!ok) throw Object.assign(new Error('Sign-in is temporarily unavailable. Please try again shortly.'), { status: 503 });
         return api.login(email, pass);
       }).then((result) => {
         if (result && !isAllowedAdminRole(result)) {
@@ -3324,7 +3515,7 @@
         const remember = !!($('#login-remember') ? $('#login-remember').checked : true);
         enterApp(result || { email: email }, remember);
       }).catch((error) => {
-        err.textContent = (error && error.message) || 'Sign in failed. Check your details and try again.';
+        err.textContent = friendlyError(error, 'Sign in failed. Check your details and try again.');
         err.classList.add('show');
       }).then(() => {
         if (submitBtn) { submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy'); }
@@ -3368,7 +3559,7 @@
         }
         showMsg(resultEl, msg, 'ok');
         if (res && res.devResetToken) { showLoginPanel('reset'); }
-      }).catch((err) => showMsg(resultEl, (err && err.message) || 'Could not request password reset.', 'error'));
+      }).catch((err) => showMsg(resultEl, friendlyError(err, 'Could not request a reset link.'), 'error'));
     });
     const resetForm = $('#reset-form');
     if (resetForm) resetForm.addEventListener('submit', (ev) => {
@@ -3388,7 +3579,7 @@
         if ($('#reset-password')) $('#reset-password').value = '';
         if ($('#reset-password-confirm')) $('#reset-password-confirm').value = '';
         setTimeout(() => showLoginPanel('login'), 800);
-      }).catch((err) => showMsg(resultEl, (err && err.message) || 'Could not reset password.', 'error'));
+      }).catch((err) => showMsg(resultEl, friendlyError(err, 'Could not update your password.'), 'error'));
     });
 
     // change password (settings)
@@ -3411,7 +3602,7 @@
         if ($('#cp-confirm')) $('#cp-confirm').value = '';
         renderAccount();
         toast('Password updated.');
-      }).catch((err) => showMsg(msg, (err && err.message) || 'Could not change password.', 'error'));
+      }).catch((err) => showMsg(msg, friendlyError(err, 'Could not change your password.'), 'error'));
     });
 
     // user management
@@ -3428,7 +3619,7 @@
       api.request('api/sessions/revoke-others', { method: 'POST', body: {} }).then((res) => {
         showMsg(msg, 'Signed out ' + ((res && res.revoked) || 0) + ' other session(s).', 'ok');
         loadSessions();
-      }).catch((err) => showMsg(msg, (err && err.message) || 'Could not sign out other sessions.', 'error'));
+      }).catch((err) => showMsg(msg, friendlyError(err, 'Could not sign out other sessions.'), 'error'));
     });
     const sessionsTbody = $('#sessions-table-body');
     if (sessionsTbody) sessionsTbody.addEventListener('click', (ev) => {
@@ -3441,7 +3632,7 @@
       api.request('api/sessions/' + encodeURIComponent(id), { method: 'DELETE' }).then(() => {
         showMsg(msg, 'Session signed out.', 'ok');
         loadSessions();
-      }).catch((err) => showMsg(msg, (err && err.message) || 'Could not sign out session.', 'error'));
+      }).catch((err) => showMsg(msg, friendlyError(err, 'Could not sign out that session.'), 'error'));
     });
     const createUserForm = $('#create-user-form');
     if (createUserForm) createUserForm.addEventListener('submit', (ev) => {
@@ -3460,7 +3651,7 @@
         showMsg(msg, 'User created: ' + ((res && res.user && res.user.email) || body.email), 'ok');
         createUserForm.reset();
         loadUsers();
-      }).catch((err) => showMsg(msg, (err && err.message) || 'Could not create user.', 'error'));
+      }).catch((err) => showMsg(msg, friendlyError(err, 'Could not create that account.'), 'error'));
     });
     const usersTbody = $('#users-table-body');
     if (usersTbody) usersTbody.addEventListener('click', (ev) => {
@@ -3478,14 +3669,14 @@
           api.request('api/users/' + encodeURIComponent(id), { method: 'DELETE' }).then(() => {
             showMsg(msg, 'User deleted.', 'ok');
             loadUsers();
-          }).catch((err) => showMsg(msg, (err && err.message) || 'Could not delete user.', 'error'));
-        });
+          }).catch((err) => showMsg(msg, friendlyError(err, 'Could not delete that account.'), 'error'));
+        }, { label: 'Delete user', tone: 'danger' });
       } else if (action === 'reset-token') {
         showMsg(msg, 'Generating reset link…', 'info');
         api.request('api/users/' + encodeURIComponent(id) + '/reset-token', { method: 'POST', body: {} }).then((res) => {
           const url = res && res.resetUrl ? (location.origin + res.resetUrl) : '';
           showMsg(msg, 'Reset link generated' + (url ? ': ' + url : '.') + (res && res.expiresAt ? ' (expires ' + new Date(res.expiresAt).toLocaleString() + ')' : ''), 'ok');
-        }).catch((err) => showMsg(msg, (err && err.message) || 'Could not generate reset link.', 'error'));
+        }).catch((err) => showMsg(msg, friendlyError(err, 'Could not generate a reset link.'), 'error'));
       }
     });
 
@@ -3516,17 +3707,13 @@
 
     // add lead buttons
     $$('[data-add-lead]').forEach(b => b.addEventListener('click', () => leadModal()));
-    const addCustomerBtn = $('#add-customer-btn');
-    if (addCustomerBtn) addCustomerBtn.addEventListener('click', () => customerModal());
-    const addAppBtn = $('#add-application-btn');
-    if (addAppBtn) addAppBtn.addEventListener('click', () => applicationModal());
 
     // lead filters
-    $('#leads-search').addEventListener('input', debounce((e) => { filters.leadSearch = e.target.value; leadPage = 1; renderLeads(); }, 180));
-    $('#leads-product-filter').addEventListener('change', (e) => { filters.leadProduct = e.target.value; leadPage = 1; renderLeads(); });
-    $('#leads-status-filter').addEventListener('change', (e) => { filters.leadStatus = e.target.value; leadPage = 1; renderLeads(); });
+    $('#leads-search').addEventListener('input', debounce((e) => { filters.leadSearch = e.target.value; leadPage = 1; clearLeadSelection(); renderLeads(); }, 180));
+    $('#leads-product-filter').addEventListener('change', (e) => { filters.leadProduct = e.target.value; leadPage = 1; clearLeadSelection(); renderLeads(); });
+    $('#leads-status-filter').addEventListener('change', (e) => { filters.leadStatus = e.target.value; leadPage = 1; clearLeadSelection(); renderLeads(); });
     const leadFollowUpFilter = $('#leads-followup-filter');
-    if (leadFollowUpFilter) leadFollowUpFilter.addEventListener('change', (e) => { filters.leadFollowUp = e.target.value || 'all'; leadPage = 1; renderLeads(); });
+    if (leadFollowUpFilter) leadFollowUpFilter.addEventListener('change', (e) => { filters.leadFollowUp = e.target.value || 'all'; leadPage = 1; clearLeadSelection(); renderLeads(); });
     $('#clear-lead-filters').addEventListener('click', () => {
       filters.leadSearch = filters.leadProduct = filters.leadStatus = '';
       filters.leadFollowUp = 'all';
@@ -3534,7 +3721,37 @@
       $('#leads-product-filter').value = '';
       $('#leads-status-filter').value = '';
       if (leadFollowUpFilter) leadFollowUpFilter.value = 'all';
-      leadPage = 1; renderLeads();
+      leadPage = 1; clearLeadSelection(); renderLeads();
+    });
+
+    const leadsBody = $('#leads-body');
+    if (leadsBody) leadsBody.addEventListener('change', (e) => {
+      const box = e.target && e.target.closest ? e.target.closest('[data-lead-select]') : null;
+      if (!box) return;
+      const id = String(box.dataset.leadSelect || '');
+      if (!id) return;
+      if (box.checked) selectedLeadIds.add(id); else selectedLeadIds.delete(id);
+      updateLeadSelectionUI();
+    });
+    const leadsSelectAll = $('#leads-select-all');
+    if (leadsSelectAll) leadsSelectAll.addEventListener('change', (e) => {
+      const ids = currentLeadIds();
+      ids.forEach(id => { if (e.target.checked) selectedLeadIds.add(id); else selectedLeadIds.delete(id); });
+      renderLeads();
+    });
+    const leadsBulkClear = $('#leads-bulk-clear');
+    if (leadsBulkClear) leadsBulkClear.addEventListener('click', () => { selectedLeadIds.clear(); renderLeads(); });
+    const leadsBulkDelete = $('#leads-bulk-delete');
+    if (leadsBulkDelete) leadsBulkDelete.addEventListener('click', () => {
+      const ids = Array.from(selectedLeadIds);
+      if (!ids.length) return;
+      const label = ids.length === 1 ? 'Delete enquiry' : 'Delete ' + ids.length + ' enquiries';
+      confirmDialog(label + '?', ids.length === 1 ? 'This enquiry will be removed permanently.' : ids.length + ' enquiries will be removed permanently.', () => {
+        const done = () => { leads = leads.filter(l => !selectedLeadIds.has(String(l.id))); selectedLeadIds.clear(); save.leads(); renderAll(); toast(ids.length === 1 ? 'Enquiry deleted.' : ids.length + ' enquiries deleted.'); };
+        const serverRequests = leads.filter(l => selectedLeadIds.has(String(l.id)) && l._server && window.ASBackend && window.ASBackend.request)
+          .map(l => window.ASBackend.request('api/enquiries/' + l.id, { method: 'DELETE' }).catch(() => {}));
+        if (serverRequests.length) Promise.all(serverRequests).then(done); else done();
+      }, { label: label, tone: 'danger' });
     });
 
     // follow-up filters
@@ -3554,74 +3771,56 @@
     const fuRefresh = $('#refresh-followups-btn');
     if (fuRefresh) fuRefresh.addEventListener('click', () => loadFollowups());
 
-    // applications section removed
-
-    // products / partners / content
-    $('#add-product-btn').addEventListener('click', () => productModal());
-    $('#add-partner-btn').addEventListener('click', () => partnerModal());
-    $('#partner-filter').addEventListener('change', (e) => { filters.partnerType = e.target.value; renderPartners(); });
-    $('#add-testimonial-btn').addEventListener('click', () => testimonialModal());
+    // website management
+    const addProductBtn = $('#add-product-btn');
+    if (addProductBtn) addProductBtn.addEventListener('click', () => productModal());
+    const addPartnerBtn = $('#add-partner-btn');
+    if (addPartnerBtn) addPartnerBtn.addEventListener('click', () => partnerModal());
+    const partnerTypeFilter = $('#partner-filter');
+    if (partnerTypeFilter) partnerTypeFilter.addEventListener('change', (e) => { filters.partnerType = e.target.value; renderPartners(); });
+    const productSearch = $('#products-search');
+    if (productSearch) productSearch.addEventListener('input', debounce((e) => { filters.productSearch = e.target.value; renderProducts(); }, 180));
+    const partnerSearch = $('#partners-search');
+    if (partnerSearch) partnerSearch.addEventListener('input', debounce((e) => { filters.partnerSearch = e.target.value; renderPartners(); }, 180));
+    const contentProductSearch = $('#content-products-search');
+    if (contentProductSearch) contentProductSearch.addEventListener('input', debounce((e) => { filters.contentProductSearch = e.target.value; renderContent(); }, 180));
+    const resetImagesBtn = $('#reset-content-images-btn');
+    if (resetImagesBtn) resetImagesBtn.addEventListener('click', () => {
+      contentImages = {};
+      save.contentImages();
+      renderContentImages();
+      renderContent();
+      toast('Homepage images reset to defaults.');
+    });
+    const addTestimonialBtn = $('#add-testimonial-btn');
+    if (addTestimonialBtn) addTestimonialBtn.addEventListener('click', () => testimonialModal());
     const fetchGoogleBtn = $('#fetch-google-reviews-btn');
     if (fetchGoogleBtn) fetchGoogleBtn.addEventListener('click', fetchGoogleReviewsUI);
     const closeGoogleBtn = $('#close-google-reviews-btn');
     if (closeGoogleBtn) closeGoogleBtn.addEventListener('click', () => { const p = $('#google-reviews-panel'); if (p) p.style.display = 'none'; });
-    const addPostBtn = $('#add-post-btn');
-    if (addPostBtn) addPostBtn.addEventListener('click', () => postModal());
-    const importPostBtn = $('#import-post-btn');
-    if (importPostBtn) importPostBtn.addEventListener('click', async () => {
-      const url = window.prompt('Paste article URL to import:');
-      if (!url) return;
-      const api = window.ASBackend;
-      if (!api) { toast('Backend unavailable.', 'error'); return; }
-      importPostBtn.disabled = true;
-      try {
-        const data = await api.request('api/admin/import-article?url=' + encodeURIComponent(url.trim()));
-        const a = (data && data.article) || {};
-        postModal(null, { title: a.title || '', excerpt: a.excerpt || '', category: 'Guide', readTime: '5 min', published: false, date: new Date().toISOString() });
-      } catch (e) {
-        toast((e && e.message) ? e.message : 'Could not import article.', 'error');
-      } finally {
-        importPostBtn.disabled = false;
-      }
-    });
-    const addGalleryBtn = $('#add-gallery-btn');
-    if (addGalleryBtn) addGalleryBtn.addEventListener('click', () => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/*';
-      input.onchange = () => {
-        const file = input.files && input.files[0];
-        if (!file) return;
-        readImageFileAsDataUrl(file, 1600, 0.84).then((dataUrl) => {
-          gallery.push({ id: uid('GAL-', 2), src: dataUrl, caption: 'New poster', alt: 'Poster' });
-          try { save.gallery(); } catch (err) { gallery.pop(); toast('Image is too large to save in this browser. Try a smaller photo.', 'error'); renderGalleryAdmin(); return; }
-          renderGalleryAdmin();
-          toast('Poster added to the gallery.');
-        }).catch(() => toast('Could not read that image. Please choose a different file.', 'error'));
-      };
-      input.click();
-    });
-    ['#reset-content-images-btn', '#reset-content-images-btn-content'].forEach(sel => {
-      const btn = $(sel);
-      if (btn) btn.addEventListener('click', () => {
-        contentImages = {};
-        save.contentImages();
-        renderContentImages();
-        renderContent();
-        toast('Homepage images reset to defaults.');
-      });
-    });
+
     const addTaskBtn = $('#add-task-btn');
     if (addTaskBtn) addTaskBtn.addEventListener('click', taskModal);
     const refreshAnalyticsBtn = $('#refresh-analytics-btn');
-    if (refreshAnalyticsBtn) refreshAnalyticsBtn.addEventListener('click', () => { renderOverview(); toast('Analytics refreshed.'); });
+    if (refreshAnalyticsBtn) refreshAnalyticsBtn.addEventListener('click', async () => {
+      const ok = await refreshAnalyticsData();
+      renderOverview();
+      if (ok) toast('Analytics refreshed.');
+    });
     const analyticsRefreshBtn = $('#analytics-refresh-btn');
     if (analyticsRefreshBtn) analyticsRefreshBtn.addEventListener('click', async () => {
-      const api = window.ASBackend;
-      if (api) { try { analyticsData = await api.request('api/admin/analytics'); } catch (e) {} }
+      const ok = await refreshAnalyticsData();
       renderAnalytics();
-      toast('Analytics refreshed.');
+      if (ok) toast('Analytics refreshed.');
     });
+    const weeklyReportRefreshBtn = $('#weekly-report-refresh');
+    if (weeklyReportRefreshBtn) weeklyReportRefreshBtn.addEventListener('click', async () => {
+      const ok = await refreshAnalyticsData();
+      renderWeeklyReport();
+      if (ok) toast('Weekly report refreshed.');
+    });
+    const weeklyReportDownloadBtn = $('#weekly-report-download');
+    if (weeklyReportDownloadBtn) weeklyReportDownloadBtn.addEventListener('click', downloadWeeklyReport);
 
     const markAllNotifsBtn = $('#mark-all-notifs-read');
     if (markAllNotifsBtn) markAllNotifsBtn.addEventListener('click', () => {
@@ -3648,7 +3847,7 @@
           return syncNotifications();
         });
       }).catch((error) => {
-        toast((error && error.message) || 'Could not mark notifications as read.', 'error');
+        toast(friendlyError(error, 'Could not mark notifications as read.'), 'error');
         return syncNotifications();
       }).then(finish);
     });
@@ -3678,7 +3877,6 @@
     $('#export-leads-btn').addEventListener('click', exportLeads);
     const downloadReportBtn = $('#download-report-btn');
     if (downloadReportBtn) downloadReportBtn.addEventListener('click', exportSummary);
-    $('#print-report-btn').addEventListener('click', exportSummary);
 
     // settings
     $('#settings-form').addEventListener('submit', (e) => {
@@ -3737,14 +3935,8 @@
     $('#drawer-overlay').addEventListener('click', closeDrawer);
 
     // dropdowns
-    $('#notif-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#notif-menu').classList.toggle('open'); $('#profile-menu').classList.remove('open'); if ($('#notif-menu').classList.contains('open')) syncNotifications(); });
+    $('#profile-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#profile-menu').classList.toggle('open'); });
     document.addEventListener('click', (e) => {
-      const rb = e.target.closest('#notif-refresh-btn, .notif-refresh-btn');
-      if (rb) { e.preventDefault(); e.stopPropagation(); syncSlaNotifications(); updateCounts(); renderNotifications(); if (typeof toast === 'function') toast('Notifications refreshed.'); }
-    });
-    $('#profile-btn').addEventListener('click', (e) => { e.stopPropagation(); $('#profile-menu').classList.toggle('open'); $('#notif-menu').classList.remove('open'); });
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#notif-menu') && !e.target.closest('#notif-btn')) $('#notif-menu').classList.remove('open');
       if (!e.target.closest('#profile-menu') && !e.target.closest('#profile-btn')) $('#profile-menu').classList.remove('open');
     });
 
@@ -3755,19 +3947,14 @@
         const t = tasks.find(x => x.id === cb.dataset.task);
         if (t) { t.done = cb.checked; save.tasks(); renderTasks(); renderOverview(); }
       }
-      if (cb.dataset.toggle === 'product') {
+      if (cb.matches('[data-toggle="product"]')) {
         const p = products.find(x => x.id === cb.dataset.id);
-        if (p) { p.visible = cb.checked; save.products(); toast(p.name + (p.visible ? ' shown' : ' hidden') + ' on the website.'); }
+        if (p) { p.visible = cb.checked; save.products(); renderProducts(); renderContent(); toast(p.name + (p.visible ? ' shown' : ' hidden') + ' on the website.'); }
       }
-      if (cb.dataset.toggle === 'testimonial') {
+      if (cb.matches('[data-toggle="testimonial"]')) {
         const t = testimonials.find(x => x.id === cb.dataset.id);
         if (t) { t.published = cb.checked; save.testimonials(); renderContent(); toast('Testimonial ' + (t.published ? 'published' : 'hidden') + '.'); }
       }
-      if (cb.dataset.toggle === 'post') {
-        const p = posts.find(x => x.id === cb.dataset.id);
-        if (p) { p.published = cb.checked; save.posts(); renderContent(); toast('Article ' + (p.published ? 'published' : 'moved to draft') + '.'); }
-      }
-
       if (cb.matches('[data-upload-image]')) {
         const key = cb.dataset.uploadImage;
         const slot = CONTENT_IMAGE_SLOTS.find(s => s.key === key);
@@ -3775,9 +3962,7 @@
         if (!slot || !file) return;
         readImageFileAsDataUrl(file, 1200, 0.82).then((dataUrl) => {
           contentImages[key] = dataUrl;
-          try {
-            save.contentImages();
-          } catch (err) {
+          try { save.contentImages(); } catch (err) {
             delete contentImages[key];
             toast('Image is too large to save in this browser. Try a smaller photo.', 'error');
             renderContentImages();
@@ -3791,30 +3976,6 @@
           cb.value = '';
         });
       }
-      if (cb.matches('[data-gallery-upload]')) {
-        const id = cb.dataset.galleryUpload;
-        const item = gallery.find(g => g.id === id);
-        const file = cb.files && cb.files[0];
-        if (!item || !file) return;
-        readImageFileAsDataUrl(file, 1600, 0.84).then((dataUrl) => {
-          item.src = dataUrl;
-          try { save.gallery(); } catch (err) { toast('Image is too large to save in this browser. Try a smaller photo.', 'error'); renderGalleryAdmin(); return; }
-          renderGalleryAdmin();
-          toast('Poster image updated.');
-        }).catch(() => {
-          toast('Could not read that image. Please choose a different file.', 'error');
-          cb.value = '';
-        });
-      }
-      if (cb.matches('[data-gallery-caption]')) {
-        const id = cb.dataset.galleryCaption;
-        const item = gallery.find(g => g.id === id);
-        if (!item) return;
-        const val = String(cb.value || '').trim() || 'Poster';
-        item.caption = val;
-        item.alt = val;
-        try { save.gallery(); } catch (err) { return; }
-      }
     });
 
     // delegated row actions
@@ -3827,28 +3988,11 @@
         if (imgBtn.dataset.imageAction === 'icon') {
           if (slot.fallback === 'icon') delete contentImages[key]; else contentImages[key] = 'icon';
         }
-        if (imgBtn.dataset.imageAction === 'default') {
-          delete contentImages[key];
-        }
+        if (imgBtn.dataset.imageAction === 'default') delete contentImages[key];
         try { save.contentImages(); } catch (err) { toast('Could not save image selection.', 'error'); return; }
         renderContentImages();
         renderContent();
         toast(imgBtn.dataset.imageAction === 'icon' ? 'Card set to icon only.' : 'Card restored to default.');
-        return;
-      }
-      const galBtn = e.target.closest('[data-gallery-action]');
-      if (galBtn) {
-        const id = galBtn.dataset.id;
-        const idx = gallery.findIndex(g => g.id === id);
-        if (idx < 0) return;
-        if (galBtn.dataset.galleryAction === 'delete') {
-          confirmDialog('Remove this poster?', 'It will be removed from the homepage gallery in this browser.', () => {
-            gallery.splice(idx, 1);
-            save.gallery();
-            renderGalleryAdmin();
-            toast('Poster removed.');
-          });
-        }
         return;
       }
       const btn = e.target.closest('[data-action]');
@@ -3861,13 +4005,13 @@
       if (action === 'delete-lead') {
         const l = leads.find(x => x.id === id);
         if (l) confirmDialog('Delete this lead?', l.name + ' will be removed from the pipeline permanently.', () => {
-          const done = () => { leads = leads.filter(x => x.id !== id); save.leads(); renderAll(); toast('Lead deleted.'); };
+          const done = () => { leads = leads.filter(x => x.id !== id); selectedLeadIds.delete(String(id)); save.leads(); renderAll(); toast('Lead deleted.'); };
           if (l._server && window.ASBackend && window.ASBackend.request) {
             window.ASBackend.request('api/enquiries/' + id, { method: 'DELETE' }).catch(() => {}).then(done);
           } else {
             done();
           }
-        });
+        }, { label: 'Delete lead', tone: 'danger' });
       }
       if (action === 'fu-view') {
         const inLeads = leads.find(x => x.id === id);
@@ -3903,7 +4047,7 @@
         const item = followups.find(x => x.id === id) || leads.find(x => x.id === id);
         confirmDialog('Mark follow-up completed?', (item && item.name ? item.name : 'This follow-up') + ' will be marked as completed.', async () => {
           await updateFollowup(id, { followUpCompleted: true, activityId: 'fu-done-' + id + '-' + new Date().toISOString().slice(0,10) }, 'Follow-up marked completed.');
-        });
+        }, { label: 'Mark completed', tone: 'primary', sub: 'This will update the follow-up immediately.' });
       }
       if (action === 'clear-filters') {
         filters.leadSearch = filters.leadProduct = filters.leadStatus = '';
@@ -3911,26 +4055,6 @@
         $('#leads-search').value = ''; $('#leads-product-filter').value = ''; $('#leads-status-filter').value = '';
         const fuLeadFilter = $('#leads-followup-filter'); if (fuLeadFilter) fuLeadFilter.value = 'all';
         leadPage = 1; renderLeads();
-      }
-      if (action === 'edit-customer') customerModal(id);
-      if (action === 'delete-customer') {
-        const c = customers.find(x => x.id === id);
-        if (c) confirmDialog('Delete this customer?', (c.name || 'This customer') + ' will be removed.', () => {
-          customers = customers.filter(x => x.id !== id);
-          save.customers();
-          renderAll();
-          toast('Customer deleted.');
-        });
-      }
-      if (action === 'edit-application') applicationModal(id);
-      if (action === 'delete-application') {
-        const a = applications.find(x => x.id === id);
-        if (a) confirmDialog('Delete this application?', (a.applicant || 'This application') + ' will be removed.', () => {
-          applications = applications.filter(x => x.id !== id);
-          save.applications(); apps = applications;
-          renderAll();
-          toast('Application deleted.');
-        });
       }
       if (action === 'toggle-notification') {
         const n = notifications.find(x => x.id === id);
@@ -3967,8 +4091,6 @@
           n.read = true; n.readAt = new Date().toISOString(); save.notifications();
           persistNotificationChange(id, { read: true }, 'PATCH');
         }
-        const notifMenu = $('#notif-menu');
-        if (notifMenu) notifMenu.classList.remove('open');
         if (n && (n.targetType === 'enquiry' || n.targetType === 'lead') && n.targetId) {
           const lead = leads.find(l => String(l.id) === String(n.targetId));
           if (lead) { setView('leads'); openDrawer(lead.id); renderAll(); return; }
@@ -3983,25 +4105,32 @@
         renderAll();
       }
       if (action === 'refresh-notifications') { syncNotifications(); return; }
-      if (action === 'go-notifications') {
-        const notifMenu = $('#notif-menu');
-        if (notifMenu) notifMenu.classList.remove('open');
-        setView('notifications');
-      }
-      // application actions removed
+      if (action === 'go-notifications') setView('notifications');
+
       if (action === 'edit-product') productModal(id);
       if (action === 'delete-product') {
         const p = products.find(x => x.id === id);
         if (p) confirmDialog('Delete this product?', p.name + ' will be removed from the catalogue.', () => {
           products = products.filter(x => x.id !== id); save.products(); renderAll(); toast('Product deleted.');
-        });
+        }, { label: 'Delete product', tone: 'danger' });
+      }
+      if (action === 'clear-product-search') {
+        filters.productSearch = '';
+        const input = $('#products-search'); if (input) input.value = '';
+        renderProducts();
       }
       if (action === 'edit-partner') partnerModal(id);
       if (action === 'delete-partner') {
         const p = partners.find(x => x.id === id);
         if (p) confirmDialog('Remove this partner?', p.name + ' will be removed from your lender panel.', () => {
           partners = partners.filter(x => x.id !== id); save.partners(); renderAll(); toast('Partner removed.');
-        });
+        }, { label: 'Remove partner', tone: 'danger' });
+      }
+      if (action === 'clear-partner-filters') {
+        filters.partnerSearch = ''; filters.partnerType = '';
+        const search = $('#partners-search'); if (search) search.value = '';
+        const type = $('#partner-filter'); if (type) type.value = '';
+        renderPartners();
       }
       if (action === 'publish-google-review') {
         const grid = btn.dataset.grid || id;
@@ -4017,7 +4146,7 @@
           quote: rv.text || '',
           product: 'Google Review',
           location: rv.placeName || 'Google Maps',
-          date: rv.time ? rv.time.slice(0,10) : new Date().toISOString().slice(0,10),
+          date: rv.time ? rv.time.slice(0, 10) : new Date().toISOString().slice(0, 10),
           published: true,
           rating: Number(rv.rating) || 5,
           googleReviewId: rv.id,
@@ -4032,13 +4161,12 @@
       if (action === 'delete-testimonial') {
         confirmDialog('Delete this testimonial?', 'The review will be permanently removed.', () => {
           testimonials = testimonials.filter(x => x.id !== id); save.testimonials(); renderAll(); toast('Testimonial deleted.');
-        });
+        }, { label: 'Delete testimonial', tone: 'danger' });
       }
-      if (action === 'edit-post') postModal(id);
-      if (action === 'delete-post') {
-        confirmDialog('Delete this article?', 'The article will be permanently removed.', () => {
-          posts = posts.filter(x => x.id !== id); save.posts(); renderAll(); toast('Article deleted.');
-        });
+      if (action === 'clear-content-product-search') {
+        filters.contentProductSearch = '';
+        const input = $('#content-products-search'); if (input) input.value = '';
+        renderContent();
       }
     });
 
@@ -4049,7 +4177,6 @@
       if (e.key === 'Escape') {
         closeModal();
         closeDrawer();
-        $('#notif-menu').classList.remove('open');
         $('#profile-menu').classList.remove('open');
         closeSidebar();
       }
@@ -4068,7 +4195,9 @@
     // hash routing
     window.addEventListener('hashchange', () => {
       const v = location.hash.replace('#', '');
-      if (VIEW_TITLES[v] && v !== currentView) setView(v, true);
+      const next = VIEW_TITLES[v] ? v : 'overview';
+      if (next !== currentView) setView(next);
+      else if (next !== v) history.replaceState(null, '', '#' + next);
     });
 
     // resize charts
@@ -4076,7 +4205,6 @@
       renderTasks();
       redrawCharts();
       if (currentView === 'overview') renderOverview();
-      if (currentView === 'reports') renderReports();
     }, 200));
 
     window.addEventListener('load', redrawCharts);
@@ -4094,6 +4222,7 @@
 
   /* ---------------------------------------------------------------- init */
   let restoringSession = false;
+  let sessionConfirmInFlight = false;
   async function restoreSession() {
     if (restoringSession || currentUser) return;
     restoringSession = true;
@@ -4104,9 +4233,8 @@
     if (loginBox) loginBox.setAttribute('aria-busy', 'true');
     try {
       if (!api || !api.session) { if (!currentUser) showLogin(); return; }
-      const available = await api.available(true).catch(() => false);
-      if (currentUser) return;
-      if (!available) { showLogin(); return; }
+      // The session-status helper already reports signed-out and unavailable
+      // states calmly, so one request is enough to settle the auth view.
       const session = await api.session().catch(() => null);
       if (currentUser) return;
       if (session && isAllowedAdminRole(session)) {
@@ -4134,11 +4262,23 @@
       const orig = api.request.bind(api);
       api.request = function (path, options) {
         return orig(path, options).catch((err) => {
-          if (err && err.status === 401 && !String(path || '').includes('api/login') && !String(path || '').includes('api/session')) {
+          const pathText = String(path || '');
+          const isAuthProbe = pathText.includes('api/login') || pathText.includes('api/session') || pathText.includes('session-status');
+          if (err && err.status === 401 && !isAuthProbe && !restoringSession && currentUser) {
             const loginVisible = !$('#login-screen').classList.contains('hidden');
-            if (!loginVisible && !restoringSession) {
-              currentUser = null;
-              showLogin('Your session expired. Please sign in again.');
+            if (!loginVisible && !sessionConfirmInFlight) {
+              // A single 401 can be a race with a just-created session. Confirm
+              // the session before replacing the dashboard with sign-in.
+              sessionConfirmInFlight = true;
+              orig('api/admin/session-status').then((session) => {
+                if (!session || session.signedIn === false) {
+                  currentUser = null;
+                  showLogin('Your session expired. Please sign in again.');
+                }
+              }).catch(() => {
+                currentUser = null;
+                showLogin('Your session expired. Please sign in again.');
+              }).finally(() => { sessionConfirmInFlight = false; });
             }
           }
           throw err;

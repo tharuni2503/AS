@@ -1,6 +1,6 @@
 # Image sources
 
-All photography and brand marks used by this new frontend are taken from the business's existing live website at **https://as-financial.vercel.app/**. No stock photography is used any more.
+Almost all photography and brand marks used by this frontend come from the business's existing live website at **https://as-financial.vercel.app/**. The homepage hero uses the business-supplied `Happy Family, Secure Home Growth.png` instead. No stock photography is used.
 
 ## Brand assets
 
@@ -13,11 +13,11 @@ All photography and brand marks used by this new frontend are taken from the bus
 
 ## Business photographs
 
-The live JPEGs were copied locally and resized to 800px and 1200px variants (1600px for the hero) so the new site makes no external image requests. The filenames below are the local 1200px versions; the `-800.jpg` and hero `-1600.jpg` variants are derived from the same source. Matching `.webp` derivatives are generated from those same local files and served through `<picture>` with the originals as fallbacks; no new imagery or provenance is introduced by the conversion.
+The live JPEGs were copied locally and resized to 800px and 1200px variants (1600px for the hero) so the site makes no external image requests. The filenames below are the local 1200px versions; the `-800.jpg` and hero `-1600.jpg` variants are derived from the same source. The hero instead uses the supplied PNG, resized to 800/1200/1600px at its original aspect ratio. Matching `.webp` derivatives are generated from those same local files and served through `<picture>` with the originals as fallbacks; no new imagery or provenance is introduced by the conversion.
 
 | Local 1200px file | Live source |
 | --- | --- |
-| `hero-home-1200.jpg` | `https://as-financial.vercel.app/assets/img/hero-family-home.jpg` |
+| `hero-home-1200.jpg` | `Happy Family, Secure Home Growth.png` supplied for the homepage hero; exported at the same 16:9-style framing as 800/1200/1600px JPEG and WebP variants |
 | `statement-home-1200.jpg` | `https://as-financial.vercel.app/assets/img/hero-family.jpg` |
 | `about-advisor-1200.jpg` | `https://as-financial.vercel.app/assets/img/office.jpg` |
 | `about-office-1200.jpg` | `https://as-financial.vercel.app/assets/img/office.jpg` |
@@ -67,7 +67,7 @@ Some product categories do not have a dedicated photograph on the existing site.
 
 The home loan cards use landscape photos shown in full (`object-fit: contain`, no cropping). The personal and instant loan cards reuse `assets/img/original/family.jpg` and `assets/img/original/office.jpg` so every card image stays landscape and uncropped.
 
-The "Why AS Financial" section uses the live site's actual office-front photograph (`poster/storefront.jpg`, 638×806) at its native resolution in a portrait frame; it is not upscaled.
+The "Why AS Financial" section on the home page and the matching visual on the About page use the live site's actual office-front photograph (`poster/storefront.jpg`, 638×806) at its native resolution in a portrait frame; it is not upscaled.
 
 Lender card logos are the official files published at `https://as-financial.vercel.app/assets/img/lenders/`, copied locally so the directory makes no external image requests.
 

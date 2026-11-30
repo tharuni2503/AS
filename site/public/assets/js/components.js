@@ -1,12 +1,46 @@
 // Original shared chrome for the new site. Content comes from content.js only.
-import { BUSINESS, LENDERS } from './content.js';
+import { BUSINESS, LENDERS, LENDER_CATEGORIES, PRODUCTS, GUIDES } from './content.js';
+
+const CALCULATOR_MENU = [
+  { label: 'All calculators', href: 'calculators.html' },
+  { label: 'EMI calculator', href: 'calculator.html?tool=emi' },
+  { label: 'Affordability calculator', href: 'calculator.html?tool=affordability' },
+  { label: 'Down payment calculator', href: 'calculator.html?tool=down-payment' },
+  { label: 'Balance transfer calculator', href: 'calculator.html?tool=balance-transfer' }
+];
+
+const CARET = '<svg class="nav__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 const NAV = [
   { label: 'Home', href: 'index.html', key: 'home' },
-  { label: 'Loan products', href: 'loans.html', key: 'loans' },
-  { label: 'Lender directory', href: 'lenders.html', key: 'lenders' },
-  { label: 'Calculators', href: 'calculators.html', key: 'calculators' },
-  { label: 'Guides', href: 'guides.html', key: 'guides' },
+  {
+    label: 'Loan products', href: 'loans.html', key: 'loans',
+    menu: [
+      { label: 'All loan products', href: 'loans.html' },
+      ...PRODUCTS.slice(0, 4).map((product) => ({
+        label: product.shortTitle, href: `loan-detail.html?product=${product.slug}`
+      }))
+    ]
+  },
+  {
+    label: 'Lender directory', href: 'lenders.html', key: 'lenders',
+    menu: [
+      { label: 'All lenders', href: 'lenders.html' },
+      ...Object.entries(LENDER_CATEGORIES).map(([key, label]) => ({
+        label, href: `lenders.html?category=${key}`
+      }))
+    ]
+  },
+  { label: 'Calculators', href: 'calculators.html', key: 'calculators', menu: CALCULATOR_MENU },
+  {
+    label: 'Guides', href: 'guides.html', key: 'guides',
+    menu: [
+      { label: 'All guides', href: 'guides.html' },
+      ...GUIDES.slice(0, 4).map((guide) => ({
+        label: guide.title, href: `guide.html?guide=${guide.slug}`
+      }))
+    ]
+  },
   { label: 'About', href: 'about.html', key: 'about' },
   { label: 'Admin', href: 'admin.html', key: 'admin' }
 ];
@@ -56,8 +90,32 @@ function ticker() {
 }
 
 function header(page) {
-  const links = NAV.map((item) => `<a class="nav__link" href="${item.href}"${page === item.key ? ' aria-current="page"' : ''}>${item.label}</a>`).join('');
-  const mobile = NAV.map((item, index) => `<a href="${item.href}"${page === item.key ? ' aria-current="page"' : ''}>${item.label}<span>0${index + 1}</span></a>`).join('');
+  const menu = (items, id, className) => `<div class="${className}" id="${id}" hidden>${items.map((item) => `<a href="${item.href}">${item.label}</a>`).join('')}</div>`;
+
+  const links = NAV.map((item, index) => {
+    const hasMenu = Boolean(item.menu?.length);
+    const endClass = index >= NAV.length - 3 ? ' nav__menu--end' : '';
+    return `<div class="nav__item${hasMenu ? ' nav__item--menu' : ''}">
+      <a class="nav__link" href="${item.href}"${page === item.key ? ' aria-current="page"' : ''}>${item.label}</a>
+      ${hasMenu ? `<button class="nav__toggle" type="button" aria-label="Open ${item.label} menu" aria-expanded="false" aria-controls="nav-menu-${item.key}">${CARET}</button>${menu(item.menu, `nav-menu-${item.key}`, `nav__menu${endClass}`)}` : ''}
+    </div>`;
+  }).join('');
+
+  const mobile = NAV.map((item, index) => {
+    const current = page === item.key ? ' is-current' : '';
+    const ariaCurrent = page === item.key ? ' aria-current="page"' : '';
+    const number = `<span class="mobile-nav__index" aria-hidden="true">0${index + 1}</span>`;
+    const label = `<span class="mobile-nav__label">${item.label}</span>`;
+    if (!item.menu?.length) return `<a class="mobile-nav__link${current}" href="${item.href}"${ariaCurrent}>${number}${label}<span class="mobile-nav__go" aria-hidden="true">↗</span></a>`;
+    return `<div class="mobile-nav__group${current}">
+      <div class="mobile-nav__row">
+        <a class="mobile-nav__link" href="${item.href}"${ariaCurrent}>${number}${label}</a>
+        <button class="mobile-nav__toggle" type="button" aria-label="Open ${item.label} menu" aria-expanded="false" aria-controls="mobile-menu-${item.key}">${CARET}</button>
+      </div>
+      ${menu(item.menu, `mobile-menu-${item.key}`, 'mobile-nav__sub')}
+    </div>`;
+  }).join('');
+
   return `
   <div class="scroll-progress" aria-hidden="true"><span id="scrollProgress"></span></div>
   <div class="site-chrome">
@@ -74,8 +132,13 @@ function header(page) {
     </header>
     ${ticker()}
   </div>
-  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" inert>${mobile}
-    <div class="mobile-nav__foot"><a class="btn btn--gold" href="contact.html#enquiry">Talk to an advisor ${ICONS.arrow}</a></div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation" inert>
+    <div class="mobile-nav__head"><span class="mobile-nav__eyebrow">Explore AS Financial</span><button class="mobile-nav__close" type="button" data-menu-close aria-label="Close menu">${ICONS.close}</button></div>
+    <div class="mobile-nav__links">${mobile}</div>
+    <div class="mobile-nav__foot">
+      <a class="btn btn--gold" href="contact.html#enquiry">Talk to an advisor ${ICONS.arrow}</a>
+      <a class="mobile-nav__phone" href="${BUSINESS.phoneHref}">${ICONS.phone}<span>${BUSINESS.phoneDisplay}</span></a>
+    </div>
   </nav>
   <div class="page-veil" aria-hidden="true"></div>`;
 }
@@ -89,21 +152,21 @@ function footer() {
           ${logo()}
           <p class="site-footer__about">${BUSINESS.tagline}. ${BUSINESS.disclaimer}</p>
         </div>
-        <div><h3>Explore</h3><ul>
+        <details class="site-footer__group" open><summary><h3>Explore</h3></summary><ul>
           <li><a href="loans.html">Loan products</a></li><li><a href="lenders.html">Lender directory</a></li>
-          <li><a href="calculators.html">Calculators</a></li><li><a href="guides.html">Guides &amp; insights</a></li>
-        </ul></div>
-        <div><h3>Company</h3><ul>
+          <li><a href="calculators.html">Calculators</a></li><li><a href="guides.html">Guides &amp; insights</a></li><li><a href="exploded.html">How it connects</a></li>
+        </ul></details>
+        <details class="site-footer__group" open><summary><h3>Company</h3></summary><ul>
           <li><a href="about.html">About us</a></li><li><a href="contact.html">Contact</a></li>
           <li><a href="admin.html">Admin</a></li>
           <li><a href="privacy-policy.html">Privacy policy</a></li><li><a href="terms-of-use.html">Terms of use</a></li>
-        </ul></div>
-        <div><h3>Reach us</h3><div class="site-footer__contact">
+        </ul></details>
+        <details class="site-footer__group" open><summary><h3>Reach us</h3></summary><div class="site-footer__contact">
           <a href="${BUSINESS.mapsUrl}" target="_blank" rel="noopener noreferrer">${ICONS.pin}<span>${BUSINESS.address}</span></a>
           <a href="${BUSINESS.phoneHref}">${ICONS.phone}<span>${BUSINESS.phoneDisplay}</span></a>
           <a href="mailto:${BUSINESS.email}">${ICONS.mail}<span>${BUSINESS.email}</span></a>
           <span>${ICONS.clock}<span>${BUSINESS.hours}</span></span>
-        </div></div>
+        </div></details>
       </div>
       <div class="site-footer__legal">
         <span>© ${new Date().getFullYear()} ${BUSINESS.name}. ${BUSINESS.disclaimer}</span>
@@ -114,26 +177,30 @@ function footer() {
 }
 
 function actionBar() {
+  const action = (className, content, label, href, extra = '') => href
+    ? `<a class="action-bar__btn ${className}" href="${href}" aria-label="${label}" title="${label}"${extra}><span class="action-bar__icon">${content}</span><span class="action-bar__label" aria-hidden="true">${label}</span></a>`
+    : `<button class="action-bar__btn ${className}" type="button" aria-label="${label}" title="${label}"${extra}><span class="action-bar__icon">${content}</span><span class="action-bar__label" aria-hidden="true">${label}</span><span class="action-bar__pulse" aria-hidden="true"></span></button>`;
+
   return `
-  <div class="action-bar" aria-label="Quick actions">
-    <a class="action-bar__btn" href="${BUSINESS.phoneHref}" aria-label="Call advisor" title="Call advisor">${ICONS.phone}</a>
-    <a class="action-bar__btn" href="${BUSINESS.whatsapp}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp">${ICONS.whatsapp}</a>
-    <a class="action-bar__btn" href="contact.html#enquiry" aria-label="Apply now" title="Apply now">${ICONS.arrow}</a>
-    <button class="action-bar__btn action-bar__btn--ai assistant-toggle" type="button" aria-label="Ask AI" title="Ask AI" aria-expanded="false" aria-controls="assistantPanel">${ICONS.spark}</button>
+  <div class="action-bar" role="group" aria-label="Quick actions">
+    ${action('action-bar__btn--call', ICONS.phone, 'Call', BUSINESS.phoneHref)}
+    ${action('action-bar__btn--whatsapp', ICONS.whatsapp, 'WhatsApp', BUSINESS.whatsapp, ' target="_blank" rel="noopener noreferrer"')}
+    ${action('action-bar__btn--apply', ICONS.arrow, 'Apply now', 'contact.html#enquiry')}
+    ${action('action-bar__btn--ai assistant-toggle', ICONS.spark, 'Ask AI', '', ' aria-expanded="false" aria-controls="assistantPanel"')}
   </div>
-  <aside class="assistant-panel" id="assistantPanel" aria-label="AS Financial AI assistant" aria-hidden="true" inert>
+  <aside class="assistant-panel" id="assistantPanel" aria-label="AS Financial site guide" aria-hidden="true" inert>
     <div class="assistant-panel__head">
-      <div><strong>AS Financial AI</strong><small>Frontend knowledge assistant</small></div>
+      <div class="assistant-panel__brand"><strong>AS Financial AI</strong><small><span aria-hidden="true"></span>Site guide</small></div>
       <button class="assistant-panel__close" type="button" id="assistantClose" aria-label="Close assistant">${ICONS.close}</button>
     </div>
-    <div class="assistant-panel__note">Offline assistant: answers come only from this website's published information. No live AI model or personal data is used.</div>
+    <div class="assistant-panel__note">Ask about anything on this site — loans, lenders, documents, calculators, guides and contact details.</div>
     <div class="assistant-panel__log" id="assistantLog" role="log" aria-live="polite">
-      <div class="msg msg--bot">Hello. I can explain products, documents, EMIs and next steps using this site's published information. What would you like to know?</div>
+      <div class="msg msg--bot">Hello. I can answer questions from this website and point you to the right page. What would you like to know?</div>
     </div>
     <div class="assistant-panel__suggestions" id="assistantSuggestions"></div>
     <form class="assistant-panel__form" id="assistantForm">
       <label class="sr-only" for="assistantInput">Ask a question</label>
-      <input id="assistantInput" name="question" type="text" placeholder="Type your question…" autocomplete="off" />
+      <input id="assistantInput" name="question" type="text" placeholder="Ask about this website…" autocomplete="off" />
       <button type="submit" aria-label="Send question">${ICONS.send}</button>
     </form>
   </aside>`;

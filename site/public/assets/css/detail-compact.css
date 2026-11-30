@@ -1,0 +1,807 @@
+/* ---------- Compact detail pages ----------
+   Loan, guide and calculator detail pages keep all published information but
+   use denser type, shorter heroes and horizontally scrollable sibling links
+   so the first screen carries more of the story. */
+
+body[data-view='loan'] .section,
+body[data-view='guide'] .section,
+body[data-view='calculator'] .section {
+  padding-block: clamp(40px, 5vw, 72px);
+}
+
+body[data-view='loan'] .eyebrow,
+body[data-view='guide'] .eyebrow,
+body[data-view='calculator'] .eyebrow {
+  margin-bottom: 12px;
+}
+
+body[data-view='loan'] .section-title,
+body[data-view='calculator'] .section-title {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+}
+
+body[data-view='guide'] .breadcrumbs,
+body[data-view='calculator'] .breadcrumbs,
+body[data-view='loan'] .detail-hero .breadcrumbs {
+  margin-bottom: 14px;
+}
+
+body[data-view='guide'] .page-hero,
+body[data-view='calculator'] .page-hero {
+  padding-top: calc(var(--topbar-h) + var(--header-h) + var(--ticker-h) + clamp(20px, 3vw, 40px));
+  padding-bottom: clamp(20px, 3vw, 36px);
+}
+
+body[data-view='guide'] .page-title,
+body[data-view='calculator'] .page-title {
+  font-size: clamp(2.5rem, 5vw, 4.6rem);
+}
+
+body[data-view='guide'] .page-hero__lead,
+body[data-view='calculator'] .page-hero__lead {
+  margin-top: 14px;
+  line-height: 1.6;
+}
+
+body[data-view='guide'] #guideMeta {
+  margin-top: 10px;
+}
+
+/* Loan detail ---------------------------------------------------------- */
+
+body[data-view='loan'] .detail-hero__grid {
+  min-height: 0;
+  gap: clamp(18px, 3vw, 44px);
+  padding-top: calc(var(--topbar-h) + var(--header-h) + var(--ticker-h) + clamp(20px, 3vw, 40px));
+  padding-bottom: clamp(20px, 3vw, 36px);
+}
+
+body[data-view='loan'] .detail-hero .page-title {
+  font-size: clamp(2.6rem, 5vw, 4.8rem);
+}
+
+body[data-view='loan'] .detail-hero__lead {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+body[data-view='loan'] .detail-hero .hero__buttons {
+  margin-top: 18px;
+  gap: 10px;
+}
+
+body[data-view='loan'] .detail-hero .hero__buttons .btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: 0.8rem;
+}
+
+body[data-view='loan'] .detail-hero__visual {
+  aspect-ratio: 16 / 9;
+}
+
+body[data-view='loan'] .detail-grid {
+  gap: clamp(20px, 3vw, 48px);
+}
+
+body[data-view='loan'] .detail-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+body[data-view='loan'] .detail-card {
+  min-height: 0;
+  gap: 2px 10px;
+  padding: 14px 16px;
+}
+
+body[data-view='loan'] .detail-card__num {
+  font-size: 0.75rem;
+}
+
+body[data-view='loan'] .detail-card p {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+body[data-view='loan'] .detail-info-grid {
+  gap: 12px;
+  margin-top: 18px;
+}
+
+body[data-view='loan'] .detail-info-card {
+  padding: 18px;
+}
+
+body[data-view='loan'] .detail-info-card__head {
+  margin-bottom: 12px;
+}
+
+body[data-view='loan'] .detail-info-card__icon {
+  width: 34px;
+  height: 34px;
+  font-size: 0.8rem;
+}
+
+body[data-view='loan'] .detail-info-card h3 {
+  font-size: 1.2rem;
+}
+
+body[data-view='loan'] .detail-check-list {
+  gap: 8px;
+}
+
+body[data-view='loan'] .detail-check-list li {
+  padding-left: 20px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+body[data-view='loan'] .detail-disclaimer {
+  margin-top: 16px;
+}
+
+body[data-view='loan'] .aside-card {
+  top: 90px;
+  padding: 20px;
+}
+
+body[data-view='loan'] .aside-card h2,
+body[data-view='loan'] .aside-card h3 {
+  margin-bottom: 8px;
+  font-size: 1.4rem;
+}
+
+body[data-view='loan'] .aside-card p {
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+body[data-view='loan'] .aside-card .field + .field {
+  margin-top: 10px;
+}
+
+body[data-view='loan'] .aside-card .field input:not([type='checkbox']),
+body[data-view='loan'] .aside-card .field select {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.86rem;
+}
+
+body[data-view='loan'] .aside-card .checkbox {
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+body[data-view='loan'] .aside-card .btn {
+  min-height: 44px;
+  margin-top: 12px;
+}
+
+body[data-view='loan'] .aside-card > .disclaimer {
+  margin-top: 10px;
+  font-size: 0.75rem;
+}
+
+body[data-view='loan'] #relatedProducts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+body[data-view='loan'] #relatedProducts .calc-tile,
+body[data-view='guide'] #relatedGuides .calc-tile,
+body[data-view='calculator'] .section--paper .calc-tile {
+  gap: 6px;
+  min-height: 0;
+  padding: 16px;
+}
+
+body[data-view='loan'] #relatedProducts .calc-tile h3,
+body[data-view='guide'] #relatedGuides .calc-tile h3,
+body[data-view='calculator'] .section--paper .calc-tile h3 {
+  font-size: 1.05rem;
+}
+
+body[data-view='loan'] #relatedProducts .calc-tile p,
+body[data-view='guide'] #relatedGuides .calc-tile p,
+body[data-view='calculator'] .section--paper .calc-tile p {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+/* Guide detail --------------------------------------------------------- */
+
+body[data-view='guide'] .article-layout {
+  gap: clamp(20px, 3vw, 48px);
+}
+
+body[data-view='guide'] .article-cover {
+  aspect-ratio: 21 / 9;
+  margin-bottom: 20px;
+}
+
+body[data-view='guide'] .prose p {
+  margin-bottom: 0.9em;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+body[data-view='guide'] .prose h2,
+body[data-view='guide'] .prose h3 {
+  margin: 1.2em 0 0.4em;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+}
+
+body[data-view='guide'] .prose li {
+  margin-bottom: 0.3em;
+}
+
+body[data-view='guide'] .section-lead {
+  margin-top: 14px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+body[data-view='guide'] .article-side,
+body[data-view='guide'] .article-layout .aside-card {
+  padding: 18px;
+}
+
+body[data-view='guide'] .article-side h3,
+body[data-view='guide'] .article-layout .aside-card h2,
+body[data-view='guide'] .article-layout .aside-card h3 {
+  margin-bottom: 10px;
+  font-size: 1.2rem;
+}
+
+body[data-view='guide'] .article-side p,
+body[data-view='guide'] .article-layout .aside-card p {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+body[data-view='guide'] .article-layout .aside-card {
+  position: static;
+  margin-top: 20px;
+}
+
+body[data-view='guide'] .article-layout .aside-card .btn {
+  min-height: 44px;
+  margin-top: 8px;
+}
+
+body[data-view='guide'] #relatedGuides {
+  display: flex;
+  grid-template-columns: none;
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+body[data-view='guide'] #relatedGuides .calc-tile {
+  flex: 0 0 min(74%, 230px);
+  scroll-snap-align: start;
+}
+
+/* Calculator detail ---------------------------------------------------- */
+
+body[data-view='calculator'] .calc-tabs {
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+body[data-view='calculator'] .calc-shell {
+  gap: clamp(16px, 2vw, 32px);
+}
+
+body[data-view='calculator'] .calc-panel,
+body[data-view='calculator'] .result__inner {
+  padding: clamp(18px, 2.4vw, 28px);
+}
+
+body[data-view='calculator'] .card__title,
+body[data-view='calculator'] .calc-panel h2,
+body[data-view='calculator'] .calc-panel h3 {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+}
+
+body[data-view='calculator'] .calc-panel__intro {
+  margin-bottom: 16px;
+  font-size: 0.78rem;
+}
+
+body[data-view='calculator'] .control {
+  margin-bottom: 14px;
+}
+
+body[data-view='calculator'] .control__head {
+  margin-bottom: 5px;
+}
+
+body[data-view='calculator'] .control__value,
+body[data-view='calculator'] .control__value input {
+  font-size: 1.15rem;
+}
+
+body[data-view='calculator'] .control__value input {
+  padding: 2px 0;
+}
+
+body[data-view='calculator'] .control input[type='range'] {
+  height: 30px;
+}
+
+body[data-view='calculator'] .result__value {
+  margin: 8px 0 4px;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+}
+
+body[data-view='calculator'] .result__sub {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+body[data-view='calculator'] .result__bar {
+  height: 6px;
+  margin: 16px 0 10px;
+}
+
+body[data-view='calculator'] .result__legend {
+  gap: 6px 16px;
+}
+
+body[data-view='calculator'] .result__rows {
+  margin-top: 16px;
+}
+
+body[data-view='calculator'] .result__row {
+  padding: 8px 0;
+  font-size: 0.78rem;
+}
+
+body[data-view='calculator'] .result__note {
+  margin-top: 12px;
+  font-size: 0.75rem;
+}
+
+body[data-view='calculator'] .calc-alert {
+  margin-top: 10px;
+  padding: 8px 10px;
+  font-size: 0.75rem;
+}
+
+body[data-view='calculator'] .section-head {
+  margin-bottom: 20px;
+}
+
+body[data-view='calculator'] .section--paper .grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  body[data-view='loan'] .detail-hero__visual {
+    aspect-ratio: 2 / 1;
+  }
+  body[data-view='guide'] .article-cover {
+    aspect-ratio: 24 / 10;
+  }
+}
+
+@media (max-width: 640px) {
+  body[data-view='loan'] .detail-hero__visual,
+  body[data-view='guide'] .article-cover {
+    aspect-ratio: 24 / 9;
+  }
+  body[data-view='loan'] .detail-card {
+    padding: 12px;
+  }
+  body[data-view='loan'] #relatedProducts {
+    display: flex;
+    grid-template-columns: none;
+    gap: 10px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  body[data-view='loan'] #relatedProducts .calc-tile {
+    flex: 0 0 min(74%, 240px);
+    scroll-snap-align: start;
+  }
+  body[data-view='calculator'] .calc-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+  body[data-view='calculator'] .calc-tab {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+  body[data-view='calculator'] .control input[type='range'] {
+    height: 36px;
+  }
+  body[data-view='calculator'] .control input[type='range']::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+    margin-top: -9.5px;
+  }
+  body[data-view='calculator'] .control input[type='range']::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+  }
+  body[data-view='calculator'] .section--paper .grid--3 {
+    display: flex;
+    grid-template-columns: none;
+    gap: 10px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  body[data-view='calculator'] .section--paper .calc-tile {
+    flex: 0 0 min(74%, 230px);
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 640px) {
+  body[data-view='loan'] .detail-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-view='loan'] .detail-info-card {
+    padding: 14px;
+  }
+  body[data-view='loan'] .detail-info-card__head {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  body[data-view='loan'] .detail-info-card__icon {
+    width: 30px;
+    height: 30px;
+    font-size: 0.72rem;
+  }
+  body[data-view='loan'] .detail-info-card .tag {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+  }
+  body[data-view='loan'] .detail-info-card h3 {
+    font-size: 1rem;
+  }
+  body[data-view='loan'] .detail-check-list li {
+    padding-left: 18px;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+  body[data-view='loan'] .detail-check-list li::before {
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 480px) {
+  body[data-view='loan'] .detail-hero__grid {
+    grid-template-columns: 1fr;
+  }
+  body[data-view='loan'] .detail-hero__grid,
+  body[data-view='guide'] .page-hero,
+  body[data-view='calculator'] .page-hero {
+    padding-top: calc(var(--topbar-h) + var(--header-h) + var(--ticker-h) + 12px);
+    padding-bottom: 12px;
+  }
+  body[data-view='loan'] .detail-hero__visual {
+    display: none;
+  }
+  body[data-view='loan'] .detail-hero .hero__buttons {
+    margin-top: 12px;
+  }
+  body[data-view='guide'] .page-title {
+    font-size: 2.1rem;
+  }
+  body[data-view='loan'] .breadcrumbs a,
+  body[data-view='guide'] .breadcrumbs a,
+  body[data-view='calculator'] .breadcrumbs a {
+    min-width: 0;
+    min-height: 0;
+    padding-block: 0;
+  }
+  body[data-view='loan'] .aside-card .field {
+    gap: 4px;
+  }
+  body[data-view='loan'] .aside-card h3 {
+    font-size: 1.25rem;
+    line-height: 1.1;
+  }
+  body[data-view='loan'] .aside-card p {
+    margin: 0 0 8px;
+  }
+  body[data-view='loan'] .aside-card .btn {
+    margin-top: 10px;
+  }
+  body[data-view='guide'] #relatedGuides .calc-tile {
+    flex-basis: min(92%, 320px);
+  }
+  body[data-view='calculator'] .control__value input {
+    height: 40px;
+    min-height: 0;
+  }
+  body[data-view='calculator'] .result__row {
+    padding: 5px 0;
+  }
+  body[data-view='calculator'] .result__note {
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 340px) {
+  body[data-view='loan'] .detail-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lender detail -------------------------------------------------------- */
+
+body[data-view='lender'] .section {
+  padding-block: clamp(40px, 5vw, 72px);
+}
+
+body[data-view='lender'] .eyebrow {
+  margin-bottom: 12px;
+}
+
+body[data-view='lender'] .section-title {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+}
+
+body[data-view='lender'] .breadcrumbs {
+  margin-bottom: 14px;
+}
+
+body[data-view='lender'] .detail-hero__grid {
+  min-height: 0;
+  gap: clamp(18px, 3vw, 44px);
+  padding-top: calc(var(--topbar-h) + var(--header-h) + var(--ticker-h) + clamp(20px, 3vw, 40px));
+  padding-bottom: clamp(20px, 3vw, 36px);
+}
+
+body[data-view='lender'] .detail-hero .page-title {
+  font-size: clamp(2.6rem, 5vw, 4.8rem);
+}
+
+body[data-view='lender'] .detail-hero__lead {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+body[data-view='lender'] .detail-hero .hero__buttons {
+  margin-top: 18px;
+  gap: 10px;
+}
+
+body[data-view='lender'] .detail-hero .hero__buttons .btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: 0.8rem;
+}
+
+body[data-view='lender'] .lender-profile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg) 0 var(--r-lg) 0;
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+
+body[data-view='lender'] .lender-profile__mark {
+  color: var(--navy);
+  font-family: var(--serif);
+  font-size: clamp(3rem, 8vw, 5rem);
+}
+
+body[data-view='lender'] .lender-profile__logo {
+  width: auto;
+  height: auto;
+  max-width: 78%;
+  max-height: 70%;
+  object-fit: contain;
+}
+
+body[data-view='lender'] .lender-profile__note {
+  position: absolute;
+  bottom: 14px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body[data-view='lender'] .detail-grid {
+  gap: clamp(20px, 3vw, 48px);
+}
+
+body[data-view='lender'] .detail-info-grid {
+  gap: 12px;
+  margin-top: 18px;
+}
+
+body[data-view='lender'] .lender-detail__facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body[data-view='lender'] .lender-detail__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body[data-view='lender'] .detail-info-card {
+  padding: 18px;
+}
+
+body[data-view='lender'] .detail-info-card__head {
+  margin-bottom: 10px;
+}
+
+body[data-view='lender'] .detail-info-card__icon {
+  width: 34px;
+  height: 34px;
+  font-size: 0.8rem;
+}
+
+body[data-view='lender'] .detail-info-card h3 {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+body[data-view='lender'] .detail-check-list {
+  gap: 8px;
+}
+
+body[data-view='lender'] .detail-check-list li {
+  padding-left: 20px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+body[data-view='lender'] .lender-card__tags span {
+  font-size: 0.72rem;
+}
+
+body[data-view='lender'] .detail-disclaimer {
+  margin-top: 16px;
+}
+
+body[data-view='lender'] .aside-card {
+  top: 90px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 20px;
+}
+
+body[data-view='lender'] .aside-card h3 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+body[data-view='lender'] .aside-card p {
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+body[data-view='lender'] .aside-card .btn {
+  min-height: 44px;
+}
+
+body[data-view='lender'] #relatedLenders {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+body[data-view='lender'] #relatedLenders .calc-tile {
+  gap: 6px;
+  min-height: 0;
+  padding: 16px;
+}
+
+body[data-view='lender'] #relatedLenders .calc-tile h3 {
+  font-size: 1.05rem;
+}
+
+body[data-view='lender'] #relatedLenders .calc-tile p {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 900px) {
+  body[data-view='lender'] .lender-profile {
+    aspect-ratio: 2 / 1;
+  }
+  body[data-view='lender'] .lender-detail__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  body[data-view='lender'] .lender-detail__grid {
+    grid-template-columns: 1fr;
+  }
+  body[data-view='lender'] .detail-info-card {
+    padding: 14px;
+  }
+  body[data-view='lender'] .detail-info-card__head {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  body[data-view='lender'] .detail-info-card__icon {
+    width: 30px;
+    height: 30px;
+    font-size: 0.72rem;
+  }
+  body[data-view='lender'] .detail-check-list li {
+    padding-left: 18px;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+  body[data-view='lender'] #relatedLenders {
+    display: flex;
+    grid-template-columns: none;
+    gap: 10px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+  }
+  body[data-view='lender'] #relatedLenders .calc-tile {
+    flex: 0 0 min(74%, 230px);
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 480px) {
+  body[data-view='lender'] .detail-hero__grid {
+    grid-template-columns: 1fr;
+    padding-top: calc(var(--topbar-h) + var(--header-h) + var(--ticker-h) + 12px);
+    padding-bottom: 12px;
+  }
+  body[data-view='lender'] .lender-profile {
+    display: none;
+  }
+  body[data-view='lender'] .detail-hero .page-title {
+    font-size: 2.1rem;
+  }
+  body[data-view='lender'] .breadcrumbs a {
+    min-width: 0;
+    min-height: 0;
+    padding-block: 0;
+  }
+  body[data-view='lender'] .detail-hero .hero__buttons {
+    margin-top: 12px;
+  }
+  body[data-view='lender'] .lender-detail__facts {
+    gap: 8px;
+  }
+  body[data-view='lender'] .detail-info-card {
+    padding: 12px;
+  }
+  body[data-view='lender'] .detail-info-card h3 {
+    font-size: 0.94rem;
+  }
+  body[data-view='lender'] #relatedLenders .calc-tile {
+    flex-basis: min(92%, 300px);
+  }
+}

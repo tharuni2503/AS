@@ -93,7 +93,7 @@ All maths is pure and lives in `public/assets/js/finance.js`. The UI in `calcula
 
 ## Assistant
 
-`Ask AI` is **frontend-only**. It matches questions against published content in `content.js` and clearly identifies itself as an offline knowledge assistant. There is no model call, no API key and no conversation storage. See [AI_FALLBACK.md](AI_FALLBACK.md).
+`Ask AI` is a **site guide** built from published content across `content.js` — products, lenders, guides, calculators, FAQs, policies and contact details. It has no model call, no API key and no conversation storage. Unknown questions are routed to an advisor instead of being guessed. See [AI_FALLBACK.md](AI_FALLBACK.md).
 
 ## Deployment
 

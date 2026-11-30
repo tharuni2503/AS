@@ -1,5 +1,6 @@
 // Interaction layer: navigation, accordions, lender directory, gallery, forms.
-import { LENDERS, LENDER_CATEGORIES, BUSINESS, FORM } from './content.js';
+import { LENDERS, LENDER_CATEGORIES, LENDER_PRODUCT_LABELS, BUSINESS, FORM } from './content.js';
+import { darken } from './lender-view.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -21,12 +22,152 @@ function initChrome() {
   };
   toggle?.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
   mobileNav?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
+  document.querySelector('[data-menu-close]')?.addEventListener('click', () => setMenu(false));
+
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.body.classList.contains('menu-open')) setMenu(false);
   });
   window.addEventListener('resize', () => {
     if (window.innerWidth > 900) setMenu(false);
   });
+}
+
+function initNavMenus() {
+  const groups = [...document.querySelectorAll('.nav__item--menu, .mobile-nav__group')];
+  if (!groups.length) return;
+
+  const control = (group) => group.querySelector(
+    ':scope > .nav__toggle, :scope > .mobile-nav__row > .mobile-nav__toggle'
+  );
+  const menu = (group) => group.querySelector(':scope > .nav__menu, :scope > .mobile-nav__sub');
+  const label = (group) => {
+    const node = group.querySelector('.mobile-nav__label') || group.querySelector('.nav__link, .mobile-nav__row > a');
+    return (node?.textContent || 'menu').trim();
+  };
+
+  const apply = (group, open) => {
+    const button = control(group);
+    const panel = menu(group);
+    group.classList.toggle('is-open', open);
+    if (button) {
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', `${open ? 'Close' : 'Open'} ${label(group)} menu`);
+    }
+    if (panel) panel.hidden = !open;
+  };
+
+  const closeOthers = (active) => groups.forEach((group) => {
+    if (group !== active) apply(group, false);
+  });
+
+  groups.forEach((group) => {
+    const button = control(group);
+    button?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      closeOthers(group);
+      apply(group, open);
+    });
+
+    if (group.classList.contains('nav__item--menu')) {
+      group.addEventListener('mouseenter', () => {
+        closeOthers(group);
+        apply(group, true);
+      });
+      group.addEventListener('mouseleave', () => apply(group, false));
+      group.addEventListener('focusin', () => {
+        closeOthers(group);
+        apply(group, true);
+      });
+    }
+
+    group.addEventListener('focusout', (event) => {
+      if (!group.contains(event.relatedTarget)) apply(group, false);
+    });
+    group.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      apply(group, false);
+      button?.focus();
+    });
+    menu(group)?.addEventListener('click', () => apply(group, false));
+  });
+
+  document.addEventListener('click', (event) => {
+    groups.forEach((group) => {
+      if (!group.contains(event.target)) apply(group, false);
+    });
+  });
+}
+
+function initShowMore() {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-show-more]').forEach((button) => {
+    const target = document.getElementById(button.dataset.showMore);
+    if (!target) return;
+    const cards = [...target.querySelectorAll('.loan-card')];
+    const pageSize = 4;
+    if (cards.length <= pageSize) {
+      button.hidden = true;
+      return;
+    }
+    const label = button.querySelector('.show-more__label');
+    let expanded = Boolean(reduce);
+
+    const apply = () => {
+      cards.forEach((card, index) => {
+        card.hidden = !expanded && index >= pageSize;
+      });
+      button.hidden = expanded;
+      button.setAttribute('aria-expanded', String(expanded));
+      if (label) label.textContent = expanded
+        ? 'Show fewer products'
+        : `Show ${cards.length - pageSize} more products`;
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    button.addEventListener('click', () => {
+      expanded = !expanded;
+      apply();
+    });
+    apply();
+  });
+}
+
+function initProfileRails() {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-profile-rail]').forEach((rail) => {
+    const shell = rail.closest('.profile-rail');
+    const prev = shell?.querySelector('[data-profile-prev]');
+    const next = shell?.querySelector('[data-profile-next]');
+    if (!shell || !prev || !next) return;
+
+    const update = () => {
+      const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      prev.disabled = rail.scrollLeft <= 2;
+      next.disabled = rail.scrollLeft >= max - 2;
+    };
+    const scroll = (direction) => {
+      rail.scrollBy({
+        left: direction * Math.max(180, rail.clientWidth * 0.8),
+        behavior: reduce ? 'auto' : 'smooth'
+      });
+    };
+
+    prev.addEventListener('click', () => scroll(-1));
+    next.addEventListener('click', () => scroll(1));
+    rail.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
+}
+
+function initFooterGroups() {
+  const groups = [...document.querySelectorAll('.site-footer__group')];
+  if (!groups.length) return;
+  const mobile = window.matchMedia('(max-width: 640px)');
+  const apply = () => groups.forEach((group) => { group.open = !mobile.matches; });
+  apply();
+  mobile.addEventListener?.('change', apply);
 }
 
 function initAccordions() {
@@ -40,44 +181,22 @@ function initAccordions() {
   });
 }
 
-function darken(hex, factor = 0.68) {
-  const clean = String(hex || '').replace('#', '');
-  if (!/^[0-9a-f]{6}$/i.test(clean)) return '#14243a';
-  return `#${[0, 2, 4].map((index) => Math.round(parseInt(clean.slice(index, index + 2), 16) * factor)
-    .toString(16).padStart(2, '0')).join('')}`;
-}
-
-const LENDER_PRODUCT_LABELS = {
-  home: 'Home', lap: 'LAP', personal: 'Personal', business: 'Business',
-  education: 'Education', plot: 'Plot', car: 'Car', vehicle: 'Vehicle',
-  gold: 'Gold', transfer: 'Balance transfer', msme: 'MSME'
-};
-
-function lenderCard(lender, index) {
+function lenderCard(lender) {
   const category = LENDER_CATEGORIES[lender.category] || lender.category;
   const productNames = lender.products.map((slug) => LENDER_PRODUCT_LABELS[slug] || slug);
   const search = [lender.name, category, ...lender.benefits, ...productNames].join(' ').toLowerCase();
   const preview = productNames.slice(0, 3).map((name) => `<span>${escape(name)}</span>`).join('')
     + (productNames.length > 3 ? `<span class="lender-card__more-tag">+${productNames.length - 3}</span>` : '');
-  const facts = [
-    ['Interest rate', lender.rate],
-    ['Tenure', lender.tenure],
-    ['Loan amount', lender.amount],
-    ['Processing / charges', lender.fee],
-    ...(lender.emi ? [['Indicative EMI / ₹1L', lender.emi]] : [])
-  ].map(([label, value]) => `<div class="lender-card__fact"><small>${escape(label)}</small><b>${escape(value)}</b></div>`).join('');
-  const benefits = lender.benefits.map((b) => `<li>${escape(b)}</li>`).join('');
-  const tags = productNames.map((name) => `<span>${escape(name)}</span>`).join('');
-  const detailsId = `lender-details-${index}`;
+  const profileUrl = `lender-detail.html?lender=${encodeURIComponent(lender.slug)}`;
   const logo = lender.logo
     ? `<span class="lender-card__logo" data-initials="${escape(lender.initials)}" data-color="${escape(darken(lender.color))}"><img src="${escape(lender.logo)}" alt="${escape(lender.name)} logo" loading="lazy" decoding="async" /></span>`
     : `<span class="lender-card__logo lender-card__logo--mark" style="background:${darken(lender.color)}" aria-hidden="true">${escape(lender.initials)}</span>`;
-  return `<article class="lender-card" data-category="${escape(lender.category)}" data-search="${escape(search)}">
+  return `<article class="lender-card" data-category="${escape(lender.category)}" data-search="${escape(search)}" data-slug="${escape(lender.slug)}">
     <div class="lender-card__row">
       <div class="lender-card__main">
         ${logo}
         <div class="lender-card__title">
-          <h3>${escape(lender.name)}</h3>
+          <h3><a href="${profileUrl}">${escape(lender.name)}</a></h3>
           <span class="lender-card__badge lender-card__badge--${escape(lender.category)}">${escape(category)}</span>
           ${preview ? `<div class="lender-card__preview" aria-label="Loan types">${preview}</div>` : ''}
         </div>
@@ -87,18 +206,12 @@ function lenderCard(lender, index) {
         <span class="lender-card__meta-item"><small>Tenure</small><b>${escape(lender.tenure)}</b></span>
       </div>
       <div class="lender-card__actions">
-        <button class="lender-card__details-btn" type="button" aria-expanded="false" aria-controls="${detailsId}">
-          <span class="lender-card__details-label">Details</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
+        <a class="lender-card__details-btn" href="${profileUrl}" aria-label="View the ${escape(lender.name)} lender profile">
+          <span class="lender-card__details-label">View profile</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 14 0m-6-6 6 6-6 6"/></svg>
+        </a>
         <a class="lender-card__cta" href="contact.html#enquiry" aria-label="Check options with ${escape(lender.name)}">Check options <span aria-hidden="true">→</span></a>
       </div>
-    </div>
-    <div class="lender-card__details" id="${detailsId}" hidden>
-      <div class="lender-card__facts">${facts}</div>
-      ${benefits ? `<ul class="lender-card__benefits">${benefits}</ul>` : ''}
-      ${tags ? `<div class="lender-card__tags" aria-label="Products">${tags}</div>` : ''}
-      <p class="lender-card__note">Eligibility, rates and charges vary by lender, profile and product. Final terms are subject to lender assessment.</p>
     </div>
   </article>`;
 }
@@ -119,16 +232,6 @@ function initDirectory() {
         wrap.textContent = wrap.dataset.initials || '';
       }, { once: true });
     });
-    grid.querySelectorAll('.lender-card__details-btn').forEach((button) => {
-      button.addEventListener('click', () => {
-        const card = button.closest('.lender-card');
-        const panel = document.getElementById(button.getAttribute('aria-controls'));
-        const expanded = card.classList.toggle('is-open');
-        button.setAttribute('aria-expanded', String(expanded));
-        button.querySelector('.lender-card__details-label').textContent = expanded ? 'Hide details' : 'Details';
-        if (panel) panel.hidden = !expanded;
-      });
-    });
     const search = root.querySelector('.lender-search');
     const tabs = [...root.querySelectorAll('.filter-tab')];
     const more = root.querySelector('[data-lender-more]');
@@ -136,8 +239,18 @@ function initDirectory() {
     const count = root.querySelector('[data-lender-count]');
     if (count) count.setAttribute('aria-live', 'polite');
     if (empty) empty.setAttribute('role', 'status');
-    let filter = 'all';
-    let visible = 9;
+    const isHome = document.body.dataset.page === 'home';
+    const pageSize = isHome ? 4 : 9;
+    const requestedFilter = new URLSearchParams(window.location.search).get('category');
+    const validFilters = tabs.map((tab) => tab.dataset.filter);
+    let filter = validFilters.includes(requestedFilter) ? requestedFilter : 'all';
+    let visible = pageSize;
+    let firstApply = true;
+    tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.filter === filter)));
+    const running = new WeakMap();
+    const canSettle = isHome
+      && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      && typeof Element.prototype.animate === 'function';
 
     const apply = () => {
       const term = (search?.value || '').trim().toLowerCase();
@@ -147,7 +260,22 @@ function initDirectory() {
         return matchesFilter && matchesSearch;
       });
       const shown = Math.min(visible, eligibleCards.length);
-      cards.forEach((card) => { card.hidden = !eligibleCards.slice(0, shown).includes(card); });
+      const shownCards = eligibleCards.slice(0, shown);
+      cards.forEach((card) => { card.hidden = !shownCards.includes(card); });
+      if (canSettle && !firstApply) {
+        shownCards.forEach((card, index) => {
+          running.get(card)?.cancel();
+          running.set(card, card.animate([
+            { opacity: 0.4, transform: 'translateY(10px) scale(0.985)' },
+            { opacity: 1, transform: 'none' }
+          ], {
+            duration: 420,
+            delay: Math.min(index, 8) * 24,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }));
+        });
+      }
+      firstApply = false;
       if (count) count.textContent = `Showing ${shown} of ${eligibleCards.length} lenders`;
       if (empty) empty.hidden = shown !== 0;
       if (more) more.hidden = shown >= eligibleCards.length;
@@ -155,12 +283,12 @@ function initDirectory() {
 
     tabs.forEach((tab) => tab.addEventListener('click', () => {
       filter = tab.dataset.filter || 'all';
-      visible = 9;
+      visible = pageSize;
       tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
       apply();
     }));
-    search?.addEventListener('input', () => { visible = 9; apply(); });
-    more?.addEventListener('click', () => { visible += 9; apply(); });
+    search?.addEventListener('input', () => { visible = pageSize; apply(); });
+    more?.addEventListener('click', () => { visible += pageSize; apply(); });
     apply();
   });
 }
@@ -418,10 +546,77 @@ function initPageTransitions() {
   window.addEventListener('pageshow', () => document.body.classList.remove('page-leaving'));
 }
 
+function initTestimonialDeck() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const deck = document.querySelector('[data-testimonial-deck]');
+  if (!deck) return;
+  const cards = [...deck.querySelectorAll('[data-deck-card]')];
+  if (!cards.length) return;
+
+  let active = 0;
+  let stageHeight = 0;
+  const count = deck.querySelector('[data-deck-count]');
+  const pad = (value) => String(value).padStart(2, '0');
+
+  // Absolute cards need the stage to reserve the tallest quote. Measuring the
+  // cards keeps long testimonials off the controls on narrow screens.
+  const sizeStage = () => {
+    const tallest = Math.ceil(cards.reduce((max, card) => Math.max(max, card.offsetHeight), 0));
+    if (!tallest || tallest === stageHeight) return;
+    stageHeight = tallest;
+    deck.style.setProperty('--deck-stage-height', `${tallest}px`);
+  };
+
+  const render = () => {
+    const total = cards.length;
+    cards.forEach((card, index) => {
+      let offset = index - active;
+      if (offset > total / 2) offset -= total;
+      if (offset < -total / 2) offset += total;
+      const distance = Math.abs(offset);
+      card.style.setProperty('--offset', offset);
+      card.style.setProperty('--dist', distance);
+      card.setAttribute('aria-hidden', String(distance > 0));
+    });
+    if (count) count.textContent = `${pad(active + 1)} / ${pad(total)}`;
+  };
+
+  // Place the first card before enabling transitions; otherwise the opening
+  // slide briefly pushes the deck outside the viewport on small screens.
+  cards.forEach((card) => { card.style.transition = 'none'; });
+  deck.classList.add('is-ready');
+  render();
+  sizeStage();
+  void deck.offsetWidth;
+  cards.forEach((card) => { card.style.transition = ''; });
+
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(sizeStage);
+    cards.forEach((card) => observer.observe(card));
+  } else {
+    window.addEventListener('resize', sizeStage, { passive: true });
+  }
+  document.fonts?.ready?.then(sizeStage).catch(() => {});
+
+  deck.querySelector('[data-deck-prev]')?.addEventListener('click', () => {
+    active = (active - 1 + cards.length) % cards.length;
+    render();
+  });
+  deck.querySelector('[data-deck-next]')?.addEventListener('click', () => {
+    active = (active + 1) % cards.length;
+    render();
+  });
+}
+
 export function initUI() {
   initChrome();
+  initNavMenus();
   initAccordions();
   initDirectory();
+  initShowMore();
+  initProfileRails();
+  initFooterGroups();
   initForms();
   initPageTransitions();
+  initTestimonialDeck();
 }

@@ -12,6 +12,7 @@ import {
   BUSINESS, PRODUCTS, SPECIAL_PROFILES, LENDERS, TESTIMONIALS,
   FAQS, GUIDES, IMAGES, HOME_LOAN_IMAGES, LEGAL, IMAGE_SIZES, LENDER_DISCLAIMER
 } from '../public/assets/js/content.js';
+import { buildLenderFallback } from '../public/assets/js/lender-view.js';
 import {
   emi, affordability, downPayment, balanceTransfer,
   amortizationSchedule, formatINR, formatCompactINR
@@ -34,6 +35,8 @@ function checkContent() {
   assert.ok(GUIDES.length >= 6, 'At least 6 published guides are required');
   assert.equal(new Set(PRODUCTS.map((p) => p.slug)).size, PRODUCTS.length, 'Product slugs must be unique');
   assert.equal(new Set(GUIDES.map((g) => g.slug)).size, GUIDES.length, 'Guide slugs must be unique');
+  assert.equal(new Set(LENDERS.map((l) => l.slug)).size, LENDERS.length, 'Lender slugs must be unique');
+  assert.ok(LENDERS.every((l) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(l.slug)), 'Lender slugs must be URL-safe');
 
   const counts = LENDERS.reduce((acc, lender) => {
     acc[lender.category] = (acc[lender.category] || 0) + 1;
@@ -91,7 +94,10 @@ function checkAssets() {
     for (const match of source.matchAll(/assets\/img\/([a-z0-9/-]+\.(?:webp|jpg|png))/g)) expected.add(match[1]);
   };
   for (const file of fs.readdirSync(pub).filter((name) => name.endsWith('.html'))) collect(file);
-  for (const file of ['assets/js/content.js', 'assets/js/render.js', 'assets/js/pages.js']) collect(file);
+  for (const file of [
+    'assets/js/content.js', 'assets/js/render.js', 'assets/js/pages.js',
+    'assets/js/ui.js', 'assets/js/lender-view.js'
+  ]) collect(file);
 
   Object.values(IMAGES.products).forEach((file) => expected.add(file));
   Object.values(IMAGES.guides).forEach((file) => expected.add(file));
@@ -140,11 +146,22 @@ function checkAdmin() {
     'login-screen', 'login-form', 'login-email', 'login-password', 'login-password-toggle',
     'forgot-password-btn', 'forgot-panel', 'reset-panel', 'admin-app', 'admin-sidebar',
     'toast-host', 'modal-overlay', 'lead-drawer', 'drawer-overlay',
-    'view-overview', 'view-leads', 'view-notifications', 'view-applications', 'view-analytics',
-    'view-customers', 'view-partners', 'view-content', 'view-audit', 'view-settings',
-    'view-followups', 'view-products', 'view-reports', 'view-funnel', 'view-recovery',
-    'view-marketing', 'view-growth'
+    'view-overview', 'view-leads', 'view-followups', 'view-notifications',
+    'view-analytics', 'view-content', 'view-partners', 'view-products',
+    'view-audit', 'view-settings', 'products-search', 'partners-search',
+    'content-products-search'
   ].forEach((id) => assert.ok(html.includes(`id="${id}"`), `Admin element #${id} missing`));
+
+  assert.ok(!html.includes('id="notif-btn"'), 'Topbar notification bell must be removed');
+  assert.ok(!html.includes('id="notif-menu"'), 'Topbar notification menu must be removed');
+
+  [
+    'applications', 'customers', 'reports', 'funnel', 'recovery',
+    'marketing', 'growth'
+  ].forEach((view) => {
+    assert.ok(!html.includes(`id="view-${view}"`), `Non-enquiry admin view #view-${view} must be removed`);
+    assert.ok(!html.includes(`data-view="${view}"`), `Non-enquiry admin navigation for ${view} must be removed`);
+  });
 
   assert.match(proCss, /body/, 'Admin base stylesheet is empty');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/, 'Admin reduced-motion rules missing');
@@ -153,6 +170,9 @@ function checkAdmin() {
   assert.match(dateJs, /ASDateFormat/, 'Admin date helper missing');
   assert.match(adminCalculatorJs, /data-calc-tabs/, 'Admin calculator dependency missing');
   assert.match(syncJs, /api\/admin\/store/, 'Admin content sync missing');
+  ['partnerSearch', 'productSearch', 'contentProductSearch', 'fetch-google-reviews-btn', 'publish-google-review'].forEach((needle) => {
+    assert.ok(js.includes(needle), `Admin website management wiring missing: ${needle}`);
+  });
 
   ['admin', 'super_admin', 'staff'].forEach((role) => {
     assert.ok(js.includes(`'${role}'`), `Admin role allowlist is missing ${role}`);
@@ -164,12 +184,17 @@ function checkAdmin() {
   assert.match(backendJs, /localStorage\.removeItem\(TOKEN_KEY\)/, 'Legacy token cleanup missing');
   assert.ok(!/(demo@example|admin123|password123|test@test)/i.test(`${html}\n${client}`), 'Demo credential found in admin files');
 
+  ['Full name', 'Mobile number', 'Email address', 'Product of interest', 'Loan amount', 'Employment profile', 'City', 'Anything else we should know?', 'Consent', 'Source', 'Submission ID', 'Received'].forEach((label) => {
+    assert.ok(html.includes(`>${label}<`), `Enquiry list is missing the ${label} column`);
+    assert.ok(js.includes(label), `Enquiry details are missing the ${label} field`);
+  });
+
   const clientEndpoints = [
     'api/login', 'api/admin/session-status', 'api/logout', 'api/forgot-password',
     'api/reset-password', 'api/change-password', 'api/enquiries', 'api/follow-ups',
     'api/admin/analytics', 'api/admin/notifications', 'api/admin/leads',
     'api/admin/applications', 'api/admin/google-reviews', 'api/admin/resolve-logo',
-    'api/admin/import-article', 'api/admin/store', 'api/content', 'api/users',
+    'api/admin/store', 'api/content', 'api/users',
     'api/sessions', 'api/sessions/revoke-others', 'api/audit'
   ];
   const serverEndpoints = clientEndpoints.map((path) => `/${path}`);
@@ -276,6 +301,12 @@ function checkStaticFallbacks() {
   }
   const guide = read('guide.html');
   assert.ok(guide.includes(JSON.stringify(fallback).replace(/</g, '\\u003c')), 'Guide static fallback map is stale');
+
+  const lenderDetail = read('lender-detail.html');
+  assert.ok(
+    lenderDetail.includes(JSON.stringify(buildLenderFallback()).replace(/</g, '\\u003c')),
+    'Lender detail static fallback map is stale'
+  );
 }
 
 checkContent();

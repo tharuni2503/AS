@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <script>document.documentElement.classList.add('js');</script>
+  <style>
+    html.js:not(.auth-ready) .login-screen,
+    html.js:not(.auth-ready) #admin-app { display: none !important; }
+    html.js:not(.auth-ready) .auth-boot { display: flex; }
+  </style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard | AS Financial Services and Solutions</title>
   <meta name="description" content="Private admin dashboard for AS Financial Services and Solutions.">
@@ -24,14 +30,21 @@
 <body>
   <a class="skip-link" href="#login-email">Skip to sign in</a>
 
+  <!-- Shown only while JavaScript verifies an existing session, so the
+       sign-in screen never flashes before the dashboard (and vice versa). -->
+  <div class="auth-boot" id="auth-boot" role="status" aria-live="polite">
+    <span class="auth-boot__spinner" aria-hidden="true"></span>
+    <span>Checking your session…</span>
+  </div>
+
   <!-- ============================ LOGIN ============================ -->
   <div class="login-screen" id="login-screen">
     <div class="login-brand">
       <a class="brand" href="index.html"><img class="brand-logo" src="assets/img/brand/logo-full.png" alt="AS Financial Services and Solutions" width="200" height="51" decoding="async" loading="lazy"></a>
       <div class="login-brand-mid">
         <span class="brand-sub" style="letter-spacing:.2em">Admin control centre</span>
-        <h1>Every lead, loan and lender in <span class="serif" style="color:var(--gold-deep)">one place.</span></h1>
-        <p>Track enquiries from first call to disbursal, manage your lending partners and keep the website content fresh.</p>
+        <h1>Every enquiry, call and follow-up in <span class="serif" style="color:var(--gold-deep)">one place.</span></h1>
+        <p>Capture new enquiries, stay on top of follow-ups and review the weekly report.</p>
         <div class="login-proof">
           <div><b>AS</b><span>Financial Services</span></div>
           <div><b>Banks</b><span>and NBFCs</span></div>
@@ -45,7 +58,7 @@
       <div class="login-box" role="region" aria-label="Staff sign in">
         <span class="pill"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Secure staff access</span>
         <h2>Welcome back.</h2>
-        <p>Sign in to manage enquiries, applications and your website content.</p>
+        <p>Sign in to manage enquiries, follow-ups and reminders.</p>
 
         <form class="login-form" id="login-form" autocomplete="on">
           <div class="login-error" id="login-error" role="alert" aria-live="assertive"></div>
@@ -71,7 +84,7 @@
           <button class="a-btn a-btn-primary" style="padding:11px 16px;font-size:.85rem" type="submit">Sign in to dashboard <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
         </form>
       <div class="demo-note login-note">
-        Admin sign-in requires a running server and valid credentials.
+        Use your administrator account to continue.
       </div>
       <div class="login-panel-alt hidden" id="forgot-panel" style="margin-top:14px">
         <div class="card" style="padding:16px">
@@ -130,17 +143,17 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Admin navigation">
-        <div class="sidebar-label">Main</div>
+        <div class="sidebar-label">Enquiries</div>
         <button type="button" class="sidebar-link active" data-view="overview" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"></use></svg> Dashboard</button>
         <button type="button" class="sidebar-link" data-view="leads"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Enquiries <span class="badge-count" id="nav-lead-count">0</span></button>
+        <button type="button" class="sidebar-link" data-view="followups"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> Follow-ups</button>
         <button type="button" class="sidebar-link" data-view="notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg> Notifications <span class="badge-count" id="nav-notif-count" style="display:none">0</span></button>
-        <button type="button" class="sidebar-link" data-view="applications"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg> Applications</button>
-        <button type="button" class="sidebar-link" data-view="analytics"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg> Analytics &amp; Reports</button>
+        <button type="button" class="sidebar-link" data-view="analytics"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg> Weekly report</button>
 
-        <div class="sidebar-label">Management</div>
-        <button type="button" class="sidebar-link" data-view="customers"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg> Customers</button>
-        <button type="button" class="sidebar-link" data-view="partners"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg> Lenders &amp; Products</button>
-        <button type="button" class="sidebar-link" data-view="content"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg> Reviews &amp; Content</button>
+        <div class="sidebar-label">Website</div>
+        <button type="button" class="sidebar-link" data-view="content"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Reviews &amp; testimonials</button>
+        <button type="button" class="sidebar-link" data-view="partners"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg> Lenders &amp; partners</button>
+        <button type="button" class="sidebar-link" data-view="products"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg> Loan products</button>
 
         <div class="sidebar-label">System</div>
         <button type="button" class="sidebar-link" data-view="audit"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Activity &amp; Security</button>
@@ -177,17 +190,6 @@
         </div>
 
         <div class="topbar-actions">
-          <div style="position:relative">
-            <button type="button" class="icon-btn" id="notif-btn" aria-label="Notifications">
-              <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
-              <span class="notif-dot"></span>
-            </button>
-            <div class="dropdown-menu notif-menu" id="notif-menu">
-              <div class="notif-head"><strong>Notifications</strong><div style="display:flex;align-items:center;gap:8px"><span id="notif-menu-count">No new alerts</span><button type="button" class="icon-btn" id="notif-refresh-btn" aria-label="Refresh notifications"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-refresh"></use></svg></button></div></div>
-              <div class="notif-item"><span><b>No notifications</b><span>New alerts will appear here.</span></span></div>
-            </div>
-          </div>
-
           <div style="position:relative">
             <button type="button" class="profile-btn" id="profile-btn">
               <span class="avatar" id="topbar-avatar">AD</span>
@@ -255,30 +257,30 @@
             </div>
             <div class="kpi">
               <div class="kpi-top">
-                <span class="kpi-icon gold"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg></span>
-                <span class="kpi-chip flat" id="ov-processed-chip">Live</span>
+                <span class="kpi-icon gold"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+                <span class="kpi-chip flat" id="ov-open-chip">Live</span>
               </div>
-              <div class="kpi-value" id="ov-loans-processed">—</div>
-              <div class="kpi-label">Loans Processed</div>
-              <div class="kpi-sub"><b id="ov-processed-trend">0%</b> vs last 30 days</div>
+              <div class="kpi-value" id="ov-open-enquiries">—</div>
+              <div class="kpi-label">Open enquiries</div>
+              <div class="kpi-sub"><b id="ov-open-share">0%</b> of all enquiries</div>
             </div>
             <div class="kpi">
               <div class="kpi-top">
-                <span class="kpi-icon green"><svg class="icon" aria-hidden="true"><use href="#i-trending-up"></use></svg></span>
-                <span class="kpi-chip flat" id="ov-disbursed-chip">Live</span>
+                <span class="kpi-icon green"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+                <span class="kpi-chip flat" id="ov-accepted-chip">Live</span>
               </div>
-              <div class="kpi-value" id="ov-total-disbursed">—</div>
-              <div class="kpi-label">Total Disbursed</div>
-              <div class="kpi-sub"><b id="ov-disbursed-trend">0%</b> vs last 30 days</div>
+              <div class="kpi-value" id="ov-accepted-enquiries">—</div>
+              <div class="kpi-label">Accepted enquiries</div>
+              <div class="kpi-sub"><b id="ov-accepted-trend">0%</b> vs last 30 days</div>
             </div>
             <div class="kpi">
               <div class="kpi-top">
-                <span class="kpi-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg></span>
-                <span class="kpi-chip flat" id="ov-rating-chip">Live</span>
+                <span class="kpi-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg></span>
+                <span class="kpi-chip flat" id="ov-followups-chip">Live</span>
               </div>
-              <div class="kpi-value" id="ov-customer-rating">—</div>
-              <div class="kpi-label">Customer Rating</div>
-              <div class="kpi-sub"><b id="ov-rating-count">0</b> reviews</div>
+              <div class="kpi-value" id="ov-followups-due">—</div>
+              <div class="kpi-label">Follow-ups due</div>
+              <div class="kpi-sub"><b id="ov-followups-today">0</b> due today</div>
             </div>
           </div>
 
@@ -316,15 +318,13 @@
           </div>
 
           <div class="card view-shortcuts-card">
-            <div class="card-head"><div><h3>Go deeper</h3><p>Shortcuts to the detail views without leaving the dashboard</p></div></div>
-            <div class="view-shortcuts" role="group" aria-label="Dashboard shortcuts">
-              <button type="button" class="view-shortcut" data-view-shortcut data-view="reports"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>Reports</span></button>
-              <button type="button" class="view-shortcut" data-view-shortcut data-view="funnel"><svg class="icon" aria-hidden="true"><use href="#i-trending-up"></use></svg><span>Enquiry funnel</span></button>
-              <button type="button" class="view-shortcut" data-view-shortcut data-view="recovery"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span>Recovery queue</span></button>
-              <button type="button" class="view-shortcut" data-view-shortcut data-view="marketing"><svg class="icon" aria-hidden="true"><use href="#i-globe"></use></svg><span>Marketing</span></button>
-              <button type="button" class="view-shortcut" data-view-shortcut data-view="growth"><svg class="icon" aria-hidden="true"><use href="#i-percent"></use></svg><span>Growth</span></button>
-              <button type="button" class="view-shortcut" data-view-shortcut data-view="partners"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg><span>Lenders</span></button>
-              <button type="button" class="view-shortcut" data-view-shortcut data-view="products"><svg class="icon" aria-hidden="true"><use href="#i-briefcase"></use></svg><span>Products</span></button>
+            <div class="card-head"><div><h3>Enquiry tools</h3><p>Open the views you use most</p></div></div>
+            <div class="view-shortcuts" role="group" aria-label="Enquiry shortcuts">
+              <button type="button" class="view-shortcut" data-view-shortcut data-view="leads"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><span>All enquiries</span></button>
+              <button type="button" class="view-shortcut" data-view-shortcut data-view="followups"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span>Follow-ups</span></button>
+              <button type="button" class="view-shortcut" data-view-shortcut data-view="analytics"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>Weekly report</span></button>
+              <button type="button" class="view-shortcut" data-view-shortcut data-view="notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><span>Notifications</span></button>
+              <button type="button" class="view-shortcut" data-view-shortcut data-view="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>Settings</span></button>
             </div>
           </div>
         </section>
@@ -347,6 +347,10 @@
 
           <div class="card">
             <div class="toolbar">
+              <label class="select-all-control" for="leads-select-all">
+                <input type="checkbox" id="leads-select-all" aria-controls="leads-body">
+                <span>Select all</span>
+              </label>
               <div class="search-box">
                 <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
                 <label class="sr-only" for="leads-search">Search leads by name, phone, email or ID</label>
@@ -372,9 +376,16 @@
               </select>
               <button type="button" class="a-btn a-btn-ghost a-btn-sm" id="clear-lead-filters">Reset</button>
             </div>
+            <div class="bulk-bar" id="leads-bulk-bar" hidden>
+              <span id="leads-selected-count">0 selected</span>
+              <div class="bulk-actions">
+                <button type="button" class="a-btn a-btn-light a-btn-sm" id="leads-bulk-clear">Clear selection</button>
+                <button type="button" class="a-btn a-btn-danger a-btn-sm" id="leads-bulk-delete">Delete selected</button>
+              </div>
+            </div>
             <div class="table-wrap">
-              <table class="a-table responsive-cards">
-                <thead><tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Loan type</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Date</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
+              <table class="a-table responsive-cards enquiry-table">
+                <thead><tr><th scope="col" class="select-col"><span class="sr-only">Select</span></th><th scope="col">Full name</th><th scope="col">Mobile number</th><th scope="col">Email address</th><th scope="col">Product of interest</th><th scope="col">Loan amount</th><th scope="col">Employment profile</th><th scope="col">City</th><th scope="col">Anything else we should know?</th><th scope="col">Consent</th><th scope="col">Source</th><th scope="col">Submission ID</th><th scope="col">Received</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Next follow-up</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
                 <tbody id="leads-body"></tbody>
               </table>
             </div>
@@ -451,14 +462,20 @@
           </div>
         </section>
 
-        <!-- PRODUCTS -->
         <section class="view" id="view-products">
           <div class="page-head">
             <div><h2>Loan products</h2><p>Rates and limits shown on the public website</p></div>
             <div class="page-head-actions"><button type="button" class="a-btn a-btn-gold" id="add-product-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add product</button></div>
           </div>
           <div class="card">
-            <div class="card-head"><div><h3>Product catalogue</h3><p>Toggle visibility to show or hide a product on the site</p></div></div>
+            <div class="card-head">
+              <div><h3>Product catalogue</h3><p>Toggle visibility to show or hide a product on the site</p></div>
+              <div class="search-field" style="flex:1;min-width:220px;max-width:320px">
+                <label class="sr-only" for="products-search">Search products</label>
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" id="products-search" placeholder="Search name, category or tenure..." autocomplete="off">
+              </div>
+            </div>
             <div class="table-wrap">
               <table class="a-table responsive-cards">
                 <thead><tr><th scope="col">Product</th><th scope="col">Interest rate</th><th scope="col">Max amount</th><th scope="col">Max tenure</th><th scope="col">Leads</th><th scope="col">Visible</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
@@ -477,11 +494,15 @@
           </div>
         </section>
 
-        <!-- PARTNERS -->
         <section class="view" id="view-partners">
           <div class="page-head">
             <div><h2>Bank &amp; NBFC partners</h2><p>Your active lender panel</p></div>
             <div class="page-head-actions">
+              <div class="search-field" style="flex:1;min-width:220px;max-width:320px">
+                <label class="sr-only" for="partners-search">Search partners</label>
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" id="partners-search" placeholder="Search name, type, product or benefit..." autocomplete="off">
+              </div>
               <select id="partner-filter" class="a-btn a-btn-light" style="padding:8px 10px" aria-label="Filter partners by type"><option value="">All partner types</option><option>Public sector</option><option>Private bank</option><option>NBFC / HFC</option></select>
               <button type="button" class="a-btn a-btn-gold" id="add-partner-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add partner</button>
             </div>
@@ -491,7 +512,6 @@
           </div>
         </section>
 
-        <!-- CONTENT -->
         <section class="view" id="view-content">
           <div class="page-head">
             <div>
@@ -529,74 +549,15 @@
                   <p class="content-summary" id="content-products-summary">Products shown on the website. Manage details in Loan products.</p>
                 </div>
                 <div class="page-head-actions">
+                  <div class="search-field" style="flex:1;min-width:220px;max-width:320px">
+                    <label class="sr-only" for="content-products-search">Search products shown on the website</label>
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                    <input type="search" id="content-products-search" placeholder="Search products shown on the website..." autocomplete="off">
+                  </div>
                   <button type="button" class="a-btn a-btn-primary a-btn-sm" data-view-link="products">Manage products</button>
                 </div>
               </div>
               <div class="content-list" id="content-products-list"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- REPORTS -->
-        <section class="view" id="view-reports">
-          <div class="page-head">
-            <div><h2>Reports</h2><p>Business performance at a glance</p></div>
-            <div class="page-head-actions">
-              <select id="report-period" class="a-btn a-btn-light" style="padding:8px 10px" aria-label="Select report period"><option>Last 6 months</option><option>Last 12 months</option><option>This year</option></select>
-              <button type="button" class="a-btn a-btn-primary" id="print-report-btn"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Export report</button>
-            </div>
-          </div>
-
-          <div class="kpi-grid">
-            <div class="kpi"><div class="kpi-top"><span class="kpi-icon green"><svg class="icon" aria-hidden="true"><use href="#i-trending-up"></use></svg></span><span class="kpi-chip" id="report-disbursed-chip">Live</span></div><div class="kpi-value" id="report-disbursed">&#8377;0</div><div class="kpi-label">Total enquiries</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-percent"></use></svg></span><span class="kpi-chip" id="report-conversion-chip">Live</span></div><div class="kpi-value" id="report-conversion">0%</div><div class="kpi-label">Approved conversion</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-icon gold"><svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg></span></div><div class="kpi-value" id="report-ticket">&#8377;0</div><div class="kpi-label">Approved enquiries</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-icon purple"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg></span></div><div class="kpi-value" id="report-lenders">0</div><div class="kpi-label">Active lending partners</div></div>
-          </div>
-
-          <div class="dash-grid">
-            <div class="card">
-              <div class="card-head"><div><h3>Monthly enquiries</h3><p>Enquiries vs approved (real data)</p></div></div>
-              <div class="card-body"><div class="chart-wrap chart-tall"><canvas id="chart-disbursement" role="img" aria-label="Monthly enquiries and approved enquiries"></canvas></div></div>
-            </div>
-            <div class="card">
-              <div class="card-head"><div><h3>Lead sources</h3><p>Where enquiries come from</p></div></div>
-              <div class="card-body">
-                <div class="chart-wrap chart-medium" style="height:180px"><canvas id="chart-source" role="img" aria-label="Lead sources by count"></canvas></div>
-                <div class="donut-legend" id="source-legend"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card" style="margin-bottom:18px">
-            <div class="card-head"><div><h3>Conversion funnel</h3><p>From enquiry to disbursal</p></div></div>
-            <div class="card-body"><div class="pipeline" id="funnel-list"></div></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head"><div><h3>Product interest performance</h3><p>Enquiries and approved outcomes by product (real lead data)</p></div></div>
-            <div class="table-wrap">
-              <table class="a-table responsive-cards">
-                <thead><tr><th scope="col">Product</th><th scope="col">Type</th><th scope="col">Enquiries</th><th scope="col">Approved</th><th scope="col">Value</th><th scope="col">Conversion</th></tr></thead>
-                <tbody id="lender-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- CUSTOMERS -->
-        <section class="view" id="view-customers">
-          <div class="page-head">
-            <div><h2>Customers</h2><p>Manage customer profiles and relationships</p></div>
-            <div class="page-head-actions"><button type="button" class="a-btn a-btn-gold" id="add-customer-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add customer</button></div>
-          </div>
-          <div class="card">
-            <div class="card-head"><div><h3>Customer records</h3><p>Synced to the server when signed in</p></div></div>
-            <div class="table-wrap">
-              <table class="a-table responsive-cards">
-                <thead><tr><th scope="col">Customer</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Product interest</th><th scope="col">Status</th><th scope="col">City</th><th scope="col">Actions</th></tr></thead>
-                <tbody id="customers-body"></tbody>
-              </table>
             </div>
           </div>
         </section>
@@ -639,6 +600,35 @@
             <div class="kpi"><div class="kpi-top"><span class="kpi-icon purple"><svg class="icon" aria-hidden="true"><use href="#i-trending-up"></use></svg></span><span class="kpi-chip">Clicks</span></div><div class="kpi-value" id="anly-engagement">—</div><div class="kpi-label">Engagement clicks</div><div class="kpi-sub"><b id="anly-engagement7">0</b> last 7 days</div></div>
           </div>
 
+          <div class="card weekly-report-card" id="weekly-report">
+            <div class="card-head">
+              <div>
+                <h3>Weekly report</h3>
+                <p id="weekly-report-range">Last 7 days</p>
+              </div>
+              <div class="page-head-actions">
+                <button type="button" class="a-btn a-btn-light a-btn-sm" id="weekly-report-refresh"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg> Refresh</button>
+                <button type="button" class="a-btn a-btn-primary a-btn-sm" id="weekly-report-download"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Download</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="weekly-summary">
+                <div class="weekly-stat"><span>Page views</span><b id="wr-views">0</b></div>
+                <div class="weekly-stat"><span>Visitors</span><b id="wr-visitors">0</b></div>
+                <div class="weekly-stat"><span>Form starts</span><b id="wr-starts">0</b></div>
+                <div class="weekly-stat"><span>Submitted</span><b id="wr-submits">0</b></div>
+                <div class="weekly-stat"><span>Engagement</span><b id="wr-engagement">0</b></div>
+                <div class="weekly-stat"><span>Conversion</span><b id="wr-conversion">0%</b></div>
+              </div>
+              <div class="weekly-highlights">
+                <div class="weekly-highlight"><span>Top source</span><b id="wr-source">—</b><small id="wr-source-count">No activity yet</small></div>
+                <div class="weekly-highlight"><span>Top page</span><b id="wr-page">—</b><small id="wr-page-count">No activity yet</small></div>
+                <div class="weekly-highlight"><span>Top campaign</span><b id="wr-campaign">—</b><small id="wr-campaign-count">No campaign tagged visits</small></div>
+              </div>
+              <p class="weekly-note" id="wr-updated">Ready to refresh</p>
+            </div>
+          </div>
+
           <div class="dash-grid equal">
             <div class="card">
               <div class="card-head"><div><h3>Traffic sources</h3><p>Where page views came from (30 days)</p></div><span class="live-badge"><i></i> LIVE</span></div>
@@ -659,61 +649,6 @@
             <div class="card-head"><div><h3>Engagement clicks</h3><p>CTA, phone, WhatsApp and email clicks</p></div></div>
             <div class="card-body"><div class="chart-wrap" style="height:220px"><canvas id="anly-engagement-chart" role="img" aria-label="Engagement clicks"></canvas></div></div>
           </div>
-        </section>
-
-        <section class="view" id="view-funnel">
-          <div class="page-head"><div><h2>Enquiry Funnel</h2><p>Monitor the journey from page view to successful enquiry submission.</p></div></div>
-          <div class="dash-grid equal">
-            <div class="card"><div class="card-head"><div><h3>Funnel (real data)</h3><p>Based on first-party events</p></div></div><div class="card-body"><div class="pipeline" id="funnel-bars"><div class="empty-state" style="padding:18px"><p>No funnel data yet.</p></div></div><p id="funnel-note" style="margin-top:12px;font-size:.8125rem;color:var(--muted)"></p></div></div>
-            <div class="card"><div class="card-head"><div><h3>Abandonment signals</h3><p>Started but not submitted / abandon events</p></div></div><div class="card-body"><div class="detail-grid-2" style="gap:12px;margin-bottom:0"><div class="detail-box"><small style="display:block;color:var(--muted);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">Form starts</small><b id="fu-starts">0</b></div><div class="detail-box"><small style="display:block;color:var(--muted);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">Submits</small><b id="fu-submits">0</b></div><div class="detail-box"><small style="display:block;color:var(--muted);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">Started not submitted</small><b id="fu-sns">0</b></div><div class="detail-box"><small style="display:block;color:var(--muted);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px">Abandon events (7d)</small><b id="fu-abandon">0</b></div></div></div></div>
-          </div>
-        </section>
-
-        <section class="view" id="view-recovery">
-          <div class="page-head"><div><h2>Lead Recovery Centre</h2><p>Find incomplete enquiries, uncontacted leads, and missed follow-ups.</p></div></div>
-          <div class="card"><div class="card-head"><div><h3>Recovery queue</h3><p>Leads that need immediate follow-up</p></div><div id="recovery-note" style="font-size:.8125rem;color:var(--muted)"></div></div><div class="table-wrap"><table class="a-table responsive-cards"><thead><tr><th scope="col">Lead</th><th scope="col">Status</th><th scope="col">Age</th><th scope="col">Reason</th></tr></thead><tbody id="recovery-body"><tr><td colspan="4" class="table-empty">No recovery items detected yet.</td></tr></tbody></table></div></div>
-        </section>
-
-        <section class="view" id="view-applications">
-          <div class="page-head">
-            <div><h2>Loan Applications</h2><p>Track application status and progress from real records.</p></div>
-            <div class="page-head-actions"><button type="button" class="a-btn a-btn-gold" id="add-application-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add application</button></div>
-          </div>
-          <div class="kpi-grid" style="margin-bottom:18px">
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">Total applications</span></div><div class="kpi-value" id="app-total">0</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">In progress</span></div><div class="kpi-value" id="app-progress">0</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">Sanctioned/Disbursed</span></div><div class="kpi-value" id="app-approved">0</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">Rejected/On hold</span></div><div class="kpi-value" id="app-hold">0</div></div>
-          </div>
-          <div class="card">
-            <div class="card-head"><div><h3>Applications</h3><p>Additive application pipeline (real data only)</p></div></div>
-            <div class="table-wrap">
-              <table class="a-table responsive-cards">
-                <thead><tr><th scope="col">Applicant</th><th scope="col">Product</th><th scope="col">Amount</th><th scope="col">Stage</th><th scope="col">Owner</th><th scope="col">Updated</th><th scope="col">Actions</th></tr></thead>
-                <tbody id="applications-body"><tr><td colspan="7" class="table-empty">No applications yet.</td></tr></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <section class="view" id="view-marketing">
-          <div class="page-head"><div><h2>Marketing & Campaigns</h2><p>Campaign traffic and attribution from first-party UTM data.</p></div></div>
-          <div class="dash-grid equal">
-            <div class="card"><div class="card-head"><div><h3>UTM campaigns</h3><p>Page views by campaign</p></div></div><div class="card-body"><div class="pipeline" id="mk-campaigns"><div class="empty-state" style="padding:18px"><p>No campaign data yet.</p></div></div></div></div>
-            <div class="card"><div class="card-head"><div><h3>Traffic sources</h3><p>Where visitors came from</p></div></div><div class="card-body"><div class="pipeline" id="mk-sources"><div class="empty-state" style="padding:18px"><p>No source data yet.</p></div></div></div></div>
-          </div>
-          <div class="card" style="margin-top:18px"><div class="card-head"><div><h3>Top referrers</h3><p>External referrer domains (30 days)</p></div></div><div class="card-body"><div class="pipeline" id="mk-referrers"><div class="empty-state" style="padding:18px"><p>No referrer data yet.</p></div></div></div></div>
-        </section>
-
-        <section class="view" id="view-growth">
-          <div class="page-head"><div><h2>Business Growth</h2><p>Real enquiry and conversion trends from available data.</p></div></div>
-          <div class="kpi-grid" style="margin-bottom:18px">
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">Total enquiries</span></div><div class="kpi-value" id="gr-total">0</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">Accepted</span></div><div class="kpi-value" id="gr-accepted">0</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">Conversion %</span></div><div class="kpi-value" id="gr-conv">0%</div></div>
-            <div class="kpi"><div class="kpi-top"><span class="kpi-label">Last 7d page views</span></div><div class="kpi-value" id="gr-pv7">0</div></div>
-          </div>
-          <div class="card"><div class="card-head"><div><h3>Monthly enquiries</h3><p>Real lead creation trend</p></div></div><div class="card-body"><div class="pipeline" id="gr-monthly"><div class="empty-state" style="padding:18px"><p>No lead data yet.</p></div></div></div></div>
         </section>
 
         <section class="view" id="view-audit">
@@ -795,7 +730,7 @@
             <div class="card" style="margin-top:16px">
               <div class="card-body" style="display:flex;gap:10px;align-items:flex-start">
                 <svg class="icon" aria-hidden="true" style="color:var(--gold-deep);flex:none"><use href="#i-shield"></use></svg>
-                <p style="margin:0;font-size:.74rem;color:var(--muted)">Administrator and staff access only. Signed-in changes sync to the backend server.</p>
+                <p style="margin:0;font-size:.74rem;color:var(--muted)">Administrator and staff access only. Changes are kept up to date when you are signed in.</p>
               </div>
             </div>
           </div>

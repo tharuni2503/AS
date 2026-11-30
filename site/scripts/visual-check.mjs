@@ -20,6 +20,7 @@ const pagesToCheck = [
   '/loans.html',
   '/loan-detail.html?product=home-loans',
   '/lenders.html',
+  '/lender-detail.html?lender=sbi',
   '/calculators.html',
   '/calculator.html?tool=emi',
   '/guides.html',
@@ -154,6 +155,17 @@ async function goto(url) {
   await evaluate('new Promise(resolve => setTimeout(resolve, 120))');
 }
 
+async function waitForAdminAuth() {
+  await evaluate(`new Promise(resolve => {
+    const start = Date.now();
+    const check = () => {
+      if (document.documentElement.classList.contains('auth-ready') || Date.now() - start > 10000) resolve(true);
+      else setTimeout(check, 50);
+    };
+    check();
+  })`);
+}
+
 async function setViewport(width, height, mobile = false) {
   await send('Emulation.setDeviceMetricsOverride', {
     width,
@@ -216,16 +228,24 @@ for (const width of widths) {
     if (width === 360 && page === '/loans.html') {
       await screenshot('loans-360');
     }
+    if (width === 390 && page === '/lender-detail.html?lender=sbi') {
+      await screenshot('lender-detail-390');
+    }
     if (width === 768 && page === '/loans.html') {
       await screenshot('loans-768');
     }
     if (width === 1440 && page === '/loans.html') {
       await screenshot('loans-1440');
     }
+    if (width === 1440 && page === '/lender-detail.html?lender=sbi') {
+      await screenshot('lender-detail-1440');
+    }
     if (width === 390 && page === '/admin.html') {
+      await waitForAdminAuth();
       await screenshot('admin-login-390');
     }
     if (width === 1440 && page === '/admin.html') {
+      await waitForAdminAuth();
       await screenshot('admin-login-1440');
     }
   }
@@ -268,7 +288,7 @@ const assistantInteraction = await evaluate(`(() => {
     open: document.body.classList.contains('assistant-open'),
     messages,
     hasPhone: messages.some(m => m.includes('+91 91827 03079')),
-    offlineNote: document.querySelector('.assistant-panel__note').textContent,
+    assistantNote: document.querySelector('.assistant-panel__note').textContent,
     accessibleFixes: {
       brandAriaLabel: document.querySelector('.brand').getAttribute('aria-label'),
       goldInk: getComputedStyle(document.documentElement).getPropertyValue('--gold-ink').trim(),
@@ -285,9 +305,9 @@ assistantInteraction.accessibleFixes.panelInertWhenClosed = closedPanelInert;
 await evaluate(`document.querySelector('.assistant-toggle').click()`);
 await screenshot('home-assistant-390');
 
-// Full-parity admin sign-in stays private and exposes no dashboard without a session.
+// Admin sign-in stays private and exposes no dashboard without a session.
 await goto(`${origin}/admin.html`);
-await evaluate('new Promise(resolve => setTimeout(resolve, 250))');
+await waitForAdminAuth();
 const adminInteraction = await evaluate(`(() => {
   const input = document.getElementById('login-password');
   const toggle = document.getElementById('login-password-toggle');
@@ -299,8 +319,10 @@ const adminInteraction = await evaluate(`(() => {
     'login-screen', 'login-form', 'login-email', 'login-password',
     'forgot-password-btn', 'admin-app', 'admin-sidebar', 'toast-host',
     'modal-overlay', 'lead-drawer', 'view-overview', 'view-leads',
-    'view-notifications', 'view-applications', 'view-analytics',
-    'view-customers', 'view-partners', 'view-content',
+    'view-followups', 'view-notifications', 'view-analytics',
+    'view-content', 'view-partners', 'view-products',
+    'products-search', 'partners-search', 'content-products-search',
+    'fetch-google-reviews-btn',
     'view-audit', 'view-settings'
   ];
   return {

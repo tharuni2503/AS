@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PRODUCTS, GUIDES } from '../public/assets/js/content.js';
+import { PRODUCTS, GUIDES, LENDERS } from '../public/assets/js/content.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const base = 'https://as-financial-services-psi.vercel.app';
@@ -12,6 +12,7 @@ const pages = [
   ['calculators.html', 'weekly', '0.8'],
   ['guides.html', 'weekly', '0.8'],
   ['about.html', 'monthly', '0.7'],
+  ['exploded.html', 'monthly', '0.6'],
   ['contact.html', 'monthly', '0.7'],
   ['privacy-policy.html', 'yearly', '0.4'],
   ['terms-of-use.html', 'yearly', '0.4']
@@ -21,7 +22,8 @@ const urls = [
   ...pages.map(([file, freq, priority]) => [file, freq, priority]),
   ...PRODUCTS.map((p) => [`loan-detail.html?product=${p.slug}`, 'weekly', '0.7']),
   ...tools.map((tool) => [`calculator.html?tool=${tool}`, 'weekly', '0.7']),
-  ...GUIDES.map((g) => [`guide.html?guide=${g.slug}`, 'monthly', '0.6'])
+  ...GUIDES.map((g) => [`guide.html?guide=${g.slug}`, 'monthly', '0.6']),
+  ...LENDERS.map((l) => [`lender-detail.html?lender=${l.slug}`, 'weekly', '0.6'])
 ];
 
 // Use lastmod only when supplied by the deployment pipeline; avoid invented dates.

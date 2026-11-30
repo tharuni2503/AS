@@ -106,7 +106,7 @@ function securityHeaders(res) {
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: https://challenges.cloudflare.com",
       "connect-src 'self' https://challenges.cloudflare.com",
-      "frame-src https://challenges.cloudflare.com"
+      "frame-src https://challenges.cloudflare.com https://www.google.com https://maps.google.com"
     ].join('; ')
   );
 }

@@ -18,7 +18,7 @@ export const BUSINESS = {
     latitude: 17.4063233,
     longitude: 78.6054798
   },
-  mapsUrl: "https://www.google.com/maps/place/AS+FINANCIAL+SERVICES+AND+SOLUTIONS/@17.4063233,78.6029049,17z/data=!4m16!1m9!3m8!1s0x3bcb9f000330811d:0x920b837d9e505c0a!2sAS+FINANCIAL+SERVICES+AND+SOLUTIONS!8m2!3d17.4063233!4d78.6054798!9m1!1b1!16s%2Fg%2F11zy2k0x6g!3m5!1s0x3bcb9f000330811d:0x920b837d9e505c0a!8m2!3d17.4063233!4d78.6054798!16s%2Fg%2F11zy2k0x6g?entry=ttu",
+  mapsUrl: "https://maps.app.goo.gl/epknMxBaADCcZm9m7",
   areaServed: "Hyderabad",
   currency: "INR",
   disclaimer: "Loan facilitation only; credit subject to lender approval. Rates/terms indicative.",
@@ -807,7 +807,10 @@ const LENDER_LOGOS = {
 };
 
 // LENDERS — server/default-lenders.json (mapped from the 37 published records above).
+const lenderSlug = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export const LENDERS = LENDER_SOURCE.map((lender) => ({
+  slug: lenderSlug(lender.n),
   name: lender.n,
   category: lender.c,
   initials: lender.i,
@@ -821,6 +824,12 @@ export const LENDERS = LENDER_SOURCE.map((lender) => ({
   products: lender.p,
   logo: LENDER_LOGOS[lender.n] || ''
 }));
+
+export const LENDER_PRODUCT_LABELS = {
+  home: 'Home', lap: 'LAP', personal: 'Personal', business: 'Business',
+  education: 'Education', plot: 'Plot', car: 'Car', vehicle: 'Vehicle',
+  gold: 'Gold', transfer: 'Balance transfer', msme: 'MSME'
+};
 
 // LENDER_CATEGORIES — index.html (lender filter tabs).
 export const LENDER_CATEGORIES = {
@@ -1002,10 +1011,19 @@ export const DOCUMENTS = {
   ],
   initialDiscussion: {
     title: "What to expect (initial discussion)",
-    items: [
-      "We discuss your requirement, income/profile, and any property or existing loan details (as applicable).",
-      "We explain possible lender options and the documents typically needed for your case.",
-      "If you proceed, we share a tailored checklist and next steps."
+    steps: [
+      {
+        title: "Share your requirement",
+        text: "We discuss your requirement, income/profile, and any property or existing loan details (as applicable)."
+      },
+      {
+        title: "See possible options",
+        text: "We explain possible lender options and the documents typically needed for your case."
+      },
+      {
+        title: "Plan the next steps",
+        text: "If you proceed, we share a tailored checklist and next steps."
+      }
     ],
     disclaimer: "Guidance is indicative. Eligibility, documentation, timelines, and approval depend on lender policy and your profile."
   }
@@ -1188,7 +1206,7 @@ export const IMAGE_SIZES = {
   'guide-ways-to-strengthen-your-loan-application-profile-1200.jpg': [1200, 801],
   'guide-when-a-balance-transfer-may-be-worth-considering-1200.jpg': [1200, 901],
   'guide-when-a-balance-transfer-may-make-sense-1200.jpg': [1200, 901],
-  'hero-home-1200.jpg': [1200, 676],
+  'hero-home-1200.jpg': [1200, 675],
   'home-loans-1200.jpg': [1200, 796],
   'instant-loans-1200.jpg': [1200, 1424],
   'insurance-1200.jpg': [1200, 800],

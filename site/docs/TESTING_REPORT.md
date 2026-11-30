@@ -1,6 +1,6 @@
 # Testing report — new AS Financial frontend
 
-Date: 28 November 2026  
+Date: 30 November 2026
 Scope: everything inside `site/`. The existing root website was not changed.
 
 ## Commands
@@ -18,20 +18,24 @@ npm run visual
 | Check | Result |
 | --- | --- |
 | `npm run check` | Passed — content facts, calculator maths, admin integration and all local assets verified |
-| `npm run audit` | Passed — 14 pages, 33 sitemap URLs, all links and metadata valid |
-| `npm run sitemap` | Passed — 33 canonical URLs written |
-| Responsive layouts | 126 checked — 0 horizontal overflow |
+| `npm run audit` | Passed — 16 pages, 71 sitemap URLs, all links and metadata valid |
+| `npm run sitemap` | Passed — 71 canonical URLs written |
+| Responsive layouts | 165 checked — 0 horizontal overflow |
 | Mobile touch targets | Audited at 320, 375 and 430px — all visible links/buttons at least 44px; the only sub-44px inputs are the hidden honeypot and a checkbox whose label is the 44px+ target |
 | Pages without an `<h1>` | 0 |
 | JavaScript exceptions | 0 |
 | Broken local images | 0 |
 | Calculators | All four functional; values update with Indian currency formatting |
 | Lender directory | Filters and “show more” work; PSU filter shows 9 of 10, then 10 |
-| Assistant | Offline answers, correct contact details, labelled as frontend-only |
-| Admin console | Private portal: all remaining reference views, drawers, modal and toast host render; Website Health removed; password toggle works; no stored credentials |
-| Admin premium UI | Sign-in and dashboard shell restyled in the public ivory/navy/gold language; remaining parity IDs, endpoints, roles and behaviours unchanged |
+| Assistant | Site-wide answers from published content, advisor fallback for unknown questions, correct contact details |
+| Admin console | Private portal with Dashboard, Enquiries, Follow-ups, Notifications, Weekly report, Reviews & testimonials, Lenders & partners, Loan products, Activity & Security and Settings; drawer, modal and toast host render; password toggle works; no stored credentials |
+| Admin premium UI | Sign-in and dashboard shell restyled in the public ivory/navy/gold language; enquiry IDs, endpoints, roles and behaviours unchanged |
 | Admin proxy | 43 route/security assertions passed with a temporary mock backend — cookie and CSRF forwarding, sanitised `Set-Cookie`, dynamic-ID routes, blocked routes; no live credentials used |
-| Enquiry details | Headless mock submission verified: all form fields reach the backend payload; admin list and drawer show the exact amount wording, product, city, phone, source, employment, message, email and consent; no live submission or login |
+| Admin sign-in flicker | Fixed with a neutral boot state while the session is verified: no sign-in/dashboard flip on reload, one session probe per load, no-JS sign-in still visible |
+| Admin post-login bounce | A single 401 no longer flips the dashboard back to sign-in; the session is confirmed first. Transient 401 keeps the dashboard, a genuinely expired session still returns to sign-in |
+| Admin portal UX | Backend wording removed from visible screens/messages; confirmation buttons now match the action; leads support select all with bulk clear/delete; Analytics has a weekly report with refresh and CSV download; modals scroll with compact footers |
+| Admin scope | Applications, Customers, Reports, Funnel, Recovery, Marketing and Growth remain removed; Reviews & testimonials, Lenders & partners and Loan products are restored with search, including Google Maps testimonial import |
+| Enquiry details | Every enquiry input appears in the Enquiries list and detail drawer: full name, mobile number, email, product, amount, employment, city, message, consent, source, submission ID and received time; the lead edit modal asks for all submitted fields plus pipeline controls |
 | Reduced motion | Result renders immediately, page-leave transition is skipped and the live bar stops scrolling |
 | Lighthouse | Home: Accessibility 100, Best Practices 100, SEO 100 · Admin sign-in: Accessibility 100, Best Practices 100 |
 
@@ -89,11 +93,11 @@ The machine-readable run is in `docs/visual-check.json`.
 - The assistant opens, answers “Contact details” from published data and closes without leaving focusable elements inside an `aria-hidden` panel.
 - With `prefers-reduced-motion: reduce`, the calculator shows the final value immediately.
 - The enquiry form only reports success when the backend returns `{ ok: true, id }`; otherwise it reports failure with call/WhatsApp alternatives.
-- The admin password toggle shows and hides the password with the correct `aria-pressed` state. Without a session, the sign-in screen stays visible, the dashboard stays hidden, every remaining reference view ID and drawer/modal/toast host is present, the page is `noindex, nofollow`, and no credential-like browser storage key is created.
+- The admin password toggle shows and hides the password with the correct `aria-pressed` state. Without a session, the sign-in screen stays visible, the dashboard stays hidden, every enquiry view ID and drawer/modal/toast host is present, the page is `noindex, nofollow`, and no credential-like browser storage key is created.
 
 ### Enquiry field check
 
-A headless browser check filled the contact form with a sample enquiry while `fetch('/api/enquiries')` was mocked, then loaded the admin portal with a mocked backend session and enquiry feed. The captured payload contained every field entered: name, phone, email, product, amount, employment, city, message and consent. The Enquiries row showed the customer, ID, phone, product, city, exact amount wording and status; the detail drawer also showed the source, employment, message, email and recorded consent. The admin edit modal retained the `Premium website` source. No live enquiry was submitted and no live login was attempted.
+A headless browser check filled the contact form with a sample enquiry while `fetch('/api/enquiries')` was mocked, then loaded the admin portal with a mocked backend session and enquiry feed. The captured payload contained every field entered: name, phone, email, product, amount, employment, city, message, consent, source and submission ID. The Enquiries table now has a column for each submitted input, including the exact amount wording, recorded consent and submission ID; the detail drawer repeats every label in full. The lead edit modal exposes all submitted fields plus pipeline controls, and the modal body scrolls while the footer stays compact on small screens. No live enquiry was submitted and no live login was attempted.
 
 ### Form hardening
 
@@ -162,12 +166,12 @@ The final Lighthouse run (`docs/lighthouse-final.json`) scores **Accessibility 1
 The console was rebuilt from the reference portal inside `site/public/` and verified without real credentials:
 
 - `admin.html`, `admin.css`, `admin.js`, `pro-light.css`, `icons.js`, `date-format.js`, `backend.js`, `admin-sync.js` and the renamed `admin-calculators.js` are all local to this frontend. The root admin files were used only as a reference and were not changed.
-- The sign-in screen, grouped sidebar, dashboard, Enquiries, Follow-ups, Applications, Analytics & Reports, Customers, Lenders & Products, Reviews & Content, Activity & Security, Settings, notification drawer, lead drawer, modal and toast host are present in the copied portal. Website Health was removed at request.
+- The sign-in screen, grouped sidebar, dashboard, Enquiries, Follow-ups, Notifications, Weekly report, Reviews & testimonials, Lenders & partners, Loan products, Activity & Security, Settings, notification drawer, lead drawer, modal and toast host are present in the copied portal. The topbar notification bell and its dropdown were removed; Notifications remains available from the sidebar. Reviews, lenders and products each have search; Google Maps reviews can be fetched and added as website testimonials. Applications, Customers, Reports and the other legacy views remain removed.
 - The local proxy uses a method-safe allowlist. It covers auth and password flows; enquiries and enquiry IDs; follow-ups and summary; admin analytics, notifications, leads, applications, Google reviews, logo resolution, article import and store; content reads/writes; users, sessions and audit; plus `/api/admin/session-status`. Dynamic ID routes accept one path segment only.
 - A temporary mock backend verified **43 route/security assertions**: `POST /api/login` returned a session cookie with `Secure` and `Domain` stripped (`as_session=…; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800`); cookies and `x-csrf-token` were forwarded; logout without CSRF was refused with `403`; every parity route reached its expected upstream path and method; unsupported methods and unknown paths were blocked.
 - Against the live backend, `/api/health` returned `200` with `backend: postgres`, `/api/session` without a cookie returned `401`, and `/api/admin/session-status` translated that signed-out `401` into a calm `200 {"signedIn":false}`.
 - The copied client uses the local session-status helper instead of calling `/api/session` directly while signed out, so the private login screen logs no browser errors. Lighthouse re-run after this change scores **Accessibility 100, Best Practices 100** for the admin sign-in.
-- `npm run check` asserts the parity IDs and dependencies, role guard, endpoint allowlist, CSRF header, no demo credentials, private metadata and robots disallow. `npm run audit` asserts `admin.html` is not in the sitemap. `npm run visual` confirms 126 layouts, 0 overflow and 0 JS exceptions.
+- `npm run check` asserts the active admin view IDs, restored search inputs and dependencies, rejects the remaining removed views from navigation, and still verifies the role guard, endpoint allowlist, CSRF header, no demo credentials, private metadata and robots disallow. `npm run audit` asserts `admin.html` is not in the sitemap. `npm run visual` confirms the responsive layouts have 0 overflow and 0 JS exceptions.
 
 The mock server and proxy test were removed after testing. The same handler is now exported from `server.cjs` and wrapped by `api/index.js` for a Vercel Node deployment; the upstream cookie `Domain` is always stripped, while `Secure` is removed only on `http://localhost` and preserved on HTTPS.
 

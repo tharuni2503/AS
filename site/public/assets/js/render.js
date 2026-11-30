@@ -33,9 +33,9 @@ function productCard(product, index) {
   </article>`;
 }
 
-function homeLoanCard(product, index) {
+function homeLoanCard(product) {
   const visual = HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'];
-  return `<article class="loan-card loan-card--compact" data-reveal style="--reveal-delay:${(index % 4) * 80}ms">
+  return `<article class="loan-card loan-card--compact">
     <a class="loan-card__media" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">
       <picture><source type="image/webp" srcset="assets/img/original/${visual.file.replace(/\.jpg$/, '.webp')}" /><img src="assets/img/original/${visual.file}" alt="${escape(visual.alt)}" width="${visual.width}" height="${visual.height}" loading="lazy" decoding="async" /></picture>
     </a>
@@ -70,13 +70,28 @@ function faqItem(faq, index) {
   </div>`;
 }
 
-function quoteCard(testimonial, index) {
+function quoteCard(testimonial, index, total) {
   const initials = testimonial.name.split(' ').map((part) => part[0]).slice(0, 2).join('');
-  return `<article class="quote-card" data-reveal style="--reveal-delay:${index * 90}ms">
+  return `<article class="quote-card" data-deck-card data-index="${index}" aria-label="${index + 1} of ${total}" aria-hidden="false">
     <span class="quote-card__mark" aria-hidden="true">“</span>
     <blockquote>${escape(testimonial.quote.replace(/^“|”$/g, ''))}</blockquote>
     <div class="quote-card__foot"><span class="quote-card__avatar" aria-hidden="true">${escape(initials)}</span><div><span class="quote-card__name">${escape(testimonial.name)}</span><span class="quote-card__source">${escape(testimonial.product)} · ${escape(testimonial.source)}</span></div></div>
   </article>`;
+}
+
+function testimonialDeck() {
+  const total = TESTIMONIALS.length;
+  const cards = TESTIMONIALS.map((item, index) => quoteCard(item, index, total)).join('');
+  return `<div class="testimonial-deck" data-testimonial-deck aria-roledescription="carousel" aria-label="Customer testimonials">
+    <div class="testimonial-deck__stage">${cards}</div>
+    <div class="testimonial-deck__foot">
+      <span class="testimonial-deck__count" data-deck-count aria-live="polite">01 / ${String(total).padStart(2, '0')}</span>
+      <div class="testimonial-deck__controls">
+        <button class="deck-btn" type="button" data-deck-prev aria-label="Previous testimonial">←</button>
+        <button class="deck-btn" type="button" data-deck-next aria-label="Next testimonial">→</button>
+      </div>
+    </div>
+  </div>`;
 }
 
 function profilePills() {
@@ -92,7 +107,7 @@ function initHome() {
   mount('homeLoans', PRODUCTS.map(homeLoanCard).join(''));
   mount('homeProducts', PRODUCTS.map(productCard).join(''));
   mount('homeProfiles', profilePills());
-  mount('homeTestimonials', TESTIMONIALS.map(quoteCard).join(''));
+  mount('homeTestimonials', testimonialDeck());
   mount('homeFaqs', FAQS.filter((faq) => faq.source === 'index.html').map(faqItem).join(''));
   mount('homeGuides', GUIDES.slice(0, 3).map(guideCard).join(''));
 }
@@ -101,7 +116,9 @@ function initLoans() {
   mount('loansGrid', PRODUCTS.map(productCard).join(''));
   mount('loansProfiles', profilePills());
   mount('documentsGrid', DOCUMENTS.categories.map((group, index) => `<article class="card" data-reveal style="--reveal-delay:${index * 70}ms"><div class="card__body"><span class="tag">Document group</span><h3 class="card__title">${escape(group.title)}</h3><ul class="product-card__list">${group.items.map((item) => `<li>${escape(item)}</li>`).join('')}</ul></div></article>`).join(''));
-  mount('expectList', DOCUMENTS.initialDiscussion.items.map((item, index) => `<li><span class="step__num">0${index + 1}</span><div><strong>${escape(item.split('.')[0])}</strong><p>${escape(item)}</p></div></li>`).join(''));
+  mount('expectList', DOCUMENTS.initialDiscussion.steps.map((step, index) => `<li class="expect-step"><span class="expect-step__num" aria-hidden="true">0${index + 1}</span><div class="expect-step__copy"><h4 class="expect-step__title">${escape(step.title)}</h4><p class="expect-step__text">${escape(step.text)}</p></div></li>`).join(''));
+  const discussion = document.getElementById('expectDisclaimer');
+  if (discussion) discussion.textContent = DOCUMENTS.initialDiscussion.disclaimer;
   const disclaimer = document.getElementById('profileDisclaimer');
   if (disclaimer) disclaimer.textContent = PROFILE_DISCLAIMER;
 }
@@ -140,6 +157,14 @@ function initContact() {
   if (hint) hint.textContent = FORM.phoneHint;
   const faqMount = document.querySelector('[data-contact-faqs]');
   if (faqMount) faqMount.innerHTML = FAQS.map(faqItem).join('');
+  const lenderSlug = new URLSearchParams(window.location.search).get('lender');
+  if (lenderSlug) {
+    const lender = LENDERS.find((item) => item.slug === lenderSlug);
+    const message = document.getElementById('contactMessage');
+    if (lender && message && !message.value) {
+      message.value = `I would like to discuss loan options with ${lender.name}.`;
+    }
+  }
 }
 
 function initAbout() {
