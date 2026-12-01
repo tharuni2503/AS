@@ -1,7 +1,7 @@
 # Final QA report — AS Financial Services frontend
 
 **Date:** 2026-12-02  
-**Implementation status:** Deployed via Vercel Git integration at `https://as-financial-services-psi.vercel.app`. The 2 December pass fixes the navbar dropdown/mobile-menu handlers that were lost when published content re-rendered the header, presents **100+ lending partners** in marketing copy while listing all 39 published records with data-driven filter counts, and improves mobile Loans loading with immediate hero paint and 400w image derivatives. No production-data change was made.  
+**Implementation status:** Deployed via Vercel Git integration at `https://as-financial-services-psi.vercel.app`. The 2 December pass fixes the navbar dropdown/mobile-menu handlers that were lost when published content re-rendered the header, presents **100+ lending partners** in marketing copy while listing all 39 published records with data-driven filter counts, improves mobile Loans loading with immediate hero paint and 400w image derivatives, and fixes the admin lead modal “Save changes” `ReferenceError` that blocked every lead edit. No production-data change was made.  
 **Verified rating:** **9.3/10** (local implementation quality ~9.5). The remaining gap to 9.5 is external evidence only: live write workflows, Vercel config/logs/rollback, integrations, backup drill, and owner/legal sign-offs.  
 **Handover decision:** **Deployed and verified for client review — not a full production sign-off.**  
 
@@ -19,6 +19,7 @@ This section is the current status for the 2 December 2026 pass. No production-d
 | Lender-count consistency | Marketing copy now presents **100+ lending partners** across the hero, stats, lender page and `exploded.html`. The directory still reports its real record set: **39 published records** (37 bundled + 2 admin partner records), with filter counts derived from the rendered cards. This deliberately keeps the marketing claim separate from the records actually displayed. Verified search, PSU filter, Show More and the 0-of-0 empty state. |
 | Cold-start fallback | The published-content request timeout was widened from 3.5s to 8s (outer safety net 9s). The page still paints bundled content immediately, but a ~3.6s cold API response no longer silently falls back to 37 records. |
 | Mobile Loans performance | Inner-page hero text paints immediately (no reveal delay on LCP), 400w WebP/JPEG derivatives added, and `sizes` is context-aware. Final live mobile Lighthouse on Loans: **94 / 100 / 100 / 100**, FCP 1.3s, LCP 1.9s, TBT 260ms, CLS 0.045, 465 KiB (an immediately preceding run scored 95; normal lab variance). |
+| Admin lead “Save changes” | Live console showed `ReferenceError: email is not defined` at `admin.js:2141`, thrown before any PATCH was sent. The patch object used undeclared `email`, `city` and `product`. It now reads `payload.email`, `payload.city` and `payload.product`; unexpected handler errors are caught and shown as a toast instead of leaving the modal apparently inert; `mapServerEnquiry` now keeps server `priority`/`owner` instead of hardcoding Medium/Admin. Covered by `tests/admin.lead-modal.test.js` (static regression + authenticated PATCH/reload round-trip on a temporary JSON test DB). |
 
 ### Findings that required no change
 
@@ -33,7 +34,7 @@ This section is the current status for the 2 December 2026 pass. No production-d
 
 | Check | Result |
 | --- | --- |
-| `node --test tests/*.test.js` | **157 tests: 155 pass, 0 fail, 2 skipped** (isolated PostgreSQL tests) |
+| `node --test tests/*.test.js` | **158 tests: 156 pass, 0 fail, 2 skipped** (isolated PostgreSQL tests) |
 | `npm --prefix site run check` | Pass |
 | `npm --prefix site run audit` | Pass — 16 pages, 71 sitemap URLs, all links and metadata valid |
 | `npm --prefix site run visual` | Pass — 165 layouts, 0 overflow, 0 JS exceptions |
@@ -96,7 +97,7 @@ This addendum is the latest verification record. It does not change production s
 | --- | --- |
 | `npm --prefix site run check` | Pass |
 | `npm --prefix site run audit` | Pass - 16 pages, 71 sitemap URLs |
-| `node --test tests/*.test.js` | **157 tests: 155 pass, 0 fail, 2 skipped** (isolated PostgreSQL tests) |
+| `node --test tests/*.test.js` | **158 tests: 156 pass, 0 fail, 2 skipped** (isolated PostgreSQL tests) |
 | In-app browser QA (local) | 14 pages: 0 console errors, 0 visible broken images after scrolling, 0 horizontal overflow, correct H1/title/ready state |
 | Browser interactions | Lenders 37/9 with search, filter and Show More; all 4 calculators render; zero-interest EMI ₹10,000 and interest ₹0; empty enquiry submit makes 0 network requests and flags name/phone/consent |
 | Earlier responsive run | 165 layouts, 0 overflow, 0 missing H1, 0 missing image dimensions, 0 JS exceptions |

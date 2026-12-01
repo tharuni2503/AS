@@ -450,8 +450,8 @@
       source: e.source || 'Website form',
       employment: e.employment || '',
       status: status,
-      priority: 'Medium',
-      owner: 'Admin',
+      priority: e.priority || 'Medium',
+      owner: e.owner || 'Admin',
       message: e.message || '',
       followUpDate: e.followUpDate || '',
       followUpCompletedAt: e.followUpCompletedAt || '',
@@ -2138,7 +2138,10 @@
         // The server PATCH accepts every field this modal can edit. Sending
         // fewer fields was the reason edits appeared to save but disappeared.
         const patch = {
-          name, phone, email, city, product,
+          name, phone,
+          email: payload.email,
+          city: payload.city,
+          product: payload.product,
           amount: rawAmount || 'Not sure yet',
           income: payload.income,
           employment: payload.employment,
@@ -3707,6 +3710,11 @@
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
         const result = await Promise.resolve(modalSubmitHandler(new FormData(form)));
         if (result !== false) closeModal();
+      } catch (error) {
+        // Never leave a save button looking inert: surface the failure and
+        // keep the modal open so the user can retry.
+        console.error('[admin] modal save failed:', error);
+        toast(friendlyError(error, 'The changes could not be saved. Please try again.'), 'error');
       } finally {
         submitting = false;
         if (submitBtn && document.body.contains(submitBtn)) { submitBtn.disabled = false; submitBtn.textContent = prevLabel; }

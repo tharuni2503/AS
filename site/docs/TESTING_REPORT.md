@@ -5,9 +5,9 @@ Scope: everything inside `site/`. The existing root website was not changed.
 
 ## Authoritative final status (2 December 2026)
 
-The deployed origin is `https://as-financial-services-psi.vercel.app`, served by Vercel Git integration. The 2 December pass adds: abortable re-binding of navbar dropdown and mobile-menu handlers after late published-content re-render; **100+ lending partners** in marketing copy while the directory lists the real **39 published records** with filter counts derived from the rendered cards; an 8s published-content timeout so a ~3.6s cold API response no longer falls back to the 37-record bundle; and improved mobile Loans loading (immediate hero paint plus 400w image derivatives). No production-data change was made.
+The deployed origin is `https://as-financial-services-psi.vercel.app`, served by Vercel Git integration. The 2 December pass adds: abortable re-binding of navbar dropdown and mobile-menu handlers after late published-content re-render; **100+ lending partners** in marketing copy while the directory lists the real **39 published records** with filter counts derived from the rendered cards; an 8s published-content timeout so a ~3.6s cold API response no longer falls back to the 37-record bundle; improved mobile Loans loading (immediate hero paint plus 400w image derivatives); and a fix for the admin lead modal “Save changes” button, which threw `ReferenceError: email is not defined` before sending any PATCH. No production-data change was made.
 
-Latest full-suite results: **157 tests, 155 pass, 0 fail, 2 skipped**; `check`, `audit` (16 pages / 71 sitemap URLs), and `visual` (165 layouts, 0 overflow, 0 JS exceptions) all pass. Local mobile Lighthouse on Loans after the fixes: **96 / 100 / 100 / 100** (FCP 1.3s, LCP 2.0s, TBT 200ms, CLS 0.045; total bytes 477 KiB). Final deployed mobile Lighthouse: Loans **94 / 100 / 100 / 100** (FCP 1.3s, LCP 1.9s, TBT 260ms, CLS 0.045) and Home **84 / 100 / 100 / 100** (FCP 1.4s, LCP 2.3s, TBT 480ms, CLS 0). Home performance is still below the 90 target. Live crawl: 71/71 sitemap URLs HTTP 200 with canonical tags; 0 console errors; 0 visible broken images.
+Latest full-suite results: **158 tests, 156 pass, 0 fail, 2 skipped**; `check`, `audit` (16 pages / 71 sitemap URLs), and `visual` (165 layouts, 0 overflow, 0 JS exceptions) all pass. Local mobile Lighthouse on Loans after the fixes: **96 / 100 / 100 / 100** (FCP 1.3s, LCP 2.0s, TBT 200ms, CLS 0.045; total bytes 477 KiB). Final deployed mobile Lighthouse: Loans **94 / 100 / 100 / 100** (FCP 1.3s, LCP 1.9s, TBT 260ms, CLS 0.045) and Home **84 / 100 / 100 / 100** (FCP 1.4s, LCP 2.3s, TBT 480ms, CLS 0). Home performance is still below the 90 target. Live crawl: 71/71 sitemap URLs HTTP 200 with canonical tags; 0 console errors; 0 visible broken images.
 
 A 390px live touch-target audit checked 105 focusable elements on home, 62 on loans, and 72 on contact. The sub-24px results are all legitimate: inline lender-name links inside headings (WCAG inline exception), the `aria-hidden` / `tabindex="-1"` honeypot, a checkbox inside a full-width clickable label, and an inline Privacy Policy link. The earlier "all visible links/buttons at least 44px" line below refers to standalone controls, not inline text links.
 
@@ -253,6 +253,16 @@ The isolated adapter tests verify that:
 ### Boot and visual-check fix
 
 The first visual run failed because the new boot awaited `/api/content` before initializing any page module, while the interaction check ran 120 ms after `load`. Calculators do not depend on published content, so `site.js` now imports and initializes them immediately; all content-dependent modules still initialize after the adapter. `data-app-ready` is set after boot, and `visual-check.mjs` waits for the exact elements used by the calculator, lender, assistant, and reduced-motion checks. This is a timing/interaction fix, not a design change. The lender logo also now reserves width/height attributes to prevent layout shift.
+
+### Admin lead “Save changes” fix
+
+Live console on `admin.html#leads` showed `ReferenceError: email is not defined` at `admin.js:2141`, thrown inside the lead modal submit handler before any request was sent; the network log contained only GETs. The patch object referenced undeclared `email`, `city` and `product` identifiers while the validated values lived on `payload`.
+
+- `site/public/assets/js/admin.js`: the patch now uses `email: payload.email`, `city: payload.city`, `product: payload.product`.
+- The modal submit wrapper now catches unexpected handler errors, logs them and shows an error toast, so a failed save is never silent.
+- `mapServerEnquiry` preserves server `priority` / `owner` instead of resetting them to Medium/Admin on every reload.
+- New `tests/admin.lead-modal.test.js` guards the exact regression and runs an authenticated PATCH → list round-trip against a temporary JSON test database, asserting every edited field persists. No production data is touched.
+- Full suite after the fix: **158 tests, 156 pass, 0 fail, 2 skipped**.
 
 ### Backend and admin verification
 
