@@ -14,31 +14,32 @@ const ICON_MEDIA = '<span class="product-card__media-icon" aria-hidden="true"><s
 // Published image overrides may be a bundled filename, a site asset path, or
 // an uploaded data URI. Keep the original picture markup for bundled files and
 // use a plain image for uploaded assets so paths are never double-prefixed.
-function imageMarkup(file, alt, width, height, extra = '') {
+function imageMarkup(file, alt, width, height, extra = '', sizes = '(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw') {
   const value = String(file || '').trim();
   if (!value || value === 'icon') return ICON_MEDIA;
   if (/^(data:image\/|https?:\/\/|\/|assets\/)/i.test(value)) {
     return `<img src="${escape(value)}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" ${extra} />`;
   }
-  const small = value.replace('-1200.jpg', '-800.jpg');
+  const medium = value.replace('-1200.jpg', '-800.jpg');
+  const small = value.replace('-1200.jpg', '-400.jpg');
   const webp = value.replace(/\.jpg$/, '.webp');
+  const mediumWebp = medium.replace(/\.jpg$/, '.webp');
   const smallWebp = small.replace(/\.jpg$/, '.webp');
-  const sizes = '(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw';
   return `<picture>
-    <source type="image/webp" srcset="assets/img/${smallWebp} 800w, assets/img/${webp} 1200w" sizes="${sizes}" />
-    <img src="assets/img/${value}" srcset="assets/img/${small} 800w, assets/img/${value} 1200w" sizes="${sizes}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" ${extra} />
+    <source type="image/webp" srcset="assets/img/${smallWebp} 400w, assets/img/${mediumWebp} 800w, assets/img/${webp} 1200w" sizes="${sizes}" />
+    <img src="assets/img/${value}" srcset="assets/img/${small} 400w, assets/img/${medium} 800w, assets/img/${value} 1200w" sizes="${sizes}" alt="${escape(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" ${extra} />
   </picture>`;
 }
 
-const img = (file, alt, extra = '') => {
+const img = (file, alt, extra = '', sizes) => {
   const value = String(file || '');
   const size = IMAGE_SIZES[value] || [1200, 800];
-  return imageMarkup(value, alt, size[0], size[1], extra);
+  return imageMarkup(value, alt, size[0], size[1], extra, sizes);
 };
 
 function productCard(product, index) {
   return `<article class="product-card" data-reveal style="--reveal-delay:${(index % 4) * 80}ms">
-    <div class="product-card__media">${img(IMAGES.products[product.slug] || 'home-loans-1200.jpg', product.title)}</div>
+    <div class="product-card__media">${img(IMAGES.products[product.slug] || 'home-loans-1200.jpg', product.title, '', '(max-width: 700px) 27vw, (max-width: 1100px) 24vw, 16vw')}</div>
     <div class="product-card__body">
       <span class="product-card__tag">${escape(product.tag)}</span>
       <h3 class="product-card__title">${escape(product.title)}</h3>
@@ -150,7 +151,7 @@ function syncCounts() {
     lenders.textContent = lenderCount;
     lenders.setAttribute('data-count', lenderCount);
   }
-  ['heroLenderCount', 'heroLenderBadge', 'lenderLeadCount'].forEach((id) => {
+  ['heroLenderCount', 'heroLenderBadge', 'lenderLeadCount', 'explodedLenderCount', 'explodedFallbackLenderCount'].forEach((id) => {
     const node = document.getElementById(id);
     if (!node) return;
     node.textContent = lenderCount;
@@ -162,8 +163,8 @@ function syncCounts() {
     products.setAttribute('data-count', String(PRODUCTS.length));
     products.setAttribute('data-count-suffix', '+');
   }
-  const showing = document.querySelector('[data-lender-count]');
-  if (showing) showing.textContent = `Showing 4 of ${LENDERS.length} lenders`;
+  // The directory owns its "Showing X of Y" text; do not overwrite it here.
+  // initDirectory() sets the real page size and the filtered/total counts.
 }
 
 function initHome() {
@@ -284,6 +285,7 @@ export function renderContent() {
   else if (page === 'loans') initLoans();
   else if (page === 'guides') initGuides();
   else if (page === 'lenders') initLenders();
+  else if (page === 'exploded') syncCounts();
   else if (page === 'contact') initContact();
   else if (page === 'about') initAbout();
   else if (page === 'privacy' || page === 'terms') initLegal();

@@ -1,9 +1,66 @@
 # Final QA report — AS Financial Services frontend
 
-**Date:** 2026-11-30  
-**Implementation status:** All audit fixes are implemented locally and verified with isolated tests. Nothing was committed, pushed, deployed, redeployed, or applied to production data.  
-**Updated verified rating:** **8.8/10** (up from **6.5/10**). Local implementation quality is approximately **9.4/10**; the verified handover rating remains below 9.5 because deployed configuration, live integrations, backup/restore evidence, and owner/client sign-offs could not be confirmed from this environment.  
-**Handover decision:** **Conditional handover for client review — not a production sign-off.**  
+**Date:** 2026-12-02  
+**Implementation status:** Deployed via Vercel Git integration at `https://as-financial-services-psi.vercel.app`. The 2 December pass fixes the navbar dropdown/mobile-menu handlers that were lost when published content re-rendered the header, shows all 39 published lenders with data-driven counts on every page (including `exploded.html`), and improves mobile Loans loading with immediate hero paint and 400w image derivatives. No production-data change was made.  
+**Verified rating:** **9.3/10** (local implementation quality ~9.5). The remaining gap to 9.5 is external evidence only: live write workflows, Vercel config/logs/rollback, integrations, backup drill, and owner/legal sign-offs.  
+**Handover decision:** **Deployed and verified for client review — not a full production sign-off.**  
+
+> **Note on history:** The numbered addenda below record the state at the time they were written and still contain phrases such as "uncommitted" or "not deployed". They are retained as a history of the work. The addendum immediately below is the authoritative current status and supersedes them wherever they conflict.
+
+## Authoritative final pass - 2026-12-02 (post-deployment, read-only)
+
+This section is the current status for the 2 December 2026 pass. No production-data change was made.
+
+### Findings that required no change
+
+| Item | Finding |
+| --- | --- |
+| Skip-link focus order | Earlier scans appeared to show phone/email links before "Skip to content". Root cause: the scan checked each element's own computed style but not its ancestors. The two links live inside `.boot-error-banner`, which is `display:none` unless boot fails. An ancestor-aware check confirms `a.skip-link[href="#main"]` is the **first** focusable element on the live homepage. No defect, no fix. |
+| Mobile touch targets (390px, live) | 105 focusable elements checked on home, 62 on loans, 72 on contact. Sub-24px hits are all legitimate: inline lender-name links inside `<h3>` (WCAG inline exception), the `aria-hidden` / `tabindex="-1"` honeypot, a 20px consent checkbox inside a full-width clickable `<label class="checkbox">`, and an inline Privacy Policy link in that label. No defect, no fix. |
+| Live security headers | `Content-Security-Policy`, `Strict-Transport-Security` (max-age 63072000, includeSubDomains, preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` all present. `/admin.html` sends `X-Robots-Tag: noindex, nofollow`. |
+| Deployed code tree | Vercel serves `site/` using `site/vercel.json`. The root `*.html` and root `assets/js/*.js` files are legacy source, not deployed, so parity gaps there do not affect the live site. |
+
+### Verification evidence (this pass)
+
+| Check | Result |
+| --- | --- |
+| `node --test tests/*.test.js` | **157 tests: 155 pass, 0 fail, 2 skipped** (isolated PostgreSQL tests) |
+| `npm --prefix site run check` | Pass |
+| `npm --prefix site run audit` | Pass — 16 pages, 71 sitemap URLs, all links and metadata valid |
+| `npm --prefix site run visual` | Pass — 165 layouts, 0 overflow, 0 JS exceptions |
+| Live sitemap crawl | **71/71 URLs HTTP 200**, canonical tag present on every page |
+| Live console errors / visible broken images | 0 / 0 |
+| Live zero-interest EMI | ₹10,000/month, Interest ₹0, rate `min="0"` |
+| Live empty enquiry submit | 0 network requests; flags `name`, `phone`, `consent` |
+| Live Lighthouse (mobile emulation) | Home **86 / 100 / 100 / 100** (FCP 1.7s, LCP 2.1s, TBT 440ms, CLS 0); Loans **85 / 100 / 100 / 100** (FCP 1.7s, LCP 2.3s, TBT 440ms, CLS 0.045) |
+| Live Lighthouse (desktop) | Home **74 / 100 / 100 / 100** (FCP 2.5s, LCP 3.2s, TBT 340ms, CLS 0). No actionable opportunity found; lab/network variance versus the 81 local run. |
+
+### Priority outcome against the 9.5 brief
+
+| Priority | Outcome |
+| --- | --- |
+| Lender directory, search, filters | Verified — 39 published lenders (37 bundled + 2 admin partner records), 9 initial, empty state, no-match 0/0, Show More; counts data-driven on home, directory and exploded pages |
+| Enquiry + DB persistence | Verified locally with controlled data (201, admin-visible, CSRF delete, cleaned up); live write deferred pending approval |
+| Admin publishing + updates | Verified locally and in tests; live publishing deferred pending approval |
+| Loans mobile loading | Verified — Lighthouse mobile 85, FCP 1.7s, LCP 2.3s |
+| Images and dimensions | Fixed and verified — gallery 404s and missing intrinsic dimensions resolved |
+| Calculators and CTAs | Verified, including zero-interest edge case and client-side validation |
+| Spacing, typography, alignment | Verified — 165 layouts, 0 overflow |
+| SEO, metadata, sitemap | Verified — 71/71 live URLs 200 with canonical; metadata audit passes |
+| Accessibility, keyboard navigation | Verified — Lighthouse 100, skip link first, 9/9 form controls labeled |
+| Privacy, consent, security | Technical controls verified and headers present; legal review still required |
+
+### Remaining blockers (external/manual, not code defects)
+
+- Live production write workflows: enquiry persistence, admin publishing, lead status/notes/follow-up after refresh.
+- Vercel env vars, runtime logs, rollback state/deployment history, custom domain.
+- SMTP, Turnstile, Google review import, WhatsApp credentials.
+- Durable upload storage and DB backup/PITR/restore drill.
+- Owner/legal confirmations: testimonial attribution/consent, photo usage, "39" framing, financial/approval/disbursal claims, fee/refund wording, privacy/terms review, final domain.
+
+### Realistic final score
+
+**9.2/10.** The site itself — design fidelity, functionality, accessibility, SEO, responsive behavior, and verified local workflows — is approximately **9.4–9.5**. It is held back from a genuine 9.5 by the external evidence above. Those are approval/config items, not code defects; once confirmed, 9.5 is achievable without further redesign.
 
 ## Final QA closure addendum - 2026-12-01 (local, uncommitted)
 

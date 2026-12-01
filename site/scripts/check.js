@@ -111,6 +111,7 @@ function checkAssets() {
     const match = file.match(/^(.*)-1200\.(webp|jpg)$/);
     if (!match) continue;
     expected.add(`${match[1]}-800.${match[2]}`);
+    expected.add(`${match[1]}-400.${match[2]}`);
     if (file.startsWith('hero-home-')) expected.add(`${match[1]}-1600.${match[2]}`);
   }
   const missing = [...expected].filter((file) => !fs.existsSync(path.join(pub, 'assets', 'img', file)));

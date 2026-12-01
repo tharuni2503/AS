@@ -11,7 +11,7 @@ const MODULES = [
   { name: 'components', url: './components.js', entry: 'renderChrome' },
   { name: 'pages', url: './pages.js', entry: 'initDynamicPages' },
   { name: 'render', url: './render.js', entry: 'renderContent' },
-  { name: 'ui', url: './ui.js', entry: 'initUI' },
+  { name: 'ui', url: './ui.js', entry: 'initUI', refresh: 'refreshContent' },
   { name: 'assistant', url: './assistant.js', entry: 'initAssistant' },
   { name: 'motion', url: './motion.js', entry: 'initMotion' }
 ];
@@ -91,9 +91,10 @@ async function boot() {
   // If published content arrived after module init, refresh content-derived renders.
   contentDone.then(() => {
     if (document.documentElement.getAttribute('data-content-source') !== 'server') return;
-    ['components', 'pages', 'render'].forEach((name) => {
+    ['components', 'pages', 'render', 'ui'].forEach((name) => {
       const mod = moduleResults[name];
-      const entry = MODULES.find((m) => m.name === name)?.entry;
+      const definition = MODULES.find((m) => m.name === name);
+      const entry = definition && (definition.refresh || definition.entry);
       if (mod && entry && typeof mod[entry] === 'function') {
         try { mod[entry](); } catch (error) { console.warn('[site] late refresh failed for ' + name + ':', error); }
       }

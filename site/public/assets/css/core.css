@@ -1526,34 +1526,7 @@ html.motion-ready .hero.animating [data-hero-fade] {
 }
 
 .statement-wipe {
-  --statement-wipe: 100%;
-  position: relative;
   display: block;
-}
-
-.statement-wipe__base,
-.statement-wipe__ink {
-  display: block;
-}
-
-.statement-wipe__base {
-  color: rgba(37, 50, 71, 0.34);
-}
-
-.statement-wipe__base .word em {
-  color: inherit;
-}
-
-.statement-wipe__ink {
-  position: absolute;
-  inset: 0;
-  color: var(--navy);
-  clip-path: inset(calc(100% - var(--statement-wipe)) 0 0);
-  pointer-events: none;
-}
-
-.statement-wipe__ink .word em {
-  color: var(--gold-ink);
 }
 
 .statement__foot {
@@ -2567,6 +2540,17 @@ html.motion-ready .hero__copy [data-hero],
 html.motion-ready .hero.animating .hero__copy [data-hero],
 html.motion-ready .hero-title .line > span,
 html.motion-ready .hero.animating .hero-title .line > span {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  transition-delay: 0ms;
+}
+
+/* Inner-page headers contain the LCP text. Apply the same immediate-paint rule
+   so it is never held invisible by the reveal observer; below-fold reveals on
+   these pages keep their existing animation. */
+html.motion-ready .page-hero [data-reveal],
+html.motion-ready .page-hero [data-reveal].is-visible {
   opacity: 1;
   transform: none;
   transition: none;

@@ -6,13 +6,21 @@ const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[ch]));
 
+// The header/footer are re-rendered when published content arrives late, which
+// replaces their DOM. Keep listeners abortable so re-binding never stacks.
+let chromeController = null;
+let navController = null;
+
 function initChrome() {
+  chromeController?.abort();
+  chromeController = new AbortController();
+  const { signal } = chromeController;
   const header = document.getElementById('siteHeader');
   const toggle = document.getElementById('menuToggle');
   const mobileNav = document.getElementById('mobileNav');
   const update = () => header?.classList.toggle('is-stuck', window.scrollY > 24);
   update();
-  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('scroll', update, { passive: true, signal });
 
   const setMenu = (open) => {
     document.body.classList.toggle('menu-open', open);
@@ -20,19 +28,22 @@ function initChrome() {
     toggle?.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     if (mobileNav) mobileNav.inert = !open;
   };
-  toggle?.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
-  mobileNav?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
-  document.querySelector('[data-menu-close]')?.addEventListener('click', () => setMenu(false));
+  toggle?.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')), { signal });
+  mobileNav?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false), { signal }));
+  document.querySelector('[data-menu-close]')?.addEventListener('click', () => setMenu(false), { signal });
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.body.classList.contains('menu-open')) setMenu(false);
-  });
+  }, { signal });
   window.addEventListener('resize', () => {
     if (window.innerWidth > 900) setMenu(false);
-  });
+  }, { signal });
 }
 
 function initNavMenus() {
+  navController?.abort();
+  navController = new AbortController();
+  const { signal } = navController;
   const groups = [...document.querySelectorAll('.nav__item--menu, .mobile-nav__group')];
   if (!groups.length) return;
 
@@ -67,36 +78,36 @@ function initNavMenus() {
       const open = button.getAttribute('aria-expanded') !== 'true';
       closeOthers(group);
       apply(group, open);
-    });
+    }, { signal });
 
     if (group.classList.contains('nav__item--menu')) {
       group.addEventListener('mouseenter', () => {
         closeOthers(group);
         apply(group, true);
-      });
-      group.addEventListener('mouseleave', () => apply(group, false));
+      }, { signal });
+      group.addEventListener('mouseleave', () => apply(group, false), { signal });
       group.addEventListener('focusin', () => {
         closeOthers(group);
         apply(group, true);
-      });
+      }, { signal });
     }
 
     group.addEventListener('focusout', (event) => {
       if (!group.contains(event.relatedTarget)) apply(group, false);
-    });
+    }, { signal });
     group.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       apply(group, false);
       button?.focus();
-    });
-    menu(group)?.addEventListener('click', () => apply(group, false));
+    }, { signal });
+    menu(group)?.addEventListener('click', () => apply(group, false), { signal });
   });
 
   document.addEventListener('click', (event) => {
     groups.forEach((group) => {
       if (!group.contains(event.target)) apply(group, false);
     });
-  });
+  }, { signal });
 }
 
 function initShowMore() {
@@ -216,10 +227,18 @@ function lenderCard(lender) {
   </article>`;
 }
 
+// Published content can arrive after the first directory render. Rebuilding
+// must replace, not stack, the filter/search listeners on the same controls.
+const directoryControllers = new WeakMap();
+
 function initDirectory() {
   document.querySelectorAll('[data-directory]').forEach((root) => {
     const grid = root.querySelector('[data-lender-grid]');
     if (!grid) return;
+    directoryControllers.get(root)?.abort();
+    const controller = new AbortController();
+    directoryControllers.set(root, controller);
+    const signal = controller.signal;
     grid.innerHTML = LENDERS.map(lenderCard).join('');
     const cards = [...grid.querySelectorAll('.lender-card')];
     grid.querySelectorAll('.lender-card__logo img').forEach((img) => {
@@ -286,11 +305,21 @@ function initDirectory() {
       visible = pageSize;
       tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
       apply();
-    }));
-    search?.addEventListener('input', () => { visible = pageSize; apply(); });
-    more?.addEventListener('click', () => { visible += pageSize; apply(); });
+    }, { signal }));
+    search?.addEventListener('input', () => { visible = pageSize; apply(); }, { signal });
+    more?.addEventListener('click', () => { visible += pageSize; apply(); }, { signal });
     apply();
   });
+}
+
+// Called by site.js when /api/content resolves after module boot. The chrome is
+// rebuilt by renderChrome() at the same time, so its interaction handlers must
+// be rebound; the directory must also be rebuilt from the published records.
+export function refreshContent() {
+  initChrome();
+  initNavMenus();
+  initFooterGroups();
+  initDirectory();
 }
 
 // Turnstile is optional: it is used only when a real site key is supplied by

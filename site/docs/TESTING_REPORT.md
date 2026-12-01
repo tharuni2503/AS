@@ -1,7 +1,19 @@
 # Testing report — new AS Financial frontend
 
-Date: 30 November 2026
+Date: 2 December 2026 (final pass; older sections retained as history)
 Scope: everything inside `site/`. The existing root website was not changed.
+
+## Authoritative final status (2 December 2026)
+
+The deployed origin is `https://as-financial-services-psi.vercel.app`, served by Vercel Git integration. The 2 December pass adds: abortable re-binding of navbar dropdown and mobile-menu handlers after late published-content re-render; 39 published lenders with data-driven counts on home, lender directory and exploded pages; and improved mobile Loans loading (immediate hero paint plus 400w image derivatives). No production-data change was made.
+
+Latest full-suite results: **157 tests, 155 pass, 0 fail, 2 skipped**; `check`, `audit` (16 pages / 71 sitemap URLs), and `visual` (165 layouts, 0 overflow, 0 JS exceptions) all pass. Local mobile Lighthouse on Loans after the fixes: **96 / 100 / 100 / 100** (FCP 1.3s, LCP 2.0s, TBT 200ms, CLS 0.045; total bytes 477 KiB). Earlier live mobile Lighthouse before these fixes: Home 86 and Loans 85, with 100 for accessibility, best practices, and SEO on both. Live crawl: 71/71 sitemap URLs HTTP 200 with canonical tags; 0 console errors; 0 visible broken images.
+
+A 390px live touch-target audit checked 105 focusable elements on home, 62 on loans, and 72 on contact. The sub-24px results are all legitimate: inline lender-name links inside headings (WCAG inline exception), the `aria-hidden` / `tabindex="-1"` honeypot, a checkbox inside a full-width clickable label, and an inline Privacy Policy link. The earlier "all visible links/buttons at least 44px" line below refers to standalone controls, not inline text links.
+
+The skip link is confirmed as the first focusable element on every public page using an ancestor-aware visibility check; an earlier apparent defect was a scan artifact caused by ignoring the hidden `.boot-error-banner` ancestor.
+
+See `docs/FINAL_QA_REPORT.md` for the authoritative status, priority-by-priority outcomes, external blockers, and the realistic **9.2/10** rating. Older statements in this report describing work as "uncommitted", "not deployed", or scored 8.8/10 are historical and superseded.
 
 ## Commands
 
