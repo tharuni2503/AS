@@ -309,17 +309,24 @@
 
     if (typeof fetchFn !== 'function') return Promise.resolve(fallback('fetch unavailable'));
 
+    var timeoutMs = opts.timeout || 3500;
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = null;
-    if (controller) {
-      timer = setTimeout(function () { controller.abort(); }, opts.timeout || 3500);
+    var signal = controller ? controller.signal : undefined;
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      var nativeTimeout = AbortSignal.timeout(timeoutMs);
+      signal = (controller && typeof AbortSignal.any === 'function')
+        ? AbortSignal.any([controller.signal, nativeTimeout])
+        : nativeTimeout;
+    } else if (controller) {
+      timer = setTimeout(function () { controller.abort(); }, timeoutMs);
     }
 
     return fetchFn('/api/content', {
       headers: { accept: 'application/json' },
       credentials: 'same-origin',
       cache: 'no-store',
-      signal: controller ? controller.signal : undefined
+      signal: signal
     }).then(function (response) {
       if (!response.ok) throw new Error('content request failed (' + response.status + ')');
       return response.json();

@@ -150,7 +150,7 @@ function footer() {
       <div class="site-footer__grid">
         <div>
           ${logo()}
-          <p class="site-footer__about">${BUSINESS.tagline}. ${BUSINESS.disclaimer}</p>
+          <p class="site-footer__about">${BUSINESS.disclaimer}</p>
         </div>
         <details class="site-footer__group" open><summary><h3>Explore</h3></summary><ul>
           <li><a href="loans.html">Loan products</a></li><li><a href="lenders.html">Lender directory</a></li>

@@ -312,3 +312,37 @@ Measured result after the CSS refinement in `site/public/assets/css/fallbacks.cs
 | Email link | `52 x 44px`, tap target pass |
 
 Commands: `npm --prefix site run check` passed, `npm --prefix site run audit` passed (16 pages, 71 sitemap URLs), and the final `npm --prefix site run visual` passed with 165 layouts, 0 overflow, 0 missing H1, 0 JS exceptions, 0 missing image dimensions, 11 expected 404 pages, 0 external-network warnings. An earlier run in the same session showed transient external-network failures; an immediate clean rerun passed with the counts above, so no code change was made for that transient state. These post-push changes remain local and uncommitted.
+
+## Addendum - 2026-12-01 local QA/fix pass (uncommitted)
+
+No commit, push, deploy, redeploy, production-data change, or live external integration verification performed.
+
+### Commands and results
+
+| Command | Result |
+| --- | --- |
+| `npm --prefix site run check` | Pass - content facts, calculator maths, admin integration, static fallbacks and local assets verified |
+| `npm --prefix site run audit` | Pass - 16 pages, 71 sitemap URLs, all links and metadata valid |
+| `npm --prefix site run visual` | Pass - 165 layouts, 0 overflow, 0 missing H1, 0 missing image dimensions, 0 JS exceptions, 11 expected 404 pages, 0 external-network warnings |
+| `node --test tests/smoke.test.js tests/security.test.js tests/published-content.test.js tests/admin-content-selection.test.js tests/content-metadata-roundtrip.test.js` | 35/35 pass |
+| Lighthouse desktop preset | Perf 81 / A11y 100 / BP 100 / SEO 100 (FCP 0.4s, LCP 0.6s, TBT 390ms, CLS 0) |
+| Lighthouse mobile-emulated reruns | Failed with `LanternError: NO_LCP` (headless trace flake); previous verified mobile score 88/100/100/100 retained, not re-fabricated |
+
+### Fixes verified
+
+- **Homepage duplicate tagline**: removed repeated tagline from footer about text (`components.js`); hero H1 unchanged.
+- **Lender directory boot resilience**: `site.js` no longer blocks module init on `/api/content`; bundled content renders first, server content refreshes content-derived modules. `published-content.js` uses native `AbortSignal.timeout/any`.
+- **Lender directory behavior**: 37 DOM records, initial 9 visible, empty hidden, count `Showing 9 of 37 lenders`; Show More to 37/37; no-match search shows empty state/count 0/0; reset restores.
+- **Loan products/specialised profiles**: 12 unique loan detail pages open with correct H1/title/ready state; 12 specialised profiles render on loans page.
+- **Calculators**: EMI/affordability/down-payment/balance transfer outputs verified with expected values; zero-interest edge case fixed (`rate min 0`) and verified (`₹10,000/mo, ₹0 interest`).
+- **CLS/image dimensions**: lender logo img given `width="44" height="44"`; gallery img given default dimensions; visual check reports 0 missing image dimensions.
+- **Image optimization (safe)**: business-loan 125KB->90KB, family 124KB->52KB, home-loan 57KB->40KB, logo-full 46KB->27KB (Pillow Lanczos, WebP q82, same paths).
+- **Enquiry flow (local)**: `POST /api/enquiries` 201 ok+id; admin list showed record; CSRF-protected DELETE 200 ok; test record cleaned up.
+- **Mobile screenshots**: captured 375/390/430 for home, lenders, contact, calculators, loans.
+
+### Remaining blockers
+
+- Mobile Lighthouse flake/unverified rerun; desktop TBT 390ms indicates perf work remains.
+- Vercel/deploy/env/logs/rollback, SMTP/Turnstile/Google integrations, durable uploads, DB backup/PITR/restore drill unverified.
+- Owner/legal confirmations pending (testimonials/attribution/consent, photos, partner-count framing, financial/approval/disbursal claims, fee/refund/privacy/terms review, final domain).
+- `tests/phase17.pg-authz.test.js` not run (requires isolated `TEST_DATABASE_URL` + `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`).

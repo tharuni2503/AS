@@ -85,7 +85,7 @@ function guideCard(guide, index) {
 
 function galleryCard(item, index) {
   return `<article class="gallery__card" data-reveal style="--reveal-delay:${index * 70}ms">
-    <img src="${escape(item.src)}" alt="${escape(item.alt)}" loading="lazy" decoding="async" />
+    <img src="${escape(item.src)}" alt="${escape(item.alt)}" width="${item.width || 1200}" height="${item.height || 800}" loading="lazy" decoding="async" />
     <div class="gallery__card-body">
       <span class="gallery__index">${String(index + 1).padStart(2, '0')} / ${String(GALLERY.length).padStart(2, '0')}</span>
       <h3 class="gallery__card-title">${escape(item.caption)}</h3>

@@ -28,7 +28,18 @@ async function applyPublishedContent() {
     return;
   }
   try {
-    await adapter.load(CONTENT, { document, timeout: 3500 });
+    const contentTimeout = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
+      ? new Promise((resolve) => { AbortSignal.timeout(4500).addEventListener('abort', resolve, { once: true }); })
+      : new Promise((resolve) => { setTimeout(resolve, 4500); });
+    await Promise.race([
+      adapter.load(CONTENT, { document, timeout: 3500 }),
+      contentTimeout.then(() => {
+        console.warn('[site] published content timed out; using bundled content.');
+        if (document.documentElement.getAttribute('data-content-source') !== 'server') {
+          document.documentElement.setAttribute('data-content-source', 'static');
+        }
+      })
+    ]);
   } catch (error) {
     console.warn('[site] published content failed; using bundled content.', error);
     document.documentElement.setAttribute('data-content-source', 'static');
@@ -44,9 +55,19 @@ async function boot() {
     document.documentElement.setAttribute('data-boot-error', 'calculators');
   }
 
-  await applyPublishedContent();
+  const contentDone = applyPublishedContent().catch((error) => {
+    console.warn('[site] published content failed; using bundled content.', error);
+    document.documentElement.setAttribute('data-content-source', 'static');
+  });
+  // Never block boot on published content. Modules initialise with bundled
+  // content immediately; if server content arrives, content-derived modules
+  // refresh below. This avoids a blank/broken page when /api/content hangs.
+  if (!document.documentElement.getAttribute('data-content-source')) {
+    document.documentElement.setAttribute('data-content-source', 'static');
+  }
 
   const loaded = await Promise.allSettled(MODULES.map((mod) => import(mod.url)));
+  const moduleResults = {};
   loaded.forEach((result, index) => {
     const mod = MODULES[index];
     if (result.status === 'rejected') {
@@ -54,6 +75,7 @@ async function boot() {
       document.documentElement.setAttribute('data-boot-error', mod.name);
       return;
     }
+    moduleResults[mod.name] = result.value;
     try {
       if (typeof result.value[mod.entry] !== 'function') {
         throw new Error('missing ' + mod.entry + ' export');
@@ -65,6 +87,18 @@ async function boot() {
     }
   });
   document.documentElement.setAttribute('data-app-ready', 'true');
+
+  // If published content arrived after module init, refresh content-derived renders.
+  contentDone.then(() => {
+    if (document.documentElement.getAttribute('data-content-source') !== 'server') return;
+    ['components', 'pages', 'render'].forEach((name) => {
+      const mod = moduleResults[name];
+      const entry = MODULES.find((m) => m.name === name)?.entry;
+      if (mod && entry && typeof mod[entry] === 'function') {
+        try { mod[entry](); } catch (error) { console.warn('[site] late refresh failed for ' + name + ':', error); }
+      }
+    });
+  }).catch(() => {});
 }
 
 if (document.readyState === 'loading') {

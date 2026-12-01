@@ -189,7 +189,7 @@ function lenderCard(lender) {
     + (productNames.length > 3 ? `<span class="lender-card__more-tag">+${productNames.length - 3}</span>` : '');
   const profileUrl = `lender-detail.html?lender=${encodeURIComponent(lender.slug)}`;
   const logo = lender.logo
-    ? `<span class="lender-card__logo" data-initials="${escape(lender.initials)}" data-color="${escape(darken(lender.color))}"><img src="${escape(lender.logo)}" alt="${escape(lender.name)} logo" loading="lazy" decoding="async" /></span>`
+    ? `<span class="lender-card__logo" data-initials="${escape(lender.initials)}" data-color="${escape(darken(lender.color))}"><img src="${escape(lender.logo)}" alt="${escape(lender.name)} logo" width="44" height="44" loading="lazy" decoding="async" /></span>`
     : `<span class="lender-card__logo lender-card__logo--mark" style="background:${darken(lender.color)}" aria-hidden="true">${escape(lender.initials)}</span>`;
   return `<article class="lender-card" data-category="${escape(lender.category)}" data-search="${escape(search)}" data-slug="${escape(lender.slug)}">
     <div class="lender-card__row">

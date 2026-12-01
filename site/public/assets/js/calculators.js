@@ -11,7 +11,7 @@ const TOOLS = {
     intro: 'See how amount, rate and tenure shape a monthly payment.',
     controls: [
       { key: 'amount', label: 'Loan amount', min: 100000, max: 50000000, step: 50000, value: 4000000, prefix: '₹', format: formatCompactINR },
-      { key: 'rate', label: 'Interest rate (p.a.)', min: 5, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
+      { key: 'rate', label: 'Interest rate (p.a.)', min: 0, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
       { key: 'years', label: 'Tenure', min: 1, max: 30, step: 1, value: 20, suffix: 'yr' }
     ],
     compute: (v) => emi(v.amount, v.rate, Math.round(v.years * 12)),
@@ -34,7 +34,7 @@ const TOOLS = {
     controls: [
       { key: 'income', label: 'Monthly income', min: 10000, max: 1000000, step: 5000, value: 150000, prefix: '₹', format: formatCompactINR },
       { key: 'obligations', label: 'Existing monthly EMIs', min: 0, max: 500000, step: 5000, value: 25000, prefix: '₹', format: formatCompactINR },
-      { key: 'rate', label: 'Assumed interest rate', min: 5, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
+      { key: 'rate', label: 'Assumed interest rate', min: 0, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
       { key: 'years', label: 'Tenure', min: 1, max: 30, step: 1, value: 20, suffix: 'yr' }
     ],
     compute: (v) => affordability(v.income, v.obligations, v.rate, v.years, 0.5),
@@ -58,7 +58,7 @@ const TOOLS = {
     controls: [
       { key: 'property', label: 'Property value', min: 500000, max: 50000000, step: 100000, value: 8000000, prefix: '₹', format: formatCompactINR },
       { key: 'down', label: 'Down payment', min: 0, max: 50000000, step: 100000, value: 2000000, prefix: '₹', format: formatCompactINR },
-      { key: 'rate', label: 'Assumed interest rate', min: 5, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
+      { key: 'rate', label: 'Assumed interest rate', min: 0, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
       { key: 'years', label: 'Tenure', min: 1, max: 30, step: 1, value: 20, suffix: 'yr' }
     ],
     compute: (v) => downPayment(v.property, v.down, v.rate, v.years),

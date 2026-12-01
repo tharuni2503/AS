@@ -5,7 +5,42 @@
 **Updated verified rating:** **8.8/10** (up from **6.5/10**). Local implementation quality is approximately **9.4/10**; the verified handover rating remains below 9.5 because deployed configuration, live integrations, backup/restore evidence, and owner/client sign-offs could not be confirmed from this environment.  
 **Handover decision:** **Conditional handover for client review — not a production sign-off.**  
 
-## Handover addendum — 30 November 2026
+## Latest verification addendum - 2026-12-01 (local, uncommitted)
+
+This addendum records the latest local QA/fix pass. It does **not** change production status. No commit, push, deploy, redeploy, or production-data change was made.
+
+### Fixes verified in this pass
+
+| Area | Root cause | Fix | Files |
+| --- | --- | --- | --- |
+| Homepage duplicate headline/tagline | Footer about text repeated hero tagline | Removed repeated tagline from footer; kept disclaimer | `site/public/assets/js/components.js` |
+| Lender directory boot/empty-state risk | Boot could block on `/api/content` in throttled/background contexts | Non-blocking boot with bundled-content-first init; refresh content-derived modules after server content arrives. Native `AbortSignal.timeout/any` in published-content fetch. | `site/public/assets/js/site.js`, `site/public/assets/js/published-content.js` |
+| Calculator zero-interest edge case | Rate inputs clamped to min 5% despite formula supporting 0% | Set EMI/affordability/down-payment rate min to 0; verified 0% case (`₹1,20,000, 0%, 1yr => ₹10,000/mo, ₹0 interest`) | `site/public/assets/js/calculators.js` |
+| CLS / missing image dimensions | JS-rendered lender/gallery images lacked intrinsic dimensions | Added `width="44" height="44"` to lender logos; default `width/height` for gallery images | `site/public/assets/js/ui.js`, `site/public/assets/js/render.js` |
+| Image delivery (safe) | Oversized original/logo images | Resized with Pillow (Lanczos, WebP q82), same paths: business-loan 125KB->90KB, family 124KB->52KB, home-loan 57KB->40KB, logo-full 46KB->27KB | `site/public/assets/img/original/*.webp`, `site/public/assets/img/brand/logo-full.webp` |
+
+### Verification evidence
+
+| Check | Result |
+| --- | --- |
+| `npm --prefix site run check` | Pass |
+| `npm --prefix site run audit` | Pass — 16 pages, 71 sitemap URLs |
+| `npm --prefix site run visual` | Pass — 165 layouts, 0 overflow, 0 missing H1, 0 missing image dimensions, 0 JS exceptions |
+| Targeted node tests | 35/35 pass — `smoke`, `security`, `published-content`, `admin-content-selection`, `content-metadata-roundtrip` |
+| Lighthouse desktop preset | **Perf 81 / A11y 100 / BP 100 / SEO 100** (FCP 0.4s, LCP 0.6s, TBT 390ms, CLS 0) |
+| Lighthouse mobile-emulated | Reruns failed with `LanternError: NO_LCP` (headless trace flake); last verified mobile score remains **88/100/100/100** from prior run. Not fabricated. |
+| Browser QA (local) | Home headline 1x/1x, lenders 37 records/empty-state/pagination/filter, 12 loan details + 12 specialised profiles, 4 calculators incl. zero-interest, contact links present |
+| Enquiry test (local) | `POST /api/enquiries` 201 ok+id; admin-visible in `/api/enquiries`; deleted via CSRF-protected DELETE 200 ok. Cleaned up. |
+| Mobile screenshots | Captured 375/390/430 for home, lenders, contact, calculators, loans in `site/docs/screenshots/qa-*-{375,390,430}.png` |
+
+### Still not production sign-off
+
+- Mobile Lighthouse rerun flaky (NO_LCP); desktop score is 81 with TBT 390ms. Performance needs measured, design-safe improvement.
+- Vercel/deploy/env/logs/rollback, SMTP/Turnstile/Google credentials, durable uploads, DB backup/PITR/restore drill unverified.
+- Owner/legal confirmations still required (testimonials/attribution/consent, photos, partner-count framing, financial/approval/disbursal claims, fee/refund/privacy/terms review, final domain).
+- `tests/phase17.pg-authz.test.js` not run (requires isolated `TEST_DATABASE_URL` + `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`).
+
+## Handover addendum - 30 November 2026
 
 This addendum is the authoritative final status. The sections below it record the earlier visual-polish pass and are retained for history.
 
