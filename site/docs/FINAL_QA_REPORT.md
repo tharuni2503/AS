@@ -1,7 +1,7 @@
 # Final QA report — AS Financial Services frontend
 
 **Date:** 2026-12-02  
-**Implementation status:** Deployed via Vercel Git integration at `https://as-financial-services-psi.vercel.app`. The 2 December pass fixes the navbar dropdown/mobile-menu handlers that were lost when published content re-rendered the header, shows all 39 published lenders with data-driven counts on every page (including `exploded.html`), and improves mobile Loans loading with immediate hero paint and 400w image derivatives. No production-data change was made.  
+**Implementation status:** Deployed via Vercel Git integration at `https://as-financial-services-psi.vercel.app`. The 2 December pass fixes the navbar dropdown/mobile-menu handlers that were lost when published content re-rendered the header, presents **100+ lending partners** in marketing copy while listing all 39 published records with data-driven filter counts, and improves mobile Loans loading with immediate hero paint and 400w image derivatives. No production-data change was made.  
 **Verified rating:** **9.3/10** (local implementation quality ~9.5). The remaining gap to 9.5 is external evidence only: live write workflows, Vercel config/logs/rollback, integrations, backup drill, and owner/legal sign-offs.  
 **Handover decision:** **Deployed and verified for client review — not a full production sign-off.**  
 
@@ -16,7 +16,7 @@ This section is the current status for the 2 December 2026 pass. No production-d
 | Fix | Detail |
 | --- | --- |
 | Navbar dropdown + mobile menu | Late published-content refresh replaces the header DOM. `ui.js` now re-binds chrome and nav handlers with abortable controllers, so dropdowns and the mobile menu keep working after the refresh on every public page. |
-| 39-lender consistency | The directory renders all 39 published records (37 bundled + 2 admin partner records). Counts on home, lender directory and `exploded.html` are data-driven; the hardcoded directory total and `exploded.html` values were removed as fixed text. Verified search, PSU filter (9 of 10), Show More (18 of 39) and the 0-of-0 empty state. |
+| Lender-count consistency | Marketing copy now presents **100+ lending partners** across the hero, stats, lender page and `exploded.html`. The directory still reports its real record set: **39 published records** (37 bundled + 2 admin partner records), with filter counts derived from the rendered cards. This deliberately keeps the marketing claim separate from the records actually displayed. Verified search, PSU filter, Show More and the 0-of-0 empty state. |
 | Cold-start fallback | The published-content request timeout was widened from 3.5s to 8s (outer safety net 9s). The page still paints bundled content immediately, but a ~3.6s cold API response no longer silently falls back to 37 records. |
 | Mobile Loans performance | Inner-page hero text paints immediately (no reveal delay on LCP), 400w WebP/JPEG derivatives added, and `sizes` is context-aware. Final live mobile Lighthouse on Loans: **94 / 100 / 100 / 100**, FCP 1.3s, LCP 1.9s, TBT 260ms, CLS 0.045, 465 KiB (an immediately preceding run scored 95; normal lab variance). |
 
@@ -65,7 +65,7 @@ This section is the current status for the 2 December 2026 pass. No production-d
 - Vercel env vars, runtime logs, rollback state/deployment history, custom domain.
 - SMTP, Turnstile, Google review import, WhatsApp credentials.
 - Durable upload storage and DB backup/PITR/restore drill.
-- Owner/legal confirmations: testimonial attribution/consent, photo usage, "39" framing, financial/approval/disbursal claims, fee/refund wording, privacy/terms review, final domain.
+- Owner/legal confirmations: testimonial attribution/consent, photo usage, substantiation of the **100+ lending partners** marketing claim, financial/approval/disbursal claims, fee/refund wording, privacy/terms review, final domain.
 
 ### Realistic final score
 

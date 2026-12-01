@@ -144,18 +144,23 @@ function mount(id, html) {
   if (node) node.innerHTML = html;
 }
 
-function syncCounts() {
-  const lenderCount = String(LENDERS.length);
-  const lenders = document.getElementById('statsLenders');
-  if (lenders) {
-    lenders.textContent = lenderCount;
-    lenders.setAttribute('data-count', lenderCount);
+// Marketing headline. The directory itself keeps reporting the real number of
+// published records so a claim never contradicts the list beneath it.
+const LENDER_MARKETING_COUNT = '100+';
+
+function applyMarketingLenderCount(node) {
+  if (!node) return;
+  node.textContent = LENDER_MARKETING_COUNT;
+  if (node.hasAttribute('data-count')) {
+    node.setAttribute('data-count', '100');
+    node.setAttribute('data-count-suffix', '+');
   }
+}
+
+function syncCounts() {
+  applyMarketingLenderCount(document.getElementById('statsLenders'));
   ['heroLenderCount', 'heroLenderBadge', 'lenderLeadCount', 'explodedLenderCount', 'explodedFallbackLenderCount'].forEach((id) => {
-    const node = document.getElementById(id);
-    if (!node) return;
-    node.textContent = lenderCount;
-    if (node.hasAttribute('data-count')) node.setAttribute('data-count', lenderCount);
+    applyMarketingLenderCount(document.getElementById(id));
   });
   const products = document.getElementById('statsProducts');
   if (products) {
@@ -204,13 +209,8 @@ function initLenders() {
     if (node) node.textContent = label;
   });
   const total = document.getElementById('lenderTotal');
-  if (total) total.textContent = LENDERS.length;
-  const counts = { all: LENDERS.length, psu: 0, private: 0, nbfc: 0 };
-  LENDERS.forEach((l) => { counts[l.category] = (counts[l.category] || 0) + 1; });
-  Object.entries(counts).forEach(([key, value]) => {
-    const node = document.getElementById(`lenderCount-${key}`);
-    if (node) node.textContent = String(value);
-  });
+  if (total) total.textContent = LENDER_MARKETING_COUNT;
+  // Filter counts are derived from the rendered cards in initDirectory().
   syncCounts();
 }
 

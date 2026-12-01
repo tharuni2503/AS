@@ -241,6 +241,17 @@ function initDirectory() {
     const signal = controller.signal;
     grid.innerHTML = LENDERS.map(lenderCard).join('');
     const cards = [...grid.querySelectorAll('.lender-card')];
+    // Filter counts must describe the same record set as the grid, including
+    // when published content replaces the bundled 37 with 39 records.
+    const categoryCounts = { all: cards.length };
+    cards.forEach((card) => {
+      const key = card.dataset.category;
+      if (key) categoryCounts[key] = (categoryCounts[key] || 0) + 1;
+    });
+    Object.entries(categoryCounts).forEach(([key, value]) => {
+      const node = root.querySelector(`#lenderCount-${key}`);
+      if (node) node.textContent = String(value);
+    });
     grid.querySelectorAll('.lender-card__logo img').forEach((img) => {
       img.addEventListener('error', () => {
         const wrap = img.closest('.lender-card__logo');
@@ -295,7 +306,7 @@ function initDirectory() {
         });
       }
       firstApply = false;
-      if (count) count.textContent = `Showing ${shown} of ${eligibleCards.length} lenders`;
+      if (count) count.textContent = `Showing ${shown} of ${eligibleCards.length} matching records`;
       if (empty) empty.hidden = shown !== 0;
       if (more) more.hidden = shown >= eligibleCards.length;
     };
