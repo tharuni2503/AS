@@ -48,10 +48,10 @@ Checked `https://as-financial-services-psi.vercel.app` without changing anything
 | `/robots.txt` and `/sitemap.xml` | HTTP 200; sitemap uses the known canonical origin; admin is disallowed |
 | Pushed hardening markers | Present in live `published-content.js`/`site.js`; calculators match the current pushed local bundle |
 | Live lender directory | 37 records, 9 visible, no-match 0/0 + empty state, PSU filter 9/10 then 10/10 |
-| Live console errors / visible broken images | 0 / 0 after allowing for normal network load time |
-| Current uncommitted fixes | Not live: live homepage has no statement `aria-label`, and live lender logo lacks the new lazy/async attributes |
+| Live console errors / visible broken images | First post-deploy pass found 4 gallery 404s; fixed by restoring the original gallery images into `site/public/assets/img/gallery/` and added them to `site/scripts/check.js`. After redeploy: 0 / 0. |
+| Source fixes from this closure pass | Now live: statement `aria-label` and lender logo lazy/async attributes confirmed on the deployed site |
 
-This confirms Vercel is serving the pushed commit, not the two uncommitted source fixes from this closure pass.
+Vercel Git integration served both pushed commits (`9c0817d` then `d5c20f3`). The final live homepage check found 0 console errors and 0 visible broken images.
 
 ### Working tree
 

@@ -395,6 +395,6 @@ Checked `https://as-financial-services-psi.vercel.app`:
 - `/`, `/lenders.html`, `/lender-detail.html`, `/robots.txt`, `/sitemap.xml`, and `/api/health` returned HTTP 200.
 - `/api/health` reported `backend: postgres`; sitemap uses the known canonical origin and robots disallows `/admin.html`.
 - Live lender directory behaved as local: 37 records, 9 visible, no-match 0/0 + empty state, PSU 9/10 then 10/10 via Show More.
-- Live console errors: 0. Visible broken images after allowing for network load time: 0.
+- First post-deploy browser pass found 4 gallery image 404s (`banner`, `dreams`, `services`, `banks`). The original files existed only in the root `assets/img/gallery/`, not in `site/public/`. Restored all 7 original gallery JPGs to `site/public/assets/img/gallery/` and added the published gallery paths to `site/scripts/check.js`. After redeploy: live console errors 0, visible broken images 0.
 - Pushed boot/content-hardening markers are present in the live JS bundles.
-- The two new uncommitted source fixes are **not live**: the homepage statement has no `aria-label` and the lender logo has no `loading="lazy"`. Vercel is serving the pushed commit, as expected.
+- The closure-pass source fixes are **live**: the homepage statement has its `aria-label` and the lender logo has `loading="lazy"`. Vercel Git integration served both pushed commits (`9c0817d`, `d5c20f3`).
