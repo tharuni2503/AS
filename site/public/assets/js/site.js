@@ -28,11 +28,15 @@ async function applyPublishedContent() {
     return;
   }
   try {
+    // The page renders bundled content immediately, so this wait never blocks
+    // first paint. Keep enough headroom for a cold serverless response: a 3.5s
+    // cap intermittently fell back to the 37-record bundle while the live API
+    // was returning 39 records in ~3.6s.
     const contentTimeout = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
-      ? new Promise((resolve) => { AbortSignal.timeout(4500).addEventListener('abort', resolve, { once: true }); })
-      : new Promise((resolve) => { setTimeout(resolve, 4500); });
+      ? new Promise((resolve) => { AbortSignal.timeout(9000).addEventListener('abort', resolve, { once: true }); })
+      : new Promise((resolve) => { setTimeout(resolve, 9000); });
     await Promise.race([
-      adapter.load(CONTENT, { document, timeout: 3500 }),
+      adapter.load(CONTENT, { document, timeout: 8000 }),
       contentTimeout.then(() => {
         console.warn('[site] published content timed out; using bundled content.');
         if (document.documentElement.getAttribute('data-content-source') !== 'server') {

@@ -11,6 +11,15 @@
 
 This section is the current status for the 2 December 2026 pass. No production-data change was made.
 
+### Changes in this pass
+
+| Fix | Detail |
+| --- | --- |
+| Navbar dropdown + mobile menu | Late published-content refresh replaces the header DOM. `ui.js` now re-binds chrome and nav handlers with abortable controllers, so dropdowns and the mobile menu keep working after the refresh on every public page. |
+| 39-lender consistency | The directory renders all 39 published records (37 bundled + 2 admin partner records). Counts on home, lender directory and `exploded.html` are data-driven; the hardcoded directory total and `exploded.html` values were removed as fixed text. Verified search, PSU filter (9 of 10), Show More (18 of 39) and the 0-of-0 empty state. |
+| Cold-start fallback | The published-content request timeout was widened from 3.5s to 8s (outer safety net 9s). The page still paints bundled content immediately, but a ~3.6s cold API response no longer silently falls back to 37 records. |
+| Mobile Loans performance | Inner-page hero text paints immediately (no reveal delay on LCP), 400w WebP/JPEG derivatives added, and `sizes` is context-aware. Live mobile Lighthouse: **95 / 100 / 100 / 100**, FCP 1.4s, LCP 1.9s, TBT 240ms, CLS 0.016, 462 KiB. |
+
 ### Findings that required no change
 
 | Item | Finding |

@@ -5,7 +5,7 @@ Scope: everything inside `site/`. The existing root website was not changed.
 
 ## Authoritative final status (2 December 2026)
 
-The deployed origin is `https://as-financial-services-psi.vercel.app`, served by Vercel Git integration. The 2 December pass adds: abortable re-binding of navbar dropdown and mobile-menu handlers after late published-content re-render; 39 published lenders with data-driven counts on home, lender directory and exploded pages; and improved mobile Loans loading (immediate hero paint plus 400w image derivatives). No production-data change was made.
+The deployed origin is `https://as-financial-services-psi.vercel.app`, served by Vercel Git integration. The 2 December pass adds: abortable re-binding of navbar dropdown and mobile-menu handlers after late published-content re-render; 39 published lenders with data-driven counts on home, lender directory and exploded pages; an 8s published-content timeout so a ~3.6s cold API response no longer falls back to the 37-record bundle; and improved mobile Loans loading (immediate hero paint plus 400w image derivatives). No production-data change was made.
 
 Latest full-suite results: **157 tests, 155 pass, 0 fail, 2 skipped**; `check`, `audit` (16 pages / 71 sitemap URLs), and `visual` (165 layouts, 0 overflow, 0 JS exceptions) all pass. Local mobile Lighthouse on Loans after the fixes: **96 / 100 / 100 / 100** (FCP 1.3s, LCP 2.0s, TBT 200ms, CLS 0.045; total bytes 477 KiB). Earlier live mobile Lighthouse before these fixes: Home 86 and Loans 85, with 100 for accessibility, best practices, and SEO on both. Live crawl: 71/71 sitemap URLs HTTP 200 with canonical tags; 0 console errors; 0 visible broken images.
 
