@@ -18,7 +18,7 @@ This section is the current status for the 2 December 2026 pass. No production-d
 | Navbar dropdown + mobile menu | Late published-content refresh replaces the header DOM. `ui.js` now re-binds chrome and nav handlers with abortable controllers, so dropdowns and the mobile menu keep working after the refresh on every public page. |
 | 39-lender consistency | The directory renders all 39 published records (37 bundled + 2 admin partner records). Counts on home, lender directory and `exploded.html` are data-driven; the hardcoded directory total and `exploded.html` values were removed as fixed text. Verified search, PSU filter (9 of 10), Show More (18 of 39) and the 0-of-0 empty state. |
 | Cold-start fallback | The published-content request timeout was widened from 3.5s to 8s (outer safety net 9s). The page still paints bundled content immediately, but a ~3.6s cold API response no longer silently falls back to 37 records. |
-| Mobile Loans performance | Inner-page hero text paints immediately (no reveal delay on LCP), 400w WebP/JPEG derivatives added, and `sizes` is context-aware. Live mobile Lighthouse: **95 / 100 / 100 / 100**, FCP 1.4s, LCP 1.9s, TBT 240ms, CLS 0.016, 462 KiB. |
+| Mobile Loans performance | Inner-page hero text paints immediately (no reveal delay on LCP), 400w WebP/JPEG derivatives added, and `sizes` is context-aware. Final live mobile Lighthouse on Loans: **94 / 100 / 100 / 100**, FCP 1.3s, LCP 1.9s, TBT 260ms, CLS 0.045, 465 KiB (an immediately preceding run scored 95; normal lab variance). |
 
 ### Findings that required no change
 
@@ -41,8 +41,8 @@ This section is the current status for the 2 December 2026 pass. No production-d
 | Live console errors / visible broken images | 0 / 0 |
 | Live zero-interest EMI | ₹10,000/month, Interest ₹0, rate `min="0"` |
 | Live empty enquiry submit | 0 network requests; flags `name`, `phone`, `consent` |
-| Live Lighthouse (mobile emulation) | Home **86 / 100 / 100 / 100** (FCP 1.7s, LCP 2.1s, TBT 440ms, CLS 0); Loans **85 / 100 / 100 / 100** (FCP 1.7s, LCP 2.3s, TBT 440ms, CLS 0.045) |
-| Live Lighthouse (desktop) | Home **74 / 100 / 100 / 100** (FCP 2.5s, LCP 3.2s, TBT 340ms, CLS 0). No actionable opportunity found; lab/network variance versus the 81 local run. |
+| Live Lighthouse (mobile emulation, final) | Loans **94 / 100 / 100 / 100** (FCP 1.3s, LCP 1.9s, TBT 260ms, CLS 0.045); Home **84 / 100 / 100 / 100** (FCP 1.4s, LCP 2.3s, TBT 480ms, CLS 0). Home performance remains below the 90 target; Loans meets it. |
+| Live Lighthouse (desktop, 1 Dec pass) | Home **74 / 100 / 100 / 100** (FCP 2.5s, LCP 3.2s, TBT 340ms, CLS 0). No actionable opportunity found; lab/network variance versus the 81 local run. |
 
 ### Priority outcome against the 9.5 brief
 
@@ -51,7 +51,7 @@ This section is the current status for the 2 December 2026 pass. No production-d
 | Lender directory, search, filters | Verified — 39 published lenders (37 bundled + 2 admin partner records), 9 initial, empty state, no-match 0/0, Show More; counts data-driven on home, directory and exploded pages |
 | Enquiry + DB persistence | Verified locally with controlled data (201, admin-visible, CSRF delete, cleaned up); live write deferred pending approval |
 | Admin publishing + updates | Verified locally and in tests; live publishing deferred pending approval |
-| Loans mobile loading | Verified — Lighthouse mobile 85, FCP 1.7s, LCP 2.3s |
+| Loans mobile loading | Verified — Lighthouse mobile 94, FCP 1.3s, LCP 1.9s (was 85 / 1.7s / 2.3s before the fix) |
 | Images and dimensions | Fixed and verified — gallery 404s and missing intrinsic dimensions resolved |
 | Calculators and CTAs | Verified, including zero-interest edge case and client-side validation |
 | Spacing, typography, alignment | Verified — 165 layouts, 0 overflow |
