@@ -102,6 +102,11 @@ function checkAssets() {
   Object.values(IMAGES.products).forEach((file) => expected.add(file));
   Object.values(IMAGES.guides).forEach((file) => expected.add(file));
   Object.values(HOME_LOAN_IMAGES).forEach(({ file }) => expected.add(`original/${file}`));
+  // Published gallery items are sourced from /api/content, so their paths are
+  // not discoverable from static HTML/JS alone. Keep them in the asset guard.
+  ['banner', 'dreams', 'services', 'banks', 'instant', 'partner', 'storefront'].forEach((name) => {
+    expected.add(`gallery/${name}.jpg`);
+  });
   for (const file of [...expected]) {
     const match = file.match(/^(.*)-1200\.(webp|jpg)$/);
     if (!match) continue;
