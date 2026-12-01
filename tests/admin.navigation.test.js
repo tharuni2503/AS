@@ -53,7 +53,12 @@ test('enquiries carry an all-enquiries and follow-up filter', () => {
   for (const bucket of ['followups', 'today', 'overdue', 'upcoming', 'completed']) {
     assert.ok(leadsView[0].includes('value="' + bucket + '"'), 'follow-up bucket ' + bucket);
   }
-  assert.ok(js.includes("const filters = { leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all', partnerType: '' };"), 'filter state defaults to all enquiries');
+  const filtersBlock = js.match(/const filters = \{[\s\S]*?\};/);
+  assert.ok(filtersBlock, 'filter state declared');
+  assert.ok(filtersBlock[0].includes("leadSearch: ''"), 'lead search defaults to empty');
+  assert.ok(filtersBlock[0].includes("leadProduct: ''"), 'product filter defaults to empty');
+  assert.ok(filtersBlock[0].includes("leadStatus: ''"), 'status filter defaults to empty');
+  assert.ok(filtersBlock[0].includes("leadFollowUp: 'all'"), 'filter state defaults to all enquiries');
   assert.ok(js.includes("const leadFollowUpFilter = $('#leads-followup-filter');"), 'enquiry follow-up filter is wired');
   assert.ok(js.includes("filters.leadFollowUp = e.target.value || 'all';"), 'filter follows the selected bucket');
   assert.ok(js.includes('function followUpBucket(l, todayISO)'), 'shared bucket helper drives the enquiry filter');

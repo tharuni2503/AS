@@ -5,6 +5,58 @@
 **Updated verified rating:** **8.8/10** (up from **6.5/10**). Local implementation quality is approximately **9.4/10**; the verified handover rating remains below 9.5 because deployed configuration, live integrations, backup/restore evidence, and owner/client sign-offs could not be confirmed from this environment.  
 **Handover decision:** **Conditional handover for client review — not a production sign-off.**  
 
+## Final QA closure addendum - 2026-12-01 (local, uncommitted)
+
+This addendum is the latest verification record. It does not change production status. No commit, push, deploy, redeploy, or production-data change was made.
+
+### Source fixes in this closure pass
+
+| Area | Root cause | Fix | Files |
+| --- | --- | --- | --- |
+| Homepage statement heading | Two overlaid wipe layers exposed identical text to `innerText`/assistive tech. | Added `aria-label` to the `h2` and `aria-hidden="true"` to the decorative wipe wrapper. Visual wipe animation is unchanged and the hero `h1` remains singular. | `site/public/index.html` |
+| Lender profile logo | Profile image had dimensions but no lazy/async hints. | Added `loading="lazy" decoding="async"` while keeping `hidden` behaviour and dimensions. | `site/public/lender-detail.html` |
+
+### Test-harness fixes (no product behaviour changed)
+
+| File | Change |
+| --- | --- |
+| `tests/admin.navigation.test.js` | Replaced an exact old one-line `filters` string with a check of the declared filter block and required defaults. The current admin code already had the correct `leadFollowUp: 'all'` default plus extra filters. |
+| `tests/notifications.persistence.test.js` | Replaced exact `SERVER_AUTHORITATIVE` object strings with checks for required protected keys. The code already protected notifications and leads and additionally protects testimonials/images. |
+| `tests/phase17.pg-authz.test.js` | Skips cleanly when no isolated `TEST_DATABASE_URL` is configured, matching the other PostgreSQL test. The production-like-DB refusal still applies when a URL is supplied. |
+
+### Verification evidence
+
+| Check | Result |
+| --- | --- |
+| `npm --prefix site run check` | Pass |
+| `npm --prefix site run audit` | Pass - 16 pages, 71 sitemap URLs |
+| `node --test tests/*.test.js` | **157 tests: 155 pass, 0 fail, 2 skipped** (isolated PostgreSQL tests) |
+| In-app browser QA (local) | 14 pages: 0 console errors, 0 visible broken images after scrolling, 0 horizontal overflow, correct H1/title/ready state |
+| Browser interactions | Lenders 37/9 with search, filter and Show More; all 4 calculators render; zero-interest EMI ₹10,000 and interest ₹0; empty enquiry submit makes 0 network requests and flags name/phone/consent |
+| Earlier responsive run | 165 layouts, 0 overflow, 0 missing H1, 0 missing image dimensions, 0 JS exceptions |
+
+The earlier headless scan that reported many “unloaded” images was traced to images inside hidden `Show More` lender cards and collapsed compact loan cards. Filtering to actually visible images gave 0 broken images in both headless and in-app browser checks.
+
+### Live deployment spot-check (read-only)
+
+Checked `https://as-financial-services-psi.vercel.app` without changing anything.
+
+| Check | Result |
+| --- | --- |
+| `/` `/lenders.html` `/lender-detail.html` | HTTP 200 |
+| `/api/health` | HTTP 200, `backend: postgres` |
+| `/robots.txt` and `/sitemap.xml` | HTTP 200; sitemap uses the known canonical origin; admin is disallowed |
+| Pushed hardening markers | Present in live `published-content.js`/`site.js`; calculators match the current pushed local bundle |
+| Live lender directory | 37 records, 9 visible, no-match 0/0 + empty state, PSU filter 9/10 then 10/10 |
+| Live console errors / visible broken images | 0 / 0 after allowing for normal network load time |
+| Current uncommitted fixes | Not live: live homepage has no statement `aria-label`, and live lender logo lacks the new lazy/async attributes |
+
+This confirms Vercel is serving the pushed commit, not the two uncommitted source fixes from this closure pass.
+
+### Working tree
+
+Five files are modified locally: the two source files above plus the three test-harness files. No commit, push, or deploy.
+
 ## Latest verification addendum - 2026-12-01 (local, uncommitted)
 
 This addendum records the latest local QA/fix pass. It does **not** change production status. No commit, push, deploy, redeploy, or production-data change was made.
@@ -38,7 +90,7 @@ This addendum records the latest local QA/fix pass. It does **not** change produ
 - Mobile Lighthouse rerun flaky (NO_LCP); desktop score is 81 with TBT 390ms. Performance needs measured, design-safe improvement.
 - Vercel/deploy/env/logs/rollback, SMTP/Turnstile/Google credentials, durable uploads, DB backup/PITR/restore drill unverified.
 - Owner/legal confirmations still required (testimonials/attribution/consent, photos, partner-count framing, financial/approval/disbursal claims, fee/refund/privacy/terms review, final domain).
-- `tests/phase17.pg-authz.test.js` not run (requires isolated `TEST_DATABASE_URL` + `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`).
+- `tests/phase17.pg-authz.test.js` is env-gated: it requires isolated `TEST_DATABASE_URL` and `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`; when absent it now skips cleanly (see final closure addendum).
 
 ## Handover addendum - 30 November 2026
 

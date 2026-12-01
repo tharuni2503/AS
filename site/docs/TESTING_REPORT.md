@@ -346,3 +346,55 @@ No commit, push, deploy, redeploy, production-data change, or live external inte
 - Vercel/deploy/env/logs/rollback, SMTP/Turnstile/Google integrations, durable uploads, DB backup/PITR/restore drill unverified.
 - Owner/legal confirmations pending (testimonials/attribution/consent, photos, partner-count framing, financial/approval/disbursal claims, fee/refund/privacy/terms review, final domain).
 - `tests/phase17.pg-authz.test.js` not run (requires isolated `TEST_DATABASE_URL` + `I_UNDERSTAND_THIS_IS_A_TEST_DB=yes`).
+
+## Addendum - 2026-12-01 final QA closure (uncommitted)
+
+No commit, push, deploy, redeploy, production-data change, or live external integration verification performed.
+
+### Commands and results
+
+| Command | Result |
+| --- | --- |
+| `npm --prefix site run check` | Pass - content facts, calculator maths, admin integration, static fallbacks and local assets verified |
+| `npm --prefix site run audit` | Pass - 16 pages, 71 sitemap URLs, all links and metadata valid |
+| `node --test tests/*.test.js` | **157 tests: 155 pass, 0 fail, 2 skipped** (isolated PostgreSQL tests) |
+
+The first full-suite run exposed three test-harness failures, not product defects: two stale exact-string assertions and one PostgreSQL test that failed instead of skipping when no isolated test DB was configured. The assertions were made structural, and the PostgreSQL test now skips cleanly while retaining its production-like-DB refusal. No admin, backend, API, or production behaviour changed.
+
+### Source fixes verified
+
+| Area | Fix | Files |
+| --- | --- | --- |
+| Homepage statement heading | `aria-label` on the `h2` and `aria-hidden="true"` on the decorative wipe wrapper remove duplicated accessible text without changing the animation or hero `h1`. | `site/public/index.html` |
+| Lender profile logo | Added `loading="lazy" decoding="async"` while preserving dimensions and `hidden` behaviour. | `site/public/lender-detail.html` |
+
+### Real-browser QA (local)
+
+Checked 14 pages in the in-app browser: home, loans, lenders, 4 calculators, about, contact, guides, privacy, terms, loan detail, and lender detail.
+
+| Check | Result |
+| --- | --- |
+| Console errors | 0 |
+| Visible broken images after scrolling | 0 |
+| Horizontal overflow | 0 |
+| Ready state / H1 / title | Correct on every page |
+| Lender directory | 37 records, 9 initially visible; no-match search 0/0 + empty state; PSU filter 9/10 then 10/10 via Show More |
+| Calculators | All 4 render; zero-interest EMI ₹10,000 with Interest ₹0 |
+| Enquiry validation | Empty required submit made 0 network requests and flagged name, phone, consent |
+
+Earlier headless scans reporting many “unloaded” images were traced to images inside hidden `Show More` lender cards and collapsed compact loan cards; filtering to visible images produced 0 broken images.
+
+### Blockers unchanged
+
+Vercel/deploy/env/logs/rollback, SMTP/Turnstile/Google integrations, durable uploads, DB backup/PITR/restore drill, and owner/legal confirmations remain unverified. No production sign-off is claimed.
+
+### Live deployment spot-check (read-only)
+
+Checked `https://as-financial-services-psi.vercel.app`:
+
+- `/`, `/lenders.html`, `/lender-detail.html`, `/robots.txt`, `/sitemap.xml`, and `/api/health` returned HTTP 200.
+- `/api/health` reported `backend: postgres`; sitemap uses the known canonical origin and robots disallows `/admin.html`.
+- Live lender directory behaved as local: 37 records, 9 visible, no-match 0/0 + empty state, PSU 9/10 then 10/10 via Show More.
+- Live console errors: 0. Visible broken images after allowing for network load time: 0.
+- Pushed boot/content-hardening markers are present in the live JS bundles.
+- The two new uncommitted source fixes are **not live**: the homepage statement has no `aria-label` and the lender logo has no `loading="lazy"`. Vercel is serving the pushed commit, as expected.

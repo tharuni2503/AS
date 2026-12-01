@@ -74,7 +74,12 @@ async function api(pathname, { method = 'GET', body, token, csrf } = {}) {
 }
 
 test('Phase 1.7 PostgreSQL authorization verification (isolated TEST DB only)', async (t) => {
-  const testDbUrl = mustTestDb(process.env.TEST_DATABASE_URL);
+  const configuredTestDb = String(process.env.TEST_DATABASE_URL || '').trim();
+  if (!configuredTestDb) {
+    t.skip('Set TEST_DATABASE_URL and I_UNDERSTAND_THIS_IS_A_TEST_DB=yes for an isolated test database.');
+    return;
+  }
+  const testDbUrl = mustTestDb(configuredTestDb);
   const identity = await verifyDbIdentity(testDbUrl);
   t.diagnostic(`DB identity: db=${identity.db} host=${identity.host || 'n/a'} user=${identity.usr}`);
 
