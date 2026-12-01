@@ -80,6 +80,31 @@
     const label = lead && lead.amountLabel ? String(lead.amountLabel) : '';
     return label ? label : compact(amountToNumber(lead && lead.amount));
   };
+  // `<input type="date">` only accepts YYYY-MM-DD. Older records can carry a
+  // display string such as "Fri Dec 11"; convert it instead of letting the
+  // browser blank the field and a save silently erase the follow-up date.
+  const toISODate = (value) => {
+    const raw = String(value == null ? '' : value).trim();
+    if (!raw) return '';
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+    if (iso) return iso[1] + '-' + iso[2] + '-' + iso[3];
+    const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    let day, month, year;
+    let m = /^[A-Za-z]{3},?\s+(\d{1,2})\s+([A-Za-z]{3})(?:,?\s+(\d{4}))?$/.exec(raw);
+    if (m) { day = Number(m[1]); month = MONTHS[m[2].toLowerCase()]; year = m[3] ? Number(m[3]) : new Date().getFullYear(); }
+    if (month == null) {
+      m = /^[A-Za-z]{3},?\s+([A-Za-z]{3})\s+(\d{1,2})(?:,?\s+(\d{4}))?$/.exec(raw);
+      if (m) { month = MONTHS[m[1].toLowerCase()]; day = Number(m[2]); year = m[3] ? Number(m[3]) : new Date().getFullYear(); }
+    }
+    if (month == null) {
+      const parsed = new Date(raw);
+      if (!isNaN(parsed)) { year = parsed.getFullYear(); month = parsed.getMonth(); day = parsed.getDate(); }
+    }
+    if (month == null || !day) return '';
+    const d = new Date(year, month, day);
+    if (isNaN(d) || d.getFullYear() !== year || d.getMonth() !== month || d.getDate() !== day) return '';
+    return year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  };
 
   /* ---------------------------------------------------------------- config */
   const DEFAULT_SETTINGS = {
@@ -453,7 +478,8 @@
       priority: e.priority || 'Medium',
       owner: e.owner || 'Admin',
       message: e.message || '',
-      followUpDate: e.followUpDate || '',
+      followUpDate: toISODate(e.followUpDate),
+      lastContactedAt: toISODate(e.lastContactedAt),
       followUpCompletedAt: e.followUpCompletedAt || '',
       followUpActivity: Array.isArray(e.followUpActivity) ? e.followUpActivity : [],
       consent: !!e.consent,
@@ -2101,7 +2127,7 @@
         '<div class="form-row three"><div class="a-field"><label>Status</label><select name="status">' + statusOpts + '</select></div>' +
         '<div class="a-field"><label>Priority</label><select name="priority">' + priorityOpts + '</select></div>' +
         '<div class="a-field"><label>Owner</label><input name="owner" value="' + esc(lead ? lead.owner : 'Admin') + '"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Next follow-up</label><input name="followUpDate" type="date" value="' + esc(lead && lead.followUpDate ? String(lead.followUpDate).slice(0,10) : '') + '"></div><div class="a-field"><label>Last contacted</label><input name="lastContactedAt" type="date" value="' + esc(lead && lead.lastContactedAt ? String(lead.lastContactedAt).slice(0,10) : '') + '"></div></div>',
+        '<div class="form-row"><div class="a-field"><label>Next follow-up</label><input name="followUpDate" type="date" value="' + esc(lead && lead.followUpDate ? toISODate(lead.followUpDate) : '') + '"></div><div class="a-field"><label>Last contacted</label><input name="lastContactedAt" type="date" value="' + esc(lead && lead.lastContactedAt ? toISODate(lead.lastContactedAt) : '') + '"></div></div>',
       submitLabel: lead ? 'Save changes' : 'Add lead',
       onSubmit: async (data) => {
         const name = String(data.get('name') || '').trim();
@@ -4431,7 +4457,7 @@
       }
       if (action === 'fu-reschedule') {
         const item = followups.find(x => x.id === id) || leads.find(x => x.id === id);
-        const current = item && item.followUpDate ? String(item.followUpDate).slice(0,10) : '';
+        const current = item && item.followUpDate ? toISODate(item.followUpDate) : '';
         openModal({
           title: 'Reschedule follow-up',
           sub: (item && item.name ? item.name : 'Enquiry') + '  — set the next follow-up date.',

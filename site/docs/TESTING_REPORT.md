@@ -261,6 +261,7 @@ Live console on `admin.html#leads` showed `ReferenceError: email is not defined`
 - `site/public/assets/js/admin.js`: the patch now uses `email: payload.email`, `city: payload.city`, `product: payload.product`.
 - The modal submit wrapper now catches unexpected handler errors, logs them and shows an error toast, so a failed save is never silent.
 - `mapServerEnquiry` preserves server `priority` / `owner` instead of resetting them to Medium/Admin on every reload.
+- Legacy follow-up dates stored as display strings (e.g. `Fri Dec 11`) are converted to `YYYY-MM-DD` before reaching `<input type="date">`; previously the browser blanked the field and a save could erase the stored date.
 - New `tests/admin.lead-modal.test.js` guards the exact regression and runs an authenticated PATCH → list round-trip against a temporary JSON test database, asserting every edited field persists. No production data is touched.
 - Full suite after the fix: **158 tests, 156 pass, 0 fail, 2 skipped**.
 

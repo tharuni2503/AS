@@ -85,6 +85,9 @@ test('admin lead modal saves every edited field without throwing', async (t) => 
   assert.match(adminJs, /priority: e\.priority \|\| 'Medium'/, 'priority survives a server round-trip');
   assert.match(adminJs, /owner: e\.owner \|\| 'Admin'/, 'owner survives a server round-trip');
   assert.match(adminJs, /modal save failed/, 'unexpected save errors surface to the user');
+  assert.match(adminJs, /const toISODate = /, 'date inputs normalise legacy display dates');
+  assert.match(adminJs, /followUpDate: toISODate\(e\.followUpDate\)/, 'server follow-up dates reach the date input as ISO');
+  assert.match(adminJs, /lead\.followUpDate \? toISODate\(lead\.followUpDate\)/, 'the modal never feeds a display string to a date input');
 
   const port = await freePort();
   const base = 'http://127.0.0.1:' + port;
