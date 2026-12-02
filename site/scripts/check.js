@@ -48,7 +48,7 @@ function checkContent() {
   assert.equal(BUSINESS.whatsapp, 'https://wa.me/919182703079');
   assert.equal(BUSINESS.email, 'asfinancialservicesandsolution@gmail.com');
   assert.match(BUSINESS.address, /Medipalli/);
-  assert.equal(BUSINESS.hours, 'Mon – Sat · 9:30 AM – 7:00 PM');
+  assert.equal(BUSINESS.hours, 'Mon - Sat  -  9:30 AM - 7:00 PM');
   assert.ok(LEGAL.privacy.sections.length && LEGAL.terms.sections.length, 'Legal copy missing');
 }
 
@@ -239,7 +239,7 @@ function checkStaticFallbacks() {
   const anchor = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const sectionsHtml = (sections) => sections.map((section) => `<section id="${anchor(section.title)}"><h2>${escapeHtml(section.title)}</h2><p>${escapeHtml(section.summary)}</p></section>`).join('');
   const navHtml = (sections) => sections.map((section) => `<a href="#${anchor(section.title)}">${escapeHtml(section.title)}</a>`).join('');
-  const contact = escapeHtml(`${BUSINESS.name}, ${BUSINESS.address} · ${BUSINESS.phoneDisplay} · ${BUSINESS.email}`);
+  const contact = escapeHtml(`${BUSINESS.name}, ${BUSINESS.address}  -  ${BUSINESS.phoneDisplay}  -  ${BUSINESS.email}`);
 
   const privacy = read('privacy-policy.html');
   assert.ok(privacy.includes(`<div id="privacyNav">${navHtml(LEGAL.privacy.sections)}</div>`), 'Privacy nav static fallback is stale');
@@ -274,7 +274,7 @@ function checkStaticFallbacks() {
       lead: `${product.tag}. ${product.bestFor}. ${product.commonUse}.`,
       image: imagePaths(IMAGES.products[product.slug] || 'home-loans-1200.jpg'),
       bullets: product.bullets.map((item, index) => `<article class="detail-card" aria-label="${escapeHtml(item)}" style="--reveal-index:${index}">
-      <span class="detail-card__mark" aria-hidden="true">✦</span>
+      <span class="detail-card__mark" aria-hidden="true">*</span>
       <span class="detail-card__num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
       <p>${escapeHtml(item)}</p>
     </article>`).join(''),
@@ -283,7 +283,7 @@ function checkStaticFallbacks() {
       disclaimer: `${product.disclaimer} ${LENDER_DISCLAIMER}`,
       related: PRODUCTS.filter((item) => item.slug !== product.slug).slice(0, 3)
         .map((item) => `<a class="calc-tile" href="loan-detail.html?product=${item.slug}">
-      <span class="calc-tile__num">✦</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.tag)}</p>
+      <span class="calc-tile__num">*</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.tag)}</p>
     </a>`).join('')
     };
   }
@@ -300,10 +300,10 @@ function checkStaticFallbacks() {
     const note = guide.bodyAvailable ? '' : `<p class="disclaimer">This is the published summary of the guide. For a full walkthrough tailored to your profile, speak with an advisor.</p>`;
     fallback[guide.slug] = {
       title: guide.title,
-      meta: `${guide.category} · ${guide.readTime}`,
+      meta: `${guide.category}  -  ${guide.readTime}`,
       body: `<p class="section-lead">${escapeHtml(guide.excerpt)}</p>${blocks}${note}`,
       related: GUIDES.filter((item) => item.slug !== guide.slug).slice(0, 3)
-        .map((item) => `<a class="calc-tile" href="guide.html?guide=${item.slug}"><span class="calc-tile__num">✦</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.excerpt)}</p></a>`).join(''),
+        .map((item) => `<a class="calc-tile" href="guide.html?guide=${item.slug}"><span class="calc-tile__num">*</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.excerpt)}</p></a>`).join(''),
       cover: imagePaths(IMAGES.guides[guide.slug] || 'guide-documents-commonly-needed-for-a-home-loan-1200.jpg')
     };
   }

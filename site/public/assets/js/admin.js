@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AS Financial — admin dashboard logic
+   AS Financial - admin dashboard logic
    ========================================================================== */
 (function () {
   'use strict';
@@ -25,16 +25,16 @@
   const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(10 + (n % 8), 15, 0, 0); return d.toISOString(); };
   const ASDateFormat = (typeof window !== 'undefined' && window.ASDateFormat) ? window.ASDateFormat : null;
   const fallbackFmt = (opts) => (iso) => {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
-    return isNaN(d) ? '—' : d.toLocaleDateString('en-IN', opts);
+    return isNaN(d) ? '-' : d.toLocaleDateString('en-IN', opts);
   };
   const fmtDate = ASDateFormat && ASDateFormat.fmtDate ? ASDateFormat.fmtDate : fallbackFmt({ day: '2-digit', month: 'short', year: 'numeric' });
   const fmtShort = ASDateFormat && ASDateFormat.fmtShort ? ASDateFormat.fmtShort : fallbackFmt({ day: '2-digit', month: 'short' });
   const fmtDateTimeIST = (iso) => {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const d = new Date(iso);
-    if (isNaN(d)) return '—';
+    if (isNaN(d)) return '-';
     try {
       return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST';
     } catch (e) {
@@ -66,8 +66,8 @@
     if (!val) return 0;
     const s = String(val);
     const map = {
-      'Below ₹5 Lakh': 300000, '₹5 – 10 Lakh': 750000, '₹10 – 25 Lakh': 1750000,
-      '₹25 – 50 Lakh': 3750000, '₹50 Lakh – 1 Crore': 7500000, 'Above ₹1 Crore': 12500000,
+      'Below ₹5 Lakh': 300000, '₹5 - 10 Lakh': 750000, '₹10 - 25 Lakh': 1750000,
+      '₹25 - 50 Lakh': 3750000, '₹50 Lakh - 1 Crore': 7500000, 'Above ₹1 Crore': 12500000,
       'Not sure yet': 0
     };
     if (map[s] != null) return map[s];
@@ -114,7 +114,7 @@
     phoneRaw: '919182703079',
     email: 'asfinancialservicesandsolution@gmail.com',
     address: 'Panchavati Colony Road No. 1, Medipalli, Hyderabad, Telangana 500098',
-    hours: 'Mon – Sat · 9:30 AM – 7:00 PM',
+    hours: 'Mon - Sat  -  9:30 AM - 7:00 PM',
     whatsapp: '919182703079',
     notifications: { leads: true, apps: true, weekly: false, whatsapp: true }
   };
@@ -1158,7 +1158,7 @@
             (self ? '<span style="color:var(--muted);font-size:.72rem;align-self:center">You</span>' : '<button class="a-btn a-btn-ghost a-btn-sm danger" data-user-action="delete" data-id="' + esc(u.id) + '">Delete</button>') +
           '</div>'
         : '<span style="color:var(--muted);font-size:.75rem">View only</span>';
-      return '<tr><td data-label="Name">' + esc(u.name || '—') + '</td><td data-label="Email">' + esc(u.email || '') + '</td><td data-label="Role">' + esc(roleLabel(u.role)) + '</td><td data-label="Status">' + status + '</td><td data-label="Actions">' + actions + '</td></tr>';
+      return '<tr><td data-label="Name">' + esc(u.name || '-') + '</td><td data-label="Email">' + esc(u.email || '') + '</td><td data-label="Role">' + esc(roleLabel(u.role)) + '</td><td data-label="Status">' + status + '</td><td data-label="Actions">' + actions + '</td></tr>';
     }).join('');
   }
 
@@ -1183,9 +1183,9 @@
     if (error) { tbody.innerHTML = '<tr><td colspan="4" class="table-empty">' + esc(error) + '</td></tr>'; return; }
     if (!list || !list.length) { tbody.innerHTML = '<tr><td colspan="4" class="table-empty">No active sessions.</td></tr>'; return; }
     tbody.innerHTML = list.map(s => {
-      const when = s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+      const when = s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
       const ua = String(s.userAgent || '').replace(/\s+/g, ' ').trim();
-      const device = (ua ? ua.slice(0, 60) + (ua.length > 60 ? '…' : '') : 'Unknown device') + (s.ip ? ' · ' + esc(s.ip) : '');
+      const device = (ua ? ua.slice(0, 60) + (ua.length > 60 ? '...' : '') : 'Unknown device') + (s.ip ? '  -  ' + esc(s.ip) : '');
       const status = s.current ? '<span class="badge badge-active">Current</span>' : '<span class="badge">Active</span>';
       const action = s.current ? '<span style="color:var(--muted);font-size:.75rem">This session</span>' : '<button class="a-btn a-btn-light a-btn-sm" data-session-revoke="' + esc(s.id || '') + '">Sign out</button>';
       return '<tr><td data-label="When">' + esc(when) + '</td><td data-label="Device / IP" title="' + esc(s.userAgent || '') + '">' + device + '</td><td data-label="Status">' + status + '</td><td data-label="Action">' + action + '</td></tr>';
@@ -1264,9 +1264,9 @@
       const ageHrs = (now - created) / 36e5;
       const followUpDue = lead.followUpDate ? (isoToday ? String(lead.followUpDate).slice(0,10) < isoToday : (new Date(lead.followUpDate + 'T23:59:59').getTime() < now)) : false;
       const rules = [];
-      if (status === 'New' && ageHrs >= 24) rules.push({ rule:'new-24h', title:'New lead not contacted', message:[lead.name,lead.phone,lead.product].filter(Boolean).join(' • ').slice(0,220)+' has been waiting over 24 hours.' });
-      if (status === 'Contacted' && ageHrs >= 72) rules.push({ rule:'contacted-72h', title:'Follow-up needed', message:[lead.name,lead.phone,lead.product].filter(Boolean).join(' • ').slice(0,220)+' needs follow-up (72+ hours).' });
-      if (followUpDue) rules.push({ rule:'followup-due', title:'Follow-up due', message:[lead.name,lead.phone,lead.product].filter(Boolean).join(' • ').slice(0,220)+' has a past-due follow-up date ('+lead.followUpDate+').' });
+      if (status === 'New' && ageHrs >= 24) rules.push({ rule:'new-24h', title:'New lead not contacted', message:[lead.name,lead.phone,lead.product].filter(Boolean).join(' * ').slice(0,220)+' has been waiting over 24 hours.' });
+      if (status === 'Contacted' && ageHrs >= 72) rules.push({ rule:'contacted-72h', title:'Follow-up needed', message:[lead.name,lead.phone,lead.product].filter(Boolean).join(' * ').slice(0,220)+' needs follow-up (72+ hours).' });
+      if (followUpDue) rules.push({ rule:'followup-due', title:'Follow-up due', message:[lead.name,lead.phone,lead.product].filter(Boolean).join(' * ').slice(0,220)+' has a past-due follow-up date ('+lead.followUpDate+').' });
       rules.forEach(r => {
         const id = 'NTF-SLA-' + r.rule + '-' + String(lead.id);
         if (existing.has(id) || dismissed.has(id)) return;
@@ -1334,7 +1334,7 @@
       const el = $('#' + id); if (!el) return;
       const n = Number(pct || 0);
       el.className = 'kpi-chip ' + (n > 0 ? 'up' : n < 0 ? 'down' : 'flat');
-      el.textContent = (n > 0 ? '↑ ' : n < 0 ? '↓ ' : '') + Math.abs(n) + '%';
+      el.textContent = (n > 0 ? '^ ' : n < 0 ? 'v ' : '') + Math.abs(n) + '%';
     };
     const pctChange = (curr, prev) => prev > 0 ? Math.round(((curr - prev) / prev) * 100) : (curr > 0 ? 100 : 0);
     const now = Date.now();
@@ -1409,8 +1409,8 @@
       leads.forEach(l => {
         const ageHrs = (now - new Date(l.createdAt || 0).getTime()) / 36e5;
         const status = leadStatus(l);
-        if (status === 'New') urgent.push({ level: ageHrs > 24 ? 'high' : 'medium', title: 'New enquiry needs contact', detail: (l.name || 'Unknown') + ' · ' + (l.product || 'Enquiry'), time: l.createdAt, id: l.id });
-        else if (status === 'Contacted' && ageHrs > 72) urgent.push({ level: 'medium', title: 'Follow-up overdue', detail: (l.name || 'Unknown') + ' · contacted ' + Math.floor(ageHrs/24) + 'd ago', time: l.createdAt, id: l.id });
+        if (status === 'New') urgent.push({ level: ageHrs > 24 ? 'high' : 'medium', title: 'New enquiry needs contact', detail: (l.name || 'Unknown') + '  -  ' + (l.product || 'Enquiry'), time: l.createdAt, id: l.id });
+        else if (status === 'Contacted' && ageHrs > 72) urgent.push({ level: 'medium', title: 'Follow-up overdue', detail: (l.name || 'Unknown') + '  -  contacted ' + Math.floor(ageHrs/24) + 'd ago', time: l.createdAt, id: l.id });
       });
       urgent.sort((a,b)=> (a.level==='high'?0:1)-(b.level==='high'?0:1) || new Date(b.time)-new Date(a.time));
       const top = urgent.slice(0,6);
@@ -1469,7 +1469,7 @@
       const recent = (leads||[]).slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,5);
       const badgeCls = (l) => ({New:'b-blue',Contacted:'b-amber',Approved:'b-green',Rejected:'b-red'}[leadStatus(l)]||'b-gray');
       recentHost.innerHTML = recent.length ? recent.map(l =>
-        '<tr><td data-label="Customer"><b style="color:var(--navy)">'+esc(l.name||'—')+'</b></td><td data-label="Loan type">'+esc(l.product||l.loanType||'—')+'</td><td data-label="Date">'+esc(timeAgo(l.createdAt))+'</td><td data-label="Status"><span class="badge '+badgeCls(l)+'">'+esc(leadStatus(l))+'</span></td></tr>'
+        '<tr><td data-label="Customer"><b style="color:var(--navy)">'+esc(l.name||'-')+'</b></td><td data-label="Loan type">'+esc(l.product||l.loanType||'-')+'</td><td data-label="Date">'+esc(timeAgo(l.createdAt))+'</td><td data-label="Status"><span class="badge '+badgeCls(l)+'">'+esc(leadStatus(l))+'</span></td></tr>'
       ).join('') : '<tr><td colspan="4" class="table-empty">No enquiries yet.</td></tr>';
     }
     renderPriorityBoard();
@@ -1504,7 +1504,7 @@
       const trafficGrowth = prev7 > 0 ? Math.round(((last7 - prev7) / prev7) * 100) : (last7 > 0 ? 100 : 0);
       setText('ov-traffic-total', visitors || views);
       const tg = $('#ov-traffic-growth');
-      if (tg) { tg.className = 'kpi-chip ' + (trafficGrowth >= 0 ? 'up' : 'down'); tg.textContent = (trafficGrowth >= 0 ? '↑ ' : '↓ ') + Math.abs(trafficGrowth) + '%'; }
+      if (tg) { tg.className = 'kpi-chip ' + (trafficGrowth >= 0 ? 'up' : 'down'); tg.textContent = (trafficGrowth >= 0 ? '^ ' : 'v ') + Math.abs(trafficGrowth) + '%'; }
       const starts = Number(s.formStarts || 0);
       const submits = Number(s.formSubmits || 0);
       const startedNotSubmitted = Math.max(0, starts - submits);
@@ -1653,17 +1653,17 @@
     const labels = list.map(r => {
       const t = String(r[labelKey] || '-').replace(/^https?:\/\/[^/]+/i, '');
       if (t.length <= 14) return t;
-      return '…' + t.slice(-13);
+      return '...' + t.slice(-13);
     });
     const values = list.map(r => Number(r[valueKey] || 0));
-    drawBarChart(canvas, labels.length ? labels : ['—'], values.length ? values : [0]);
+    drawBarChart(canvas, labels.length ? labels : ['-'], values.length ? values : [0]);
   }
 
   function reportTopFromList(rows, labelKey, countKey) {
     const list = Array.isArray(rows) ? rows : [];
     if (!list.length) return null;
     const top = list.reduce((best, row) => Number(row[countKey] || 0) > Number(best[countKey] || 0) ? row : best, list[0]);
-    return { label: String(top[labelKey] || '—'), count: Number(top[countKey] || 0) };
+    return { label: String(top[labelKey] || '-'), count: Number(top[countKey] || 0) };
   }
 
   function weeklyRecentTop(d, kind) {
@@ -1699,7 +1699,7 @@
     const s = d.summary || {};
     const start = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
     const end = new Date();
-    const range = fmtDate(start.toISOString().slice(0, 10)) + ' – ' + fmtDate(end.toISOString().slice(0, 10));
+    const range = fmtDate(start.toISOString().slice(0, 10)) + ' - ' + fmtDate(end.toISOString().slice(0, 10));
     const views = Number(s.last7PageViews || 0);
     const visitors = Number(s.last7UniqueVisitors || 0);
     const starts = Number(s.last7FormStarts || 0);
@@ -1720,13 +1720,13 @@
     set('wr-submits', submits);
     set('wr-engagement', engagement);
     set('wr-conversion', conversion + '%');
-    set('wr-source', topSource ? topSource.label : '—');
+    set('wr-source', topSource ? topSource.label : '-');
     set('wr-source-count', topSource ? topSource.count + ' visits' : 'No activity yet');
-    set('wr-page', topPage ? topPage.label : '—');
+    set('wr-page', topPage ? topPage.label : '-');
     set('wr-page-count', topPage ? topPage.count + ' views' : 'No activity yet');
-    set('wr-campaign', topCampaign ? topCampaign.label : '—');
+    set('wr-campaign', topCampaign ? topCampaign.label : '-');
     set('wr-campaign-count', topCampaign ? topCampaign.count + ' visits' : 'No campaign tagged visits');
-    set('wr-updated', 'Generated ' + generatedLabel + ' · Refresh to include the latest activity.');
+    set('wr-updated', 'Generated ' + generatedLabel + '  -  Refresh to include the latest activity.');
   }
 
   function downloadWeeklyReport() {
@@ -1744,9 +1744,9 @@
       ['Engagement clicks', w.engagement || 0],
       ['Conversion', (w.conversion || 0) + '%'],
       ['Highlight', 'Name', 'Count'],
-      ['Top source', w.topSource ? w.topSource.label : '—', w.topSource ? w.topSource.count : 0],
-      ['Top page', w.topPage ? w.topPage.label : '—', w.topPage ? w.topPage.count : 0],
-      ['Top campaign', w.topCampaign ? w.topCampaign.label : '—', w.topCampaign ? w.topCampaign.count : 0]
+      ['Top source', w.topSource ? w.topSource.label : '-', w.topSource ? w.topSource.count : 0],
+      ['Top page', w.topPage ? w.topPage.label : '-', w.topPage ? w.topPage.count : 0],
+      ['Top campaign', w.topCampaign ? w.topCampaign.label : '-', w.topCampaign ? w.topCampaign.count : 0]
     ];
     const stamp = ASDateFormat && ASDateFormat.todayISO ? ASDateFormat.todayISO() : new Date().toISOString().slice(0, 10);
     downloadCSV('weekly-report-' + stamp + '.csv', rows);
@@ -1882,7 +1882,7 @@
   const followupFilters = { q: '', bucket: 'all', status: '', from: '', to: '' };
 
   function followupBucketLabel(b) {
-    return ({ today: 'Today', tomorrow: 'Tomorrow', upcoming: 'Upcoming (7 days)', next7: 'Next 7 Days', next30: 'Next 30 Days', overdue: 'Overdue', completed: 'Completed', scheduled: 'Scheduled' })[b] || b || '—';
+    return ({ today: 'Today', tomorrow: 'Tomorrow', upcoming: 'Upcoming (7 days)', next7: 'Next 7 Days', next30: 'Next 30 Days', overdue: 'Overdue', completed: 'Completed', scheduled: 'Scheduled' })[b] || b || '-';
   }
   function followupBucketClass(b) {
     return ({ today: 'badge-medium', tomorrow: 'badge-contacted', upcoming: 'badge-contacted', next7: 'badge-contacted', next30: 'badge-contacted', overdue: 'badge-rejected', completed: 'badge-approved', scheduled: 'badge-low' })[b] || 'badge-low';
@@ -1904,7 +1904,7 @@
   async function loadFollowups() {
     const api = window.ASBackend;
     const body = $('#followups-body');
-    if (body) body.innerHTML = '<tr><td colspan="5" class="table-empty">Loading follow-ups…</td></tr>';
+    if (body) body.innerHTML = '<tr><td colspan="5" class="table-empty">Loading follow-ups...</td></tr>';
     if (followupFilters.from && followupFilters.to && followupFilters.from > followupFilters.to) {
       toast('Start date must be before or equal to end date.', 'error');
       if (body) body.innerHTML = '<tr><td colspan="5" class="table-empty">Invalid date range. Start date must be before or equal to end date.</td></tr>';
@@ -1972,7 +1972,7 @@
       const overdue = b === 'overdue';
       return '<tr>' +
         '<td data-label="Customer"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.phone || '') + '</span></span></div></td>' +
-        '<td data-label="Loan / Status">' + esc(l.product || '—') + '<div style="font-size:.68rem;color:#5b6b7e"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></div></td>' +
+        '<td data-label="Loan / Status">' + esc(l.product || '-') + '<div style="font-size:.68rem;color:#5b6b7e"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></div></td>' +
         '<td data-label="Follow-up date"><b style="color:' + (overdue ? 'var(--red)' : 'var(--navy)') + '">' + esc(date) + '</b></td>' +
         '<td data-label="Bucket"><span class="badge ' + followupBucketClass(b) + '">' + esc(followupBucketLabel(b)) + '</span></td>' +
         '<td data-label="Actions"><div class="row-actions">' +
@@ -2016,19 +2016,19 @@
       '<td data-label="Select" class="lead-cell-select"><input type="checkbox" class="lead-select" data-lead-select="' + esc(l.id) + '" aria-label="Select enquiry ' + esc(l.name || l.id) + '"' + (selectedLeadIds.has(String(l.id)) ? ' checked' : '') + '></td>' +
       '<td data-label="Full name" class="lead-cell-primary"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.id) + '</span></span></div></td>' +
       '<td data-label="Mobile number" class="lead-cell-primary"><a class="lead-phone-link" href="tel:' + esc(String(l.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(l.phone) + '</a></td>' +
-      '<td data-label="Email address" class="lead-detail-cell">' + esc(l.email || '—') + '</td>' +
+      '<td data-label="Email address" class="lead-detail-cell">' + esc(l.email || '-') + '</td>' +
       '<td data-label="Product of interest" class="lead-cell-primary"><span class="lead-product-chip">' + esc(l.product) + '</span></td>' +
       '<td class="num lead-detail-cell" data-label="Loan amount">' + esc(displayAmount(l)) + '</td>' +
-      '<td data-label="Employment profile" class="lead-detail-cell">' + esc(l.employment || '—') + '</td>' +
+      '<td data-label="Employment profile" class="lead-detail-cell">' + esc(l.employment || '-') + '</td>' +
       '<td data-label="City" class="lead-detail-cell">' + esc(l.city || 'Hyderabad') + '</td>' +
-      '<td data-label="Anything else we should know?" class="lead-detail-cell"><span class="lead-message" title="' + esc(l.message || '') + '">' + esc(l.message || '—') + '</span></td>' +
+      '<td data-label="Anything else we should know?" class="lead-detail-cell"><span class="lead-message" title="' + esc(l.message || '') + '">' + esc(l.message || '-') + '</span></td>' +
       '<td data-label="Consent" class="lead-detail-cell">' + (l.consent ? 'Recorded' : 'Not recorded') + '</td>' +
       '<td data-label="Source" class="lead-detail-cell">' + esc(l.source || 'Website form') + '</td>' +
       '<td data-label="Submission ID" class="lead-detail-cell">' + esc(l.submissionId || l.id) + '</td>' +
       '<td data-label="Received" class="lead-detail-cell" title="' + esc(fmtDateTimeIST(l.createdAt)) + '">' + esc(fmtShort(l.createdAt)) + '</td>' +
       '<td data-label="Status" class="lead-detail-cell"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></td>' +
       '<td data-label="Priority" class="lead-detail-cell"><span class="badge badge-' + String(l.priority || 'medium').toLowerCase() + '">' + esc(l.priority || 'Medium') + '</span></td>' +
-      '<td data-label="Next follow-up" class="lead-detail-cell">' + (l.followUpDate ? esc(fmtShort(l.followUpDate)) : '—') + '</td>' +
+      '<td data-label="Next follow-up" class="lead-detail-cell">' + (l.followUpDate ? esc(fmtShort(l.followUpDate)) : '-') + '</td>' +
       '<td data-label="Actions" class="lead-cell-actions"><div class="row-actions lead-row-actions">' +
         '<button class="a-btn a-btn-light a-btn-sm lead-details-toggle" data-action="toggle-lead-details" data-id="' + esc(l.id) + '" aria-expanded="false" aria-controls="' + detailId + '" title="Show more details" aria-label="Show more details for ' + esc(l.name || l.id) + '"><span class="lead-details-toggle__text">More</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>' +
         '<button class="a-btn-icon" data-action="view-lead" data-id="' + esc(l.id) + '" title="View details" aria-label="View details for ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>' +
@@ -2084,9 +2084,9 @@
     let endP = Math.min(pages, startP + maxBtns - 1);
     if (endP - startP < maxBtns - 1) startP = Math.max(1, endP - maxBtns + 1);
     for (let p = startP; p <= endP; p++) btns += '<button class="' + (p === page ? 'active' : '') + '" data-page="' + p + '">' + p + '</button>';
-    host.innerHTML = '<span>Showing ' + from + '–' + to + ' of ' + total + '</span><div class="pages">' +
-      '<button data-page="' + (page - 1) + '" ' + (page === 1 ? 'disabled' : '') + '>‹</button>' + btns +
-      '<button data-page="' + (page + 1) + '" ' + (page === pages ? 'disabled' : '') + '>›</button></div>';
+    host.innerHTML = '<span>Showing ' + from + '-' + to + ' of ' + total + '</span><div class="pages">' +
+      '<button data-page="' + (page - 1) + '" ' + (page === 1 ? 'disabled' : '') + '><</button>' + btns +
+      '<button data-page="' + (page + 1) + '" ' + (page === pages ? 'disabled' : '') + '>></button></div>';
     $$('button[data-page]', host).forEach(b => b.addEventListener('click', () => {
       const p = Number(b.dataset.page);
       if (p >= 1 && p <= pages && p !== page) onChange(p);
@@ -2121,7 +2121,7 @@
         '<div class="a-field"><label>Monthly income</label><input name="income" value="' + esc(lead ? lead.income : '') + '" placeholder="If shared"></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Source</label><select name="source">' + sourceOpts + '</select></div>' +
         '<div class="a-field"><label>Submission ID</label><input name="submissionId" value="' + esc(lead ? (lead.submissionId || lead.id) : '') + '" readonly></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Anything else we should know?</label><textarea name="message" placeholder="Purpose, timeline, existing loans — only what you are comfortable sharing.">' + esc(lead ? lead.message : '') + '</textarea></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Anything else we should know?</label><textarea name="message" placeholder="Purpose, timeline, existing loans - only what you are comfortable sharing.">' + esc(lead ? lead.message : '') + '</textarea></div></div>' +
         '<div class="form-row"><div class="a-field"><label class="check-line"><input type="checkbox" name="consent"' + (lead && lead.consent ? ' checked' : '') + '> Consent recorded</label><span class="hint">Tick when the customer has agreed to be contacted.</span></div>' +
         '<div class="a-field"><label>Received</label><input name="receivedAt" value="' + esc(lead ? fmtDateTimeIST(lead.receivedAt || lead.createdAt) : '') + '" readonly></div></div>' +
         '<div class="form-section-title">Pipeline</div>' +
@@ -2186,7 +2186,7 @@
           if (lead) {
             const prevStatus = lead.status;
             lead.timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
-            if (prevStatus !== payload.status) addTimeline(lead, 'status_changed', 'Status: ' + prevStatus + ' → ' + payload.status);
+            if (prevStatus !== payload.status) addTimeline(lead, 'status_changed', 'Status: ' + prevStatus + ' -> ' + payload.status);
             if ((lead.followUpDate || '') !== (payload.followUpDate || '')) addTimeline(lead, 'follow_up_updated', payload.followUpDate ? ('Next follow-up: ' + payload.followUpDate) : 'Follow-up cleared');
             if ((lead.message || '') !== (payload.message || '') && payload.message) addTimeline(lead, 'note_updated', payload.message);
             if (lead._server) {
@@ -2292,7 +2292,7 @@
       const label = labelMap[type] || (type.replace(/_/g,' ').replace(/\b\w/g, c=>c.toUpperCase()));
       let detail = esc(ev.detail || label);
       if (type === 'follow_up_rescheduled' && (ev.from || ev.to)) {
-        detail = 'Rescheduled from <b>' + esc(ev.from || '—') + '</b> to <b>' + esc(ev.to || '—') + '</b>';
+        detail = 'Rescheduled from <b>' + esc(ev.from || '-') + '</b> to <b>' + esc(ev.to || '-') + '</b>';
       }
       return '<div class="activity-item activity-' + esc(type.replace(/[^a-z0-9_-]/gi,'-')) + '">' +
         '<div class="activity-dot" aria-hidden="true"></div>' +
@@ -2309,10 +2309,10 @@
     const lead = leads.find(l => l.id === activeLeadId);
     if (!lead) return;
     $('#drawer-title').textContent = lead.name;
-    $('#drawer-sub').textContent = lead.id + ' · Added ' + fmtDate(lead.createdAt);
+    $('#drawer-sub').textContent = lead.id + '  -  Added ' + fmtDate(lead.createdAt);
     const currentStatus = leadStatus(lead);
     const statusOptions = STATUSES.map(s => '<option ' + (currentStatus === s ? 'selected' : '') + '>' + s + '</option>').join('');
-    const detail = (label, value, wide) => '<div class="detail-box' + (wide ? ' detail-box--wide' : '') + '"><small>' + esc(label) + '</small><b>' + esc(value || '—') + '</b></div>';
+    const detail = (label, value, wide) => '<div class="detail-box' + (wide ? ' detail-box--wide' : '') + '"><small>' + esc(label) + '</small><b>' + esc(value || '-') + '</b></div>';
     $('#drawer-body').innerHTML =
       '<div class="drawer-section"><h3>Submitted details</h3>' +
         '<div class="detail-grid-2">' +
@@ -2324,7 +2324,7 @@
           detail('Employment profile', lead.employment) +
           detail('Monthly income', lead.income) +
           detail('City', lead.city || 'Hyderabad') +
-          detail('Consent', lead.consent ? ('Recorded' + (lead.consentAt ? ' · ' + fmtDateTimeIST(lead.consentAt) : '')) : 'Not recorded') +
+          detail('Consent', lead.consent ? ('Recorded' + (lead.consentAt ? '  -  ' + fmtDateTimeIST(lead.consentAt) : '')) : 'Not recorded') +
           detail('Source', lead.source || 'Website form') +
           detail('Submission ID', lead.submissionId || lead.id) +
           detail('Received', fmtDateTimeIST(lead.receivedAt || lead.createdAt)) +
@@ -2343,7 +2343,7 @@
       '<div class="drawer-section"><h3>Notes</h3><div class="note-list" id="drawer-notes">' +
         (lead.notes && lead.notes.length ? lead.notes.map(n => '<div class="note-item">' + esc(n.text) + '<time>' + fmtDate(n.at) + '</time></div>').join('') : '<div class="note-item" style="color:#5b6b7e">No notes yet.</div>') +
       '</div>' +
-      '<form class="note-add" id="note-form"><input type="text" id="note-input" placeholder="Add a note…" autocomplete="off"><button class="a-btn-icon" type="submit" aria-label="Save note" style="background:var(--navy);color:#fff"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg></button></form></div>' +
+      '<form class="note-add" id="note-form"><input type="text" id="note-input" placeholder="Add a note..." autocomplete="off"><button class="a-btn-icon" type="submit" aria-label="Save note" style="background:var(--navy);color:#fff"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg></button></form></div>' +
       '<div class="drawer-section"><h3>Activity timeline</h3><div id="drawer-activity-timeline">' + (function(){ try { return renderActivityTimeline(lead); } catch(e){ return '<div class="note-item" style="color:var(--red)">Could not load activity timeline.</div>'; } })() + '</div></div>' +
       '<div class="drawer-section"><h3>Meta</h3><div class="detail-grid-2"><div class="detail-box"><small>Priority</small><b>' + esc(lead.priority || 'Medium') + '</b></div><div class="detail-box"><small>Owner</small><b>' + esc(lead.owner || 'Admin') + '</b></div></div></div>';
 
@@ -2361,7 +2361,7 @@
       control.disabled = true;
       try {
         lead.timeline = Array.isArray(lead.timeline) ? lead.timeline : [];
-        if (prev !== next) lead.timeline.unshift({ at: new Date().toISOString(), event: 'status_changed', detail: 'Status: ' + prev + ' → ' + next });
+        if (prev !== next) lead.timeline.unshift({ at: new Date().toISOString(), event: 'status_changed', detail: 'Status: ' + prev + ' -> ' + next });
         if (lead.timeline.length > 50) lead.timeline.length = 50;
         if (lead._server) {
           await persistLeadPatch(lead, { status: next, handled: next !== 'New' });
@@ -2467,16 +2467,16 @@
     const summary = $('#products-summary');
     if (summary) summary.textContent = terms.length
       ? list.length + ' of ' + products.length + ' products match your search.'
-      : products.length + ' products in the catalogue · card image and visibility are in each product’s Edit action.';
+      : products.length + ' products in the catalogue  -  card image and visibility are in each product's Edit action.';
     const body = $('#products-body');
     if (!body) return;
     body.innerHTML = list.length ? list.map(p => {
       const leadCount = leads.filter(l => l.product === p.name).length;
       const imageLabel = productImageLabel(p);
       return '<tr>' +
-        '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b><span>' + esc(p.category) + (imageLabel ? ' · ' + esc(imageLabel) : '') + '</span></span></div></td>' +
-        '<td class="num" data-label="Rate">' + (p.rate ? p.rate.toFixed(2) + '%' : '—') + '</td>' +
-        '<td data-label="Max amount">' + (p.maxAmount ? compact(p.maxAmount) : '—') + '</td>' +
+        '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b><span>' + esc(p.category) + (imageLabel ? '  -  ' + esc(imageLabel) : '') + '</span></span></div></td>' +
+        '<td class="num" data-label="Rate">' + (p.rate ? p.rate.toFixed(2) + '%' : '-') + '</td>' +
+        '<td data-label="Max amount">' + (p.maxAmount ? compact(p.maxAmount) : '-') + '</td>' +
         '<td data-label="Tenure">' + esc(p.tenure) + '</td>' +
         '<td data-label="Enquiries">' + leadCount + '</td>' +
         '<td data-label="Visible"><label class="switch"><input type="checkbox" data-toggle="product" data-id="' + esc(p.id) + '" ' + (p.visible ? 'checked' : '') + '><span></span></label></td>' +
@@ -2641,10 +2641,10 @@
         : '<span class="partner-logo" style="width:46px;height:46px;border-radius:12px;overflow:hidden;border:1px dashed #d7e0ec;background:#f3f6fb;display:grid;place-items:center;flex:none"></span>';
       const rateNum = Number(p.rate);
       const hasRate = Number.isFinite(rateNum) && rateNum > 0;
-      const interest = String(p.interestRate || '').trim() || (hasRate ? rateNum.toFixed(2) + '% p.a. onwards' : '—');
-      const tenure = p.tenure || '—';
-      const amount = p.amount || '—';
-      const fee = p.fee || '—';
+      const interest = String(p.interestRate || '').trim() || (hasRate ? rateNum.toFixed(2) + '% p.a. onwards' : '-');
+      const tenure = p.tenure || '-';
+      const amount = p.amount || '-';
+      const fee = p.fee || '-';
       const benefits = Array.isArray(p.benefits) ? p.benefits.filter(Boolean) : String(p.benefits || '').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
       const products = Array.isArray(p.products) ? p.products.filter(Boolean) : String(p.products || '').split(',').map(s=>s.trim()).filter(Boolean);
       const benHtml = benefits.length ? '<ul style="margin:8px 0 0;padding-left:16px;font-size:.72rem;color:var(--muted);line-height:1.5">' + benefits.slice(0,3).map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>' : '';
@@ -2701,7 +2701,7 @@
         '<div class="form-row"><div class="a-field"><label>Starting rate (%)</label><input name="rate" type="number" step="0.05" min="0" value="' + esc(p && Number(p.rate) > 0 ? p.rate : '') + '" placeholder="e.g. 8.50"><small class="field-hint">Numeric value for sorting/comparison.</small></div>' +
         '<div class="a-field"><label>Interest rate / range (display)</label><input name="interestRate" value="' + esc(p ? (p.interestRate || '') : '') + '" placeholder="e.g. 8.50% p.a. onwards"><small class="field-hint">Display text shown to users.</small></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Tenure</label><input name="tenure" value="' + esc(p ? (p.tenure || '') : '') + '" placeholder="e.g. Up to 30 years"><small class="field-hint">Format: Up to 30 years.</small></div>' +
-        '<div class="a-field"><label>Loan amount</label><input name="amount" value="' + esc(p ? (p.amount || '') : '') + '" placeholder="e.g. ₹5 L – ₹10 Cr+"><small class="field-hint">Format: ₹5 L - ₹5Cr.</small></div></div>' +
+        '<div class="a-field"><label>Loan amount</label><input name="amount" value="' + esc(p ? (p.amount || '') : '') + '" placeholder="e.g. ₹5 L - ₹10 Cr+"><small class="field-hint">Format: ₹5 L - ₹5Cr.</small></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Processing / charges</label><input name="fee" value="' + esc(p ? (p.fee || '') : '') + '" placeholder="e.g. As per lender schedule"></div>' +
         '<div class="a-field"><label>Status</label><select name="active"><option value="true" ' + (!p || p.active ? 'selected' : '') + '>Active</option><option value="false" ' + (p && !p.active ? 'selected' : '') + '>Paused</option></select></div></div>' +
         '<div class="a-field"><label>Interest details / notes</label><textarea name="interestDetails" rows="2" placeholder="e.g. Rate varies by profile, product, tenure, CIBIL, and lender policy.">' + esc(p ? (p.interestDetails || '') : '') + '</textarea></div>' +
@@ -2833,7 +2833,7 @@
     const host = $('#lenders-content-list');
     const summary = $('#lenders-content-summary');
     contentLendersLoading = true;
-    if (summary) summary.textContent = 'Loading lenders…';
+    if (summary) summary.textContent = 'Loading lenders...';
     try {
       const api = window.ASBackend;
       if (!api || !api.request) throw new Error('Could not load lenders.');
@@ -2872,7 +2872,7 @@
       const preview = logo
         ? '<img src="' + esc(logo) + '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain">'
         : '<span style="display:block;width:100%;height:100%;background:#f3f6fb"></span>';
-      const meta = [catLabel, (l.rate || l.r || ''), (l.tenure || l.t || '')].filter(Boolean).join(' · ');
+      const meta = [catLabel, (l.rate || l.r || ''), (l.tenure || l.t || '')].filter(Boolean).join('  -  ');
       return '<div class="content-item lender-content-item" data-lender-key="' + esc(key) + '">' +
         '<span class="img-preview" style="width:56px;height:56px;border-radius:12px;overflow:hidden;border:1px solid #e6edf6;background:#fff;flex:none;display:grid;place-items:center">' + preview + '</span>' +
         '<div class="ci-main">' +
@@ -3206,7 +3206,7 @@
       const summary = $('#testimonials-summary');
       if (summary) {
         summary.textContent = total + ' genuine review' + (total === 1 ? '' : 's') +
-          ' · ' + publishedCount + ' on the website' + (hiddenCount ? ' · ' + hiddenCount + ' hidden' : '');
+          '  -  ' + publishedCount + ' on the website' + (hiddenCount ? '  -  ' + hiddenCount + ' hidden' : '');
       }
 
       const countAll = $('#review-filter-all');
@@ -3238,7 +3238,7 @@
       if (meta) {
         const query = String(filters.reviewSearch || '').trim();
         meta.textContent = query
-          ? 'Showing ' + visible.length + ' of ' + total + ' reviews for “' + query + '”.'
+          ? 'Showing ' + visible.length + ' of ' + total + ' reviews for "' + query + '".'
           : 'Showing ' + visible.length + ' of ' + total + ' genuine reviews.';
       }
 
@@ -3292,14 +3292,14 @@
           '<p class="google-review-text">' + esc(t.quote) + '</p>' +
           '<div class="ci-meta"><span>' + esc(t.product || 'Google Review') + '</span>' +
             (t.location ? '<span>' + esc(t.location) + '</span>' : '') +
-            (Number(t.rating) ? '<span>' + Number(t.rating) + '★</span>' : '') +
+            (Number(t.rating) ? '<span>' + Number(t.rating) + '*</span>' : '') +
             '<span>' + esc(t.source || 'Customer feedback') + '</span><span>' + fmtShort(t.date) + '</span></div></div>' +
           '<div class="ci-actions">' +
             '<label class="switch" title="Show this review on the homepage"><input type="checkbox" data-toggle="testimonial" data-id="' + esc(t.id) + '" aria-label="Show review from ' + esc(t.name) + ' on the homepage" ' + (t.published ? 'checked' : '') + '><span></span></label>' +
             '<button class="a-btn-icon" data-action="edit-testimonial" data-id="' + esc(t.id) + '" title="Edit review" aria-label="Edit review from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
             '<button class="a-btn-icon danger" data-action="delete-testimonial" data-id="' + esc(t.id) + '" title="Delete review" aria-label="Delete review from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
           '</div></div>'
-      ).join('') : '<div class="empty-state"><h4>Nothing published yet</h4><p>Turn on “Show on website” in the library to publish a review.</p></div>';
+      ).join('') : '<div class="empty-state"><h4>Nothing published yet</h4><p>Turn on "Show on website" in the library to publish a review.</p></div>';
     }
 
     const summary = $('#testimonials-summary');
@@ -3311,7 +3311,7 @@
       } else {
         const hiddenCount = testimonialsView.length - publishedView.length;
         summary.textContent = testimonialsView.length + ' genuine review' + (testimonialsView.length === 1 ? '' : 's') +
-          ' · ' + publishedView.length + ' on the website' + (hiddenCount ? ' · ' + hiddenCount + ' hidden' : '');
+          '  -  ' + publishedView.length + ' on the website' + (hiddenCount ? '  -  ' + hiddenCount + ' hidden' : '');
       }
     }
 
@@ -3393,7 +3393,7 @@
       const uploadCount = CONTENT_IMAGE_SLOTS.filter(slot => typeof contentImages[slot.key] === 'string' && contentImages[slot.key].indexOf('data:image/') === 0).length;
       let text = customCount
         ? customCount + ' of ' + CONTENT_IMAGE_SLOTS.length + ' homepage cards customised.'
-        : 'All homepage cards use their default look. Open a product’s Edit action to change its card image.';
+        : 'All homepage cards use their default look. Open a product's Edit action to change its card image.';
       if (uploadCount) text += ' Uploaded photos are stored as data images; keep uploads small.';
       if (!imagesServerBacked && customCount) text += ' Saved in this browser only.';
       summaries.forEach(el => { el.textContent = text; });
@@ -3479,11 +3479,11 @@
     body.innerHTML = rows.map(c =>
       '<tr>' +
       '<td data-label="Customer"><div class="cust"><span class="cust-avatar">' + initials(c.name || '?') + '</span><span><b>' + esc(c.name || 'Unnamed') + '</b><span>' + esc(c.id || '') + '</span></span></div></td>' +
-      '<td data-label="Phone">' + esc(c.phone || '—') + '</td>' +
-      '<td data-label="Email">' + esc(c.email || '—') + '</td>' +
-      '<td data-label="Product interest">' + esc(c.product || c.interest || '—') + '</td>' +
+      '<td data-label="Phone">' + esc(c.phone || '-') + '</td>' +
+      '<td data-label="Email">' + esc(c.email || '-') + '</td>' +
+      '<td data-label="Product interest">' + esc(c.product || c.interest || '-') + '</td>' +
       '<td data-label="Status"><span class="badge badge-' + String(c.status || 'new').toLowerCase().replace(/[^a-z]/g,'') + '">' + esc(c.status || 'New') + '</span></td>' +
-      '<td data-label="City">' + esc(c.city || '—') + '</td>' +
+      '<td data-label="City">' + esc(c.city || '-') + '</td>' +
       '<td data-label="Actions"><div class="row-actions">' +
         '<button class="a-btn-icon" data-action="edit-customer" data-id="' + esc(c.id) + '" title="Edit" aria-label="Edit customer ' + esc(c.name || c.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
         '<button class="a-btn-icon danger" data-action="delete-customer" data-id="' + esc(c.id) + '" title="Delete" aria-label="Delete customer ' + esc(c.name || c.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
@@ -3520,7 +3520,7 @@
         '<div class="a-field"><label>Loan amount</label><input name="amount" inputmode="numeric" value="' + esc(c ? (c.amountLabel || c.amount || '') : (p.amountLabel || p.amount || '')) + '" placeholder="e.g. 2500000 or Not sure yet"></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Employment profile</label><select name="employment">' + employmentOpts + '</select></div>' +
         '<div class="a-field"><label>Monthly income</label><input name="income" value="' + val('income') + '" placeholder="If shared"></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Anything else we should know?</label><textarea name="message" placeholder="Purpose, timeline, existing loans — only what you are comfortable sharing.">' + val('message') + '</textarea></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Anything else we should know?</label><textarea name="message" placeholder="Purpose, timeline, existing loans - only what you are comfortable sharing.">' + val('message') + '</textarea></div></div>' +
         '<div class="form-row"><div class="a-field"><label class="check-line"><input type="checkbox" name="consent"' + consentChecked + '> Consent recorded</label><span class="hint">Tick when the customer has agreed to be contacted.</span></div>' +
         '<div class="a-field"><label>Source</label><input name="source" value="' + val('source') + '"></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Submission ID</label><input name="submissionId" value="' + val('submissionId') + '" readonly></div>' +
@@ -3577,10 +3577,10 @@
     body.innerHTML = rows.length ? rows.map(a =>
       '<tr>' +
       '<td data-label="Applicant"><b style="color:var(--navy)">'+esc(a.applicant||a.name||'Unknown')+'</b><div style="font-size:.75rem;color:var(--muted)">'+esc(a.id||'')+'</div></td>' +
-      '<td data-label="Product">'+esc(a.product||'—')+'</td>' +
-      '<td class="num" data-label="Amount">'+(a.amount?compact(amountToNumber(a.amount)):'—')+'</td>' +
+      '<td data-label="Product">'+esc(a.product||'-')+'</td>' +
+      '<td class="num" data-label="Amount">'+(a.amount?compact(amountToNumber(a.amount)):'-')+'</td>' +
       '<td data-label="Stage"><span class="badge badge-'+String(a.stage||'new').toLowerCase().replace(/[^a-z]/g,'')+'">'+esc(a.stage||'New')+'</span></td>' +
-      '<td data-label="Owner">'+esc(a.owner||'—')+'</td>' +
+      '<td data-label="Owner">'+esc(a.owner||'-')+'</td>' +
       '<td data-label="Updated" title="'+esc(fmtDate(a.updatedAt||a.createdAt))+'">'+esc(fmtShort(a.updatedAt||a.createdAt))+'</td>' +
       '<td data-label="Actions"><div class="row-actions"><button class="a-btn-icon" data-action="edit-application" data-id="'+esc(a.id)+'" title="Edit" aria-label="Edit application '+esc(a.applicant||a.id)+'"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button><button class="a-btn-icon danger" data-action="delete-application" data-id="'+esc(a.id)+'" title="Delete" aria-label="Delete application '+esc(a.applicant||a.id)+'"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button></div></td>' +
       '</tr>'
@@ -3657,7 +3657,7 @@
     const prev = notificationPage > 1 ? '<button class="a-btn a-btn-light a-btn-sm" data-action="notification-page" data-page="' + (notificationPage - 1) + '" aria-label="Previous notification page">Previous</button>' : '<span></span>';
     const next = notificationPage < pages ? '<button class="a-btn a-btn-light a-btn-sm" data-action="notification-page" data-page="' + (notificationPage + 1) + '" aria-label="Next notification page">Next</button>' : '<span></span>';
     return '<div class="notif-pager">' +
-      prev + '<span>Page ' + notificationPage + ' of ' + pages + ' · ' + notificationTotal + ' notifications</span>' + next +
+      prev + '<span>Page ' + notificationPage + ' of ' + pages + '  -  ' + notificationTotal + ' notifications</span>' + next +
     '</div>';
   }
   function renderNotifications() {
@@ -3797,7 +3797,7 @@
     const maxF = Math.max(...funnel.map(f => f[1]), 1);
     const funnelHost = $('#funnel-list');
     if (funnelHost) funnelHost.innerHTML = funnel.map(([label, count]) =>
-      '<div class="pipeline-row"><div class="p-top"><span>' + label + '</span><b>' + count + (totalLeads ? ' • ' + Math.round(count / totalLeads * 100) + '%' : '') + '</b></div><div class="pipeline-track"><span style="width:' + Math.max(4, Math.round(count / maxF * 100)) + '%"></span></div></div>'
+      '<div class="pipeline-row"><div class="p-top"><span>' + label + '</span><b>' + count + (totalLeads ? ' * ' + Math.round(count / totalLeads * 100) + '%' : '') + '</b></div><div class="pipeline-track"><span style="width:' + Math.max(4, Math.round(count / maxF * 100)) + '%"></span></div></div>'
     ).join('');
 
     // Product interest breakdown (real lead data)
@@ -3807,7 +3807,7 @@
     const lenderBody = $('#lender-body');
     if (lenderBody) lenderBody.innerHTML = prodRows.length ? prodRows.map(([name, count]) => {
       const acc = leads.filter(l => String(l.product||'Unspecified')===name && hasLeadStatus(l, 'Approved')).length;
-      return '<tr><td data-label="Product"><b style="font-weight:700;color:var(--navy)">' + esc(name) + '</b></td><td data-label="Type">Product</td><td data-label="Enquiries">' + count + '</td><td class="num" data-label="Approved">' + acc + '</td><td data-label="Value">—</td><td data-label="Conversion"><span class="badge badge-' + (count && acc/count>=0.3?'active':'inactive') + '">' + (count?Math.round(acc/count*100):0) + '%</span></td></tr>';
+      return '<tr><td data-label="Product"><b style="font-weight:700;color:var(--navy)">' + esc(name) + '</b></td><td data-label="Type">Product</td><td data-label="Enquiries">' + count + '</td><td class="num" data-label="Approved">' + acc + '</td><td data-label="Value">-</td><td data-label="Conversion"><span class="badge badge-' + (count && acc/count>=0.3?'active':'inactive') + '">' + (count?Math.round(acc/count*100):0) + '%</span></td></tr>';
     }).join('') : '<tr><td colspan="6" class="table-empty">No lead data yet.</td></tr>';
     const lenderHead = document.querySelector('#view-reports .card:last-of-type .card-head h3');
     if (lenderHead) lenderHead.textContent = 'Product interest performance';
@@ -3821,7 +3821,7 @@
       const byMonth = {};
       leads.forEach(l => { const k = String(l.createdAt||'').slice(0,7); if(!k) return; byMonth[k]=(byMonth[k]||0)+1; });
       const keys = Object.keys(byMonth).sort().slice(-6);
-      drawLineChart(disbCanvas, keys.length?keys:['—'], keys.length?keys.map(k=>byMonth[k]):[0], keys.length?keys.map(k=>leads.filter(l=>String(l.createdAt||'').startsWith(k)&&hasLeadStatus(l, 'Approved')).length):[0]);
+      drawLineChart(disbCanvas, keys.length?keys:['-'], keys.length?keys.map(k=>byMonth[k]):[0], keys.length?keys.map(k=>leads.filter(l=>String(l.createdAt||'').startsWith(k)&&hasLeadStatus(l, 'Approved')).length):[0]);
       const disbTitle = disbCanvas.closest('.card')?.querySelector('.card-head h3');
       if (disbTitle) disbTitle.textContent = 'Monthly enquiries';
       const disbSub = disbCanvas.closest('.card')?.querySelector('.card-head p');
@@ -3831,7 +3831,7 @@
       const srcMap = {};
       leads.forEach(l => { const k = String(l.source||'Unknown'); srcMap[k]=(srcMap[k]||0)+1; });
       const srcEntries = Object.entries(srcMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
-      drawBarChart(srcCanvas, srcEntries.length?srcEntries.map(e=>e[0]):['—'], srcEntries.length?srcEntries.map(e=>e[1]):[0], '#0d2b4e');
+      drawBarChart(srcCanvas, srcEntries.length?srcEntries.map(e=>e[0]):['-'], srcEntries.length?srcEntries.map(e=>e[1]):[0], '#0d2b4e');
     }
   }
 
@@ -4126,7 +4126,7 @@
       const resultEl = $('#forgot-result');
       const email = ($('#forgot-email') && $('#forgot-email').value || '').trim().toLowerCase();
       if (!api || !email) return;
-      showMsg(resultEl, 'Requesting reset…', 'info');
+      showMsg(resultEl, 'Requesting reset...', 'info');
       api.request('api/forgot-password', { method: 'POST', body: { email } }).then((res) => {
         let msg = (res && res.message) || 'If an account exists for that email, reset instructions have been prepared.';
         if (res && res.devResetUrl) {
@@ -4147,7 +4147,7 @@
       if (!pendingResetToken) { showMsg(resultEl, 'Reset link is missing or invalid. Please request a new one.', 'error'); return; }
       if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) { showMsg(resultEl, 'Password must be at least 10 characters and include a letter and a number.', 'error'); return; }
       if (pw !== confirm) { showMsg(resultEl, 'Passwords do not match.', 'error'); return; }
-      showMsg(resultEl, 'Updating password…', 'info');
+      showMsg(resultEl, 'Updating password...', 'info');
       api.request('api/reset-password', { method: 'POST', body: { token: pendingResetToken, newPassword: pw } }).then((res) => {
         showMsg(resultEl, (res && res.message) || 'Password updated. You can now sign in.', 'ok');
         pendingResetToken = '';
@@ -4169,7 +4169,7 @@
       const confirm = ($('#cp-confirm') && $('#cp-confirm').value) || '';
       if (newPassword.length < 10 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) { showMsg(msg, 'New password must be at least 10 characters and include a letter and a number.', 'error'); return; }
       if (newPassword !== confirm) { showMsg(msg, 'New passwords do not match.', 'error'); return; }
-      showMsg(msg, 'Updating password…', 'info');
+      showMsg(msg, 'Updating password...', 'info');
       api.request('api/change-password', { method: 'POST', body: { currentPassword, newPassword } }).then((res) => {
         showMsg(msg, 'Password updated. Other sessions were signed out.', 'ok');
         if (res) currentUser = Object.assign({}, currentUser || {}, res);
@@ -4191,7 +4191,7 @@
     if (revokeOthersBtn) revokeOthersBtn.addEventListener('click', () => {
       const api = window.ASBackend; const msg = $('#sessions-msg');
       if (!api) return;
-      showMsg(msg, 'Signing out other sessions…', 'info');
+      showMsg(msg, 'Signing out other sessions...', 'info');
       api.request('api/sessions/revoke-others', { method: 'POST', body: {} }).then((res) => {
         showMsg(msg, 'Signed out ' + ((res && res.revoked) || 0) + ' other session(s).', 'ok');
         loadSessions();
@@ -4204,7 +4204,7 @@
       const id = btn.getAttribute('data-session-revoke');
       const api = window.ASBackend; const msg = $('#sessions-msg');
       if (!id || !api) return;
-      showMsg(msg, 'Signing out session…', 'info');
+      showMsg(msg, 'Signing out session...', 'info');
       api.request('api/sessions/' + encodeURIComponent(id), { method: 'DELETE' }).then(() => {
         showMsg(msg, 'Session signed out.', 'ok');
         loadSessions();
@@ -4222,7 +4222,7 @@
         role: ($('#nu-role') && $('#nu-role').value) || 'staff',
         password: ($('#nu-password') && $('#nu-password').value) || ''
       };
-      showMsg(msg, 'Creating user…', 'info');
+      showMsg(msg, 'Creating user...', 'info');
       api.request('api/users', { method: 'POST', body }).then((res) => {
         showMsg(msg, 'User created: ' + ((res && res.user && res.user.email) || body.email), 'ok');
         createUserForm.reset();
@@ -4241,14 +4241,14 @@
         const row = btn.closest('tr');
         const email = row ? (row.children[1] && row.children[1].textContent || 'this user') : 'this user';
         confirmDialog('Delete user?', email + ' will be permanently removed and signed out.', () => {
-          showMsg(msg, 'Deleting user…', 'info');
+          showMsg(msg, 'Deleting user...', 'info');
           api.request('api/users/' + encodeURIComponent(id), { method: 'DELETE' }).then(() => {
             showMsg(msg, 'User deleted.', 'ok');
             loadUsers();
           }).catch((err) => showMsg(msg, friendlyError(err, 'Could not delete that account.'), 'error'));
         }, { label: 'Delete user', tone: 'danger' });
       } else if (action === 'reset-token') {
-        showMsg(msg, 'Generating reset link…', 'info');
+        showMsg(msg, 'Generating reset link...', 'info');
         api.request('api/users/' + encodeURIComponent(id) + '/reset-token', { method: 'POST', body: {} }).then((res) => {
           const url = res && res.resetUrl ? (location.origin + res.resetUrl) : '';
           showMsg(msg, 'Reset link generated' + (url ? ': ' + url : '.') + (res && res.expiresAt ? ' (expires ' + new Date(res.expiresAt).toLocaleString() + ')' : ''), 'ok');
@@ -4631,7 +4631,7 @@
         const current = item && item.followUpDate ? toISODate(item.followUpDate) : '';
         openModal({
           title: 'Reschedule follow-up',
-          sub: (item && item.name ? item.name : 'Enquiry') + '  — set the next follow-up date.',
+          sub: (item && item.name ? item.name : 'Enquiry') + '  - set the next follow-up date.',
           body: '<div class="form-row one"><div class="a-field"><label>Next follow-up date <span class="req">*</span></label><input id="fu-reschedule-date" type="date" value="' + esc(current) + '"></div></div>' +
                 '<div class="form-row one"><div class="a-field"><label>Internal note (optional)</label><textarea id="fu-reschedule-note" placeholder="Reason for rescheduling"></textarea></div></div>',
           submitLabel: 'Save follow-up',

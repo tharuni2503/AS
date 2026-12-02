@@ -228,7 +228,7 @@ function lenderCard(lender) {
           <span class="lender-card__details-label">View profile</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 14 0m-6-6 6 6-6 6"/></svg>
         </a>
-        <a class="lender-card__cta" href="contact.html#enquiry" aria-label="Check options with ${escape(lender.name)}">Check options <span aria-hidden="true">→</span></a>
+        <a class="lender-card__cta" href="contact.html#enquiry" aria-label="Check options with ${escape(lender.name)}">Check options <span aria-hidden="true">-></span></a>
       </div>
     </div>
   </article>`;
@@ -558,7 +558,7 @@ function initForms() {
       };
 
       if (button) button.disabled = true;
-      setStatus('Sending your enquiry…');
+      setStatus('Sending your enquiry...');
       try {
         const response = await fetch('/api/enquiries', {
           method: 'POST',
@@ -574,7 +574,7 @@ function initForms() {
         resetTurnstile(form);
         setStatus(`Thank you. Your enquiry has been recorded (${result.id}). An advisor will contact you during ${BUSINESS.hours}.`, 'success');
       } catch (error) {
-        setStatus(`${error.message || 'Our enquiry service is unavailable.'} Please call ${BUSINESS.phoneDisplay} or message us on WhatsApp — we have not recorded this submission.`, 'error');
+        setStatus(`${error.message || 'Our enquiry service is unavailable.'} Please call ${BUSINESS.phoneDisplay} or message us on WhatsApp - we have not recorded this submission.`, 'error');
       } finally {
         if (button) button.disabled = false;
       }

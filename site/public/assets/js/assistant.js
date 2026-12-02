@@ -1,4 +1,4 @@
-// AS Financial site guide — answers questions from the published website content.
+// AS Financial site guide - answers questions from the published website content.
 // Everything is assembled locally from content.js. Unknown questions are routed
 // to a human advisor instead of being guessed.
 
@@ -38,7 +38,7 @@ const STOP_WORDS = new Set([
 
 const normalize = (value) => String(value ?? '')
   .toLowerCase()
-  .replace(/[’']/g, '')
+  .replace(/['']/g, '')
   .replace(/[^a-z0-9\s-]/g, ' ')
   .replace(/-/g, ' ')
   .replace(/\s+/g, ' ')
@@ -63,16 +63,16 @@ const entry = (title, phrases, answer, href) => {
 
 const productAnswer = (product) => {
   const documents = product.documents.map((group) => `${group.title}: ${group.items.join(', ')}`);
-  return `<strong>${escape(product.title)}</strong> — ${escape(product.tag)}. ${escape(product.description)}.<br><br>Common uses:${list(product.bullets)}<br>Typical documents discussed:${list(documents)}<br>${escape(product.disclaimer)} ${link(`loan-detail.html?product=${product.slug}`, 'Read the full product note')}.`;
+  return `<strong>${escape(product.title)}</strong> - ${escape(product.tag)}. ${escape(product.description)}.<br><br>Common uses:${list(product.bullets)}<br>Typical documents discussed:${list(documents)}<br>${escape(product.disclaimer)} ${link(`loan-detail.html?product=${product.slug}`, 'Read the full product note')}.`;
 };
 
 const lenderAnswer = (lender) => {
   const category = LENDER_CATEGORIES[lender.category] || lender.category;
   const products = lender.products.map((key) => LENDER_PRODUCT_LABELS[key] || key);
-  return `<strong>${escape(lender.name)}</strong> is listed under ${escape(category)}. The directory shows an indicative rate range of ${escape(lender.rate)}, tenure ${escape(lender.tenure)}, and amount ${escape(lender.amount)}.<br><br>Published notes:${list(lender.benefits)}<br>Products listed:${list(products)}<br>${escape(lender.fee)} · ${escape(LENDER_DISCLAIMER)} ${link(`lender-detail.html?lender=${lender.slug}`, 'View lender profile')}.`;
+  return `<strong>${escape(lender.name)}</strong> is listed under ${escape(category)}. The directory shows an indicative rate range of ${escape(lender.rate)}, tenure ${escape(lender.tenure)}, and amount ${escape(lender.amount)}.<br><br>Published notes:${list(lender.benefits)}<br>Products listed:${list(products)}<br>${escape(lender.fee)}  -  ${escape(LENDER_DISCLAIMER)} ${link(`lender-detail.html?lender=${lender.slug}`, 'View lender profile')}.`;
 };
 
-const guideAnswer = (guide) => `<strong>${escape(guide.title)}</strong> — ${escape(guide.excerpt)} ${link(`guide.html?guide=${guide.slug}`, 'Read the guide')}.`;
+const guideAnswer = (guide) => `<strong>${escape(guide.title)}</strong> - ${escape(guide.excerpt)} ${link(`guide.html?guide=${guide.slug}`, 'Read the guide')}.`;
 
 const faqHref = (faq) => (faq.source === 'contact.html'
   ? 'contact.html#contactFaqTitle'
@@ -84,19 +84,19 @@ const ENTRIES = [
   entry(
     'AS Financial Services and Solutions',
     ['about us', 'who are you', 'what do you do', 'company', 'homepage', 'trusted solutions', 'loan facilitator', 'hyderabad', 'mission', 'our difference'],
-    `${escape(BUSINESS.displayName)} is a Hyderabad-based loan facilitation and guidance service. ${escape(ABOUT.mission)} ${escape(ABOUT.difference)} ${escape(LEGAL.terms.facilitatorDisclosure)} ${link('about.html', 'About us')} · ${link('contact.html#enquiry', 'Talk to an advisor')}.`,
+    `${escape(BUSINESS.displayName)} is a Hyderabad-based loan facilitation and guidance service. ${escape(ABOUT.mission)} ${escape(ABOUT.difference)} ${escape(LEGAL.terms.facilitatorDisclosure)} ${link('about.html', 'About us')}  -  ${link('contact.html#enquiry', 'Talk to an advisor')}.`,
     'about.html'
   ),
   entry(
     'How the loan journey works',
     ['how it works', 'process', 'journey', 'steps', 'how it connects', 'after i submit', 'application assistance', 'share your requirement', 'receive application assistance'],
     `The published journey has five steps:${list([
-      'Share your requirement — tell us what you are planning and your basic income profile.',
-      'Explore suitable options — we explain possible lender options and typical documents.',
-      'Prepare your documents — if you proceed, we share a tailored checklist and next steps.',
-      'Receive application assistance — we coordinate documentation with the relevant lender.',
-      'Move towards closure — timelines and outcomes depend on lender policy and your profile.'
-    ])}${link('exploded.html', 'See how it connects')} · ${link('contact.html#enquiry', 'Begin the conversation')}.`,
+      'Share your requirement - tell us what you are planning and your basic income profile.',
+      'Explore suitable options - we explain possible lender options and typical documents.',
+      'Prepare your documents - if you proceed, we share a tailored checklist and next steps.',
+      'Receive application assistance - we coordinate documentation with the relevant lender.',
+      'Move towards closure - timelines and outcomes depend on lender policy and your profile.'
+    ])}${link('exploded.html', 'See how it connects')}  -  ${link('contact.html#enquiry', 'Begin the conversation')}.`,
     'exploded.html'
   ),
   entry(
@@ -118,7 +118,7 @@ const ENTRIES = [
   entry(
     'Specialised loan profiles',
     ['special profiles', 'specialised profiles', 'cash salary', 'without itr', 'no itr', 'cibil', 'credit score', 'deviations', 'gramakantam', 'go 111', 'single document', 'sale deed', 'agriculture', 'leased rental', 'notary', 'technical deviations', 'plan permissions'],
-    `The site lists specialised profiles for cases that need a closer look:${list(SPECIAL_PROFILES.map((profile) => profile.name))}<br><br>${escape(PROFILE_DISCLAIMER)} ${link('loans.html#profiles', 'See specialised profiles')} · ${link('contact.html#enquiry', 'Discuss your profile')}.`,
+    `The site lists specialised profiles for cases that need a closer look:${list(SPECIAL_PROFILES.map((profile) => profile.name))}<br><br>${escape(PROFILE_DISCLAIMER)} ${link('loans.html#profiles', 'See specialised profiles')}  -  ${link('contact.html#enquiry', 'Discuss your profile')}.`,
     'loans.html#profiles'
   ),
   entry(
@@ -136,7 +136,7 @@ const ENTRIES = [
   entry(
     'Lender directory',
     ['lender directory', 'lenders', 'banks', 'nbfc', 'hfc', 'partners', 'lending partners', 'public sector', 'private banks', 'indicative rates', 'interest rate range'],
-    `The published directory has ${LENDERS.length} lenders across ${Object.values(LENDER_CATEGORIES).join(', ')}. Each profile shows indicative rates, tenure, amount, fees and product notes. Rates and terms are subject to each lender's policy. ${link('lenders.html', 'Open the lender directory')} · ${link('contact.html#enquiry', 'Ask an advisor')}.`,
+    `The published directory has ${LENDERS.length} lenders across ${Object.values(LENDER_CATEGORIES).join(', ')}. Each profile shows indicative rates, tenure, amount, fees and product notes. Rates and terms are subject to each lender's policy. ${link('lenders.html', 'Open the lender directory')}  -  ${link('contact.html#enquiry', 'Ask an advisor')}.`,
     'lenders.html'
   ),
   ...Object.entries(LENDER_CATEGORIES).map(([key, label]) => entry(
@@ -154,7 +154,7 @@ const ENTRIES = [
   entry(
     'EMI calculator',
     ['emi', 'monthly payment', 'calculate emi', 'interest', 'tenure', 'reducing balance', 'how is emi calculated'],
-    `EMI is a monthly payment estimated with the reducing-balance formula: P × r × (1+r)ⁿ ÷ ((1+r)ⁿ − 1), where r is the monthly rate and n is the number of months. A zero-rate case divides the principal evenly across months. ${link('calculator.html?tool=emi', 'Open the EMI calculator')}. Figures are indicative, not a loan offer.`,
+    `EMI is a monthly payment estimated with the reducing-balance formula: P x r x (1+r)n / ((1+r)n - 1), where r is the monthly rate and n is the number of months. A zero-rate case divides the principal evenly across months. ${link('calculator.html?tool=emi', 'Open the EMI calculator')}. Figures are indicative, not a loan offer.`,
     'calculator.html?tool=emi'
   ),
   entry(
@@ -202,7 +202,7 @@ const ENTRIES = [
   entry(
     'Contact details and office hours',
     ['contact', 'phone', 'call', 'whatsapp', 'email', 'address', 'visit', 'office', 'hours', 'location', 'map', 'medipalli', 'hyderabad', 'directions'],
-    `${escape(BUSINESS.name)}<br>Phone: ${link(BUSINESS.phoneHref, BUSINESS.phoneDisplay)}<br>WhatsApp: ${link(BUSINESS.whatsapp, 'Message us')}<br>Email: ${link(`mailto:${BUSINESS.email}`, BUSINESS.email)}<br>Address: ${escape(BUSINESS.address)}<br>Hours: ${escape(BUSINESS.hours)} ${link(BUSINESS.mapsUrl, 'View on Google Maps')} · ${link('contact.html#enquiry', 'Send an enquiry')}.`,
+    `${escape(BUSINESS.name)}<br>Phone: ${link(BUSINESS.phoneHref, BUSINESS.phoneDisplay)}<br>WhatsApp: ${link(BUSINESS.whatsapp, 'Message us')}<br>Email: ${link(`mailto:${BUSINESS.email}`, BUSINESS.email)}<br>Address: ${escape(BUSINESS.address)}<br>Hours: ${escape(BUSINESS.hours)} ${link(BUSINESS.mapsUrl, 'View on Google Maps')}  -  ${link('contact.html#enquiry', 'Send an enquiry')}.`,
     'contact.html'
   ),
   entry(
@@ -226,19 +226,19 @@ const ENTRIES = [
   entry(
     'Privacy policy',
     ['privacy', 'personal information', 'data', 'analytics', 'consent', 'sharing', 'delete information', 'security'],
-    `${LEGAL.privacy.sections.slice(0, 5).map((section) => `<strong>${escape(section.title.replace(/^\d+\.\s*/, ''))}</strong> — ${escape(section.summary)}`).join('<br><br>')}<br><br>${link('privacy-policy.html', 'Read the full privacy policy')}.`,
+    `${LEGAL.privacy.sections.slice(0, 5).map((section) => `<strong>${escape(section.title.replace(/^\d+\.\s*/, ''))}</strong> - ${escape(section.summary)}`).join('<br><br>')}<br><br>${link('privacy-policy.html', 'Read the full privacy policy')}.`,
     'privacy-policy.html'
   ),
   entry(
     'Terms of use',
     ['terms', 'terms and conditions', 'conditions of use', 'conditions', 'facilitator', 'not a lender', 'guarantee', 'accuracy', 'liability', 'third party links'],
-    `${escape(LEGAL.terms.facilitatorDisclosure)}<br><br>${LEGAL.terms.sections.slice(1, 4).map((section) => `<strong>${escape(section.title.replace(/^\d+\.\s*/, ''))}</strong> — ${escape(section.summary)}`).join('<br><br>')}<br><br>${link('terms-of-use.html', 'Read the full terms')}.`,
+    `${escape(LEGAL.terms.facilitatorDisclosure)}<br><br>${LEGAL.terms.sections.slice(1, 4).map((section) => `<strong>${escape(section.title.replace(/^\d+\.\s*/, ''))}</strong> - ${escape(section.summary)}`).join('<br><br>')}<br><br>${link('terms-of-use.html', 'Read the full terms')}.`,
     'terms-of-use.html'
   ),
   entry(
     'Admin portal',
     ['admin', 'staff login', 'dashboard', 'login'],
-    `The admin portal is for AS Financial staff. Customers should use the enquiry form or contact details instead. ${link('contact.html#enquiry', 'Send an enquiry')} · ${link('admin.html', 'Open admin portal')}.`,
+    `The admin portal is for AS Financial staff. Customers should use the enquiry form or contact details instead. ${link('contact.html#enquiry', 'Send an enquiry')}  -  ${link('admin.html', 'Open admin portal')}.`,
     'admin.html'
   )
 ];
@@ -286,7 +286,7 @@ const sourceLinks = (items, heading) => {
   return `<div class="msg__sources"><span>${escape(heading)}:</span>${unique.map((item) => link(item.href, item.title)).join('')}</div>`;
 };
 
-const greeting = () => `Hello. I can answer questions using everything published on this website — loan products, lenders, documents, calculators, guides, company details, policies and contact information. Try a suggestion below, or ${link('contact.html#enquiry', 'send an enquiry')} for a personal answer.`;
+const greeting = () => `Hello. I can answer questions using everything published on this website - loan products, lenders, documents, calculators, guides, company details, policies and contact information. Try a suggestion below, or ${link('contact.html#enquiry', 'send an enquiry')} for a personal answer.`;
 
 const noAnswer = () => `I couldn't find a clear answer for that on this website. Please call ${link(BUSINESS.phoneHref, BUSINESS.phoneDisplay)} or ${link('contact.html#enquiry', 'send an enquiry')} and an advisor will help you directly.`;
 

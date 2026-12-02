@@ -34,7 +34,7 @@ function statics() {
       initials: 'SB',
       color: '#1f6fb5',
       logo: 'assets/img/lenders/sbi.svg',
-      rate: '7.25% – 8.45%*',
+      rate: '7.25% - 8.45%*',
       tenure: 'Up to 30 years',
       amount: 'Up to ₹1 Cr',
       benefits: ['Public sector bank'],

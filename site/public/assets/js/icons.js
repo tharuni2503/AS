@@ -1,4 +1,4 @@
-/* AS Financial — inline icon sprite (stroke icons, 24x24) */
+/* AS Financial - inline icon sprite (stroke icons, 24x24) */
 (function () {
   if (document.getElementById('as-icon-sprite')) return;
   const icons = {

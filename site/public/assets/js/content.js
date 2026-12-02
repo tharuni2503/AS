@@ -1,6 +1,6 @@
 // Factual content source: existing public AS Financial website. No invented facts.
 
-// BUSINESS — index.html (json-ld, topbar, hero, Visit us, footer) and contact.html (contact cards).
+// BUSINESS - index.html (json-ld, topbar, hero, Visit us, footer) and contact.html (contact cards).
 export const BUSINESS = {
   name: "AS Financial Services and Solutions",
   displayName: "AS Financial Services & Solutions",
@@ -13,7 +13,7 @@ export const BUSINESS = {
   phoneHref: "tel:+919182703079",
   whatsapp: "https://wa.me/919182703079",
   email: "asfinancialservicesandsolution@gmail.com",
-  hours: "Mon – Sat · 9:30 AM – 7:00 PM",
+  hours: "Mon - Sat  -  9:30 AM - 7:00 PM",
   geo: {
     latitude: 17.4063233,
     longitude: 78.6054798
@@ -23,15 +23,15 @@ export const BUSINESS = {
   currency: "INR",
   disclaimer: "Loan facilitation only; credit subject to lender approval. Rates/terms indicative.",
   contactNotes: [
-    "Call, WhatsApp, email, or walk into our Medipalli office. A real advisor will answer — not a chatbot.",
+    "Call, WhatsApp, email, or walk into our Medipalli office. A real advisor will answer - not a chatbot.",
     "Replies during business hours",
     "Response within one working day",
-    "Free parking · Ground floor",
+    "Free parking  -  Ground floor",
     "Your information is used only to respond to your enquiry. We do not sell your personal information. If you consent, relevant details may be shared with lenders/partners to assist your enquiry."
   ]
 };
 
-// PRODUCTS — index.html (published product cards and dropdown descriptions), loans.html (tags, Best for, Common use, documents) and about.html (mission/reach wording where a product-specific sentence was not published).
+// PRODUCTS - index.html (published product cards and dropdown descriptions), loans.html (tags, Best for, Common use, documents) and about.html (mission/reach wording where a product-specific sentence was not published).
 export const PRODUCTS = [
   {
     slug: "home-loans",
@@ -42,7 +42,7 @@ export const PRODUCTS = [
     bestFor: "Purchase / construction",
     commonUse: "Renovation or top-up",
     bullets: ["Purchase of residential property", "Construction of home", "Home renovation", "Top-up loans"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Purchase, construction & top-up", "Purchase / construction", "Renovation or top-up"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -60,7 +60,7 @@ export const PRODUCTS = [
     bestFor: "Loan against property",
     commonUse: "Commercial or residential",
     bullets: ["Loan against property (LAP)", "Commercial property loan", "Residential property loan", "Top-up loan against property"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Loan against your property", "Loan against property", "Commercial or residential"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -79,7 +79,7 @@ export const PRODUCTS = [
     bestFor: "Medical, travel, marriage",
     commonUse: "Every personal need",
     bullets: ["For medical expenses", "For travel", "For marriage", "For every personal need"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["For every personal milestone", "Medical, travel, marriage", "Every personal need"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -96,7 +96,7 @@ export const PRODUCTS = [
     bestFor: "Working capital",
     commonUse: "Expansion or equipment",
     bullets: ["Working capital loan", "Business expansion loan", "Equipment finance", "For new business"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Working capital & expansion", "Working capital", "Expansion or equipment"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -114,7 +114,7 @@ export const PRODUCTS = [
     bestFor: "India and overseas",
     commonUse: "Professional / technical courses",
     bullets: ["Higher studies", "Professional courses", "Technical education", "Courses abroad"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["India & overseas studies", "India and overseas", "Professional / technical courses"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -131,7 +131,7 @@ export const PRODUCTS = [
     bestFor: "Residential / commercial plots",
     commonUse: "Land purchase or development",
     bullets: ["Residential plot loan", "Commercial plot loan", "Land purchase loan", "Development loan"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Build your future address", "Residential / commercial plots", "Land purchase or development"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -149,7 +149,7 @@ export const PRODUCTS = [
     bestFor: "New or used cars",
     commonUse: "Two-wheelers too",
     bullets: ["New car loans", "Used car loans", "Two-wheeler loans"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["New & used vehicles", "New or used cars", "Two-wheelers too"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -166,7 +166,7 @@ export const PRODUCTS = [
     bestFor: "Doctors and specialists",
     commonUse: "Tailored financing",
     bullets: ["Tailored for doctors", "Designed for medical professionals"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Tailored for medical professionals", "Doctors and specialists", "Tailored financing"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -183,7 +183,7 @@ export const PRODUCTS = [
     bestFor: "Transfer with top-up",
     commonUse: "Commercial purchase",
     bullets: ["Balance transfer with top-up", "Commercial purchase loans", "Industrial property loans"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Lower your existing EMI", "Transfer with top-up", "Commercial purchase"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -201,7 +201,7 @@ export const PRODUCTS = [
     bestFor: "Easy documentation",
     commonUse: "Flexible repayment",
     bullets: ["Easy & hassle-free", "Flexible repayment"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Quick approval, fast disbursal", "Easy documentation", "Flexible repayment"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -218,7 +218,7 @@ export const PRODUCTS = [
     bestFor: "Quick liquidity",
     commonUse: "Short-term funding",
     bullets: ["Quick liquidity against gold", "Flexible short-term funding"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Unlock your gold's value", "Quick liquidity", "Short-term funding"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] }
@@ -234,7 +234,7 @@ export const PRODUCTS = [
     bestFor: "Life and health cover",
     commonUse: "General insurance",
     bullets: ["Life insurance", "Health insurance", "General insurance"],
-    detailOverview: `From your first home to your next business milestone — explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
+    detailOverview: `From your first home to your next business milestone - explore what we can arrange with our bank and NBFC partners. Every option is reviewed against your profile before we suggest a lender.`,
     points: ["Life, health & general cover", "Life and health cover", "General insurance"],
     documents: [
       { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] }
@@ -243,7 +243,7 @@ export const PRODUCTS = [
   }
 ];
 
-// HOME_LOAN_IMAGES — exact source photographs from the original site's asset
+// HOME_LOAN_IMAGES - exact source photographs from the original site's asset
 // library, used by the home page loan section. The alt text and dimensions
 // mirror the published original cards where an image was published.
 export const HOME_LOAN_IMAGES = {
@@ -261,7 +261,7 @@ export const HOME_LOAN_IMAGES = {
   insurance: { file: "family.jpg", alt: "Family protected by insurance", width: 1400, height: 933 }
 };
 
-// SPECIAL_PROFILES — loans.html (special profiles list).
+// SPECIAL_PROFILES - loans.html (special profiles list).
 export const SPECIAL_PROFILES = [
   { name: "Cash salary profiles" },
   { name: "Without ITR profiles" },
@@ -277,20 +277,20 @@ export const SPECIAL_PROFILES = [
   { name: "Notary loans" }
 ];
 
-// PROFILE_DISCLAIMER — loans.html (special profiles note).
+// PROFILE_DISCLAIMER - loans.html (special profiles note).
 export const PROFILE_DISCLAIMER = "Outcomes depend on credit score, documents, property and lender policy.";
 
-// LENDER_SOURCE — server/default-lenders.json (37 published records; compact source keys retained verbatim).
+// LENDER_SOURCE - server/default-lenders.json (37 published records; compact source keys retained verbatim).
 const LENDER_SOURCE = [
   {
     n: "SBI",
     c: "psu",
     i: "SB",
     k: "#1f6fb5",
-    r: "7.25% – 8.45%*",
+    r: "7.25% - 8.45%*",
     emi: "From ~₹791/₹1L*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "As per lender schedule*",
     b: ["Wide branch network and multiple home-loan variants", "Suitable for salaried, self-employed and transfer cases"],
     p: ["home", "lap", "personal", "education", "car", "transfer"]
@@ -300,10 +300,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "HD",
     k: "#0b3d91",
-    r: "7.90% – 9.40%*",
+    r: "7.90% - 9.40%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "Login/legal/processing as applicable*",
     b: ["Fast digital processing for eligible profiles", "Wide range across home, LAP and personal loans"],
     p: ["home", "lap", "personal", "business", "car", "education"]
@@ -313,10 +313,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "IC",
     k: "#e0662b",
-    r: "7.90% – 9.50%*",
+    r: "7.90% - 9.50%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "As per lender schedule*",
     b: ["Quick approvals with strong digital journey", "Good options for home loan, top-up and transfer"],
     p: ["home", "lap", "personal", "business", "transfer"]
@@ -326,10 +326,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "AX",
     k: "#97144d",
-    r: "8.35% – 9.70%*",
+    r: "8.35% - 9.70%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Flexible eligibility for salaried and professionals", "Home, LAP and business loan options"],
     p: ["home", "lap", "personal", "business", "education"]
@@ -339,10 +339,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "KM",
     k: "#d52b1e",
-    r: "7.99% – 8.90%*",
+    r: "7.99% - 8.90%*",
     emi: "Indicative, varies*",
     t: "Up to 20 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Competitive rates for strong credit profiles", "Smooth documentation for eligible cases"],
     p: ["home", "lap", "personal", "business"]
@@ -352,10 +352,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "BB",
     k: "#e8590c",
-    r: "7.45% – 9.20%*",
+    r: "7.45% - 9.20%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "As per lender schedule*",
     b: ["Attractive home-loan and transfer options", "Useful for purchase, construction and top-up"],
     p: ["home", "lap", "personal", "education", "transfer"]
@@ -365,10 +365,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "CB",
     k: "#0b7fb8",
-    r: "7.40% – 9.40%*",
+    r: "7.40% - 9.40%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "As per lender schedule*",
     b: ["Strong PSU presence across South India", "Flexible repayment and floating-rate options"],
     p: ["home", "lap", "personal", "education", "msme"]
@@ -378,10 +378,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "UB",
     k: "#c8102e",
-    r: "7.35% – 9.00%*",
+    r: "7.35% - 9.00%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "As per lender schedule*",
     b: ["Competitive PSU rates for home and mortgage", "Options for salaried and self-employed borrowers"],
     p: ["home", "lap", "personal", "education"]
@@ -391,10 +391,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "PN",
     k: "#a6192e",
-    r: "7.45% – 9.10%*",
+    r: "7.45% - 9.10%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "As per lender schedule*",
     b: ["Reliable PSU lender with broad reach", "Home and property loans with flexible tenures"],
     p: ["home", "lap", "personal", "car"]
@@ -404,10 +404,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "IN",
     k: "#1b4f9c",
-    r: "7.40% – 9.00%*",
+    r: "7.40% - 9.00%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹10 Cr+*",
+    amt: "₹5 L - ₹10 Cr+*",
     fee: "As per lender schedule*",
     b: ["Good fit for home and loan against property", "Strong network in Telangana/AP region"],
     p: ["home", "lap", "personal", "business"]
@@ -417,10 +417,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "ID",
     k: "#9b1c31",
-    r: "8.50% – 10.00%*",
+    r: "8.50% - 10.00%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Digital journey with quick turnaround", "Flexible approach for varied income profiles"],
     p: ["home", "lap", "personal", "business"]
@@ -430,10 +430,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "YB",
     k: "#1d5fa8",
-    r: "8.70% – 10.50%*",
+    r: "8.70% - 10.50%*",
     emi: "Indicative, varies*",
     t: "Up to 25 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Home loan and LAP for salaried & self-employed", "Balance transfer with top-up options"],
     p: ["home", "lap", "business", "transfer"]
@@ -443,10 +443,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "FB",
     k: "#1a56a6",
-    r: "8.80% – 10.20%*",
+    r: "8.80% - 10.20%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹3 L – ₹5 Cr+*",
+    amt: "₹3 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Personal service with regional presence", "Home, LAP and personal loan options"],
     p: ["home", "lap", "personal", "gold"]
@@ -456,10 +456,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "II",
     k: "#8c1c2e",
-    r: "8.75% – 10.50%*",
+    r: "8.75% - 10.50%*",
     emi: "Indicative, varies*",
     t: "Up to 25 years",
-    amt: "₹3 L – ₹5 Cr+*",
+    amt: "₹3 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Fast processing for personal/business needs", "Suited to self-employed and business owners"],
     p: ["personal", "business", "home", "car"]
@@ -469,10 +469,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "BN",
     k: "#c8202f",
-    r: "8.50% – 10.50%*",
+    r: "8.50% - 10.50%*",
     emi: "Indicative, varies*",
     t: "Up to 25 years",
-    amt: "₹2 L – ₹3 Cr+*",
+    amt: "₹2 L - ₹3 Cr+*",
     fee: "As per lender schedule*",
     b: ["Home and small-business friendly lending", "Reach in semi-urban and growing markets"],
     p: ["home", "business", "personal", "msme"]
@@ -482,10 +482,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "UC",
     k: "#1f4e9c",
-    r: "7.45% – 8.90%*",
+    r: "7.45% - 8.90%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Straightforward PSU home loan process", "Option to transfer an existing loan"],
     p: ["home", "lap", "personal", "transfer"]
@@ -495,10 +495,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "CI",
     k: "#d2232a",
-    r: "7.20% – 8.70%*",
+    r: "7.20% - 8.70%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Affordable rates for eligible profiles", "Wide branch network and PSU backing"],
     p: ["home", "lap", "personal", "education"]
@@ -508,10 +508,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "IO",
     k: "#1b5fa6",
-    r: "7.50% – 9.50%*",
+    r: "7.50% - 9.50%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Home loan and mortgage options", "Good fit for steady-income profiles"],
     p: ["home", "lap", "personal", "education"]
@@ -521,10 +521,10 @@ const LENDER_SOURCE = [
     c: "psu",
     i: "BI",
     k: "#e87722",
-    r: "7.35% – 8.95%*",
+    r: "7.35% - 8.95%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Competitive floating-rate home loans", "Suitable for purchase and construction"],
     p: ["home", "lap", "personal", "business"]
@@ -534,10 +534,10 @@ const LENDER_SOURCE = [
     c: "private",
     i: "IB",
     k: "#00796b",
-    r: "7.75% – 9.50%*",
+    r: "7.75% - 9.50%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Competitive home loans with large network", "Options for property and mortgage loans"],
     p: ["home", "lap", "personal", "education"]
@@ -547,10 +547,10 @@ const LENDER_SOURCE = [
     c: "nbfc",
     i: "BF",
     k: "#0b5ea8",
-    r: "8.30% – 11.00%*",
+    r: "8.30% - 11.00%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "Processing/login as applicable*",
     b: ["Quick processing and flexible eligibility", "Strong in home, LAP, personal & business"],
     p: ["home", "lap", "personal", "business", "transfer"]
@@ -560,10 +560,10 @@ const LENDER_SOURCE = [
     c: "nbfc",
     i: "TC",
     k: "#1c3f94",
-    r: "8.60% – 11.50%*",
+    r: "8.60% - 11.50%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Trusted group with wide product coverage", "Flexible for salaried and self-employed"],
     p: ["home", "lap", "personal", "business", "education"]
@@ -573,10 +573,10 @@ const LENDER_SOURCE = [
     c: "nbfc",
     i: "HF",
     k: "#1e56a0",
-    r: "9.00% – 13.00%*",
+    r: "9.00% - 13.00%*",
     emi: "Indicative, varies*",
     t: "Up to 20 years",
-    amt: "₹2 L – ₹2 Cr+*",
+    amt: "₹2 L - ₹2 Cr+*",
     fee: "As per lender schedule*",
     b: ["Useful for profiles needing flexible approach", "LAP and business loan options"],
     p: ["lap", "business", "personal", "home"]
@@ -586,10 +586,10 @@ const LENDER_SOURCE = [
     c: "nbfc",
     i: "LT",
     k: "#0a3b8c",
-    r: "8.50% – 11.50%*",
+    r: "8.50% - 11.50%*",
     emi: "Indicative, varies*",
     t: "Up to 25 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Home, LAP and MSME focus", "Simple documentation for eligible cases"],
     p: ["home", "lap", "msme", "business"]
@@ -599,10 +599,10 @@ const LENDER_SOURCE = [
     c: "nbfc",
     i: "LH",
     k: "#0c58a3",
-    r: "7.50% – 9.50%*",
+    r: "7.50% - 9.50%*",
     emi: "Indicative, varies*",
     t: "Up to 30 years",
-    amt: "₹5 L – ₹5 Cr+*",
+    amt: "₹5 L - ₹5 Cr+*",
     fee: "As per lender schedule*",
     b: ["Dedicated housing finance company", "Home purchase, construction and plot loans"],
     p: ["home", "plot", "lap"]
@@ -765,7 +765,7 @@ const LENDER_SOURCE = [
   }
 ];
 
-// LENDER_LOGOS — official files published on as-financial.vercel.app, copied locally.
+// LENDER_LOGOS - official files published on as-financial.vercel.app, copied locally.
 const LENDER_LOGOS = {
   "SBI": "assets/img/lenders/sbi.svg",
   "HDFC Bank": "assets/img/lenders/hdfc-bank.svg",
@@ -806,7 +806,7 @@ const LENDER_LOGOS = {
   "Reliance Home Finance": "assets/img/lenders/reliance-home-finance.png"
 };
 
-// LENDERS — server/default-lenders.json (mapped from the 37 published records above).
+// LENDERS - server/default-lenders.json (mapped from the 37 published records above).
 const lenderSlug = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export const LENDERS = LENDER_SOURCE.map((lender) => ({
@@ -831,39 +831,39 @@ export const LENDER_PRODUCT_LABELS = {
   gold: 'Gold', transfer: 'Balance transfer', msme: 'MSME'
 };
 
-// LENDER_CATEGORIES — index.html (lender filter tabs).
+// LENDER_CATEGORIES - index.html (lender filter tabs).
 export const LENDER_CATEGORIES = {
   psu: "Public sector",
   private: "Private banks",
   nbfc: "NBFCs & HFCs"
 };
 
-// LENDER_DISCLAIMER — index.html (lender network note).
+// LENDER_DISCLAIMER - index.html (lender network note).
 export const LENDER_DISCLAIMER = "*Indicative rates/terms only. Actual offers vary by lender policy, eligibility, and profile. Lender names/logos belong to their respective owners.";
 
-// TESTIMONIALS — index.html (three published customer quotes; exact attribution requires owner sign-off).
+// TESTIMONIALS - index.html (three published customer quotes; exact attribution requires owner sign-off).
 export const TESTIMONIALS = [
   {
     name: "Donthuri Aravind Goud",
     product: "Personal loan",
     source: "Customer feedback",
-    quote: `“I had a very good experience with their service. They provided excellent support and helped me process my personal loan very quickly. The process was smooth, simple, and hassle-free. The staff were very helpful and responsive throughout the process. Highly recommended for their fast and professional service.”`
+    quote: `"I had a very good experience with their service. They provided excellent support and helped me process my personal loan very quickly. The process was smooth, simple, and hassle-free. The staff were very helpful and responsive throughout the process. Highly recommended for their fast and professional service."`
   },
   {
     name: "Asarla Kumar",
     product: "Home loan",
     source: "Customer feedback",
-    quote: `“Very happy with the home loan service. The team explained everything clearly, handled the documentation properly and completed the process much faster than I expected. Good communication and professional support from start to finish — thank you for the excellent service.”`
+    quote: `"Very happy with the home loan service. The team explained everything clearly, handled the documentation properly and completed the process much faster than I expected. Good communication and professional support from start to finish - thank you for the excellent service."`
   },
   {
     name: "Sudhakar Sindhu",
     product: "Financial services",
     source: "Customer feedback",
-    quote: `“Excellent Financial Services & Solutions! I had a very positive experience with their services. The team is professional, supportive, and provides clear and honest guidance throughout the process.”`
+    quote: `"Excellent Financial Services & Solutions! I had a very positive experience with their services. The team is professional, supportive, and provides clear and honest guidance throughout the process."`
   }
 ];
 
-// FAQS — index.html (five homepage FAQs) and contact.html (five unique contact FAQs).
+// FAQS - index.html (five homepage FAQs) and contact.html (five unique contact FAQs).
 export const FAQS = [
   {
     question: "Does AS Financial charge a fee for loan assistance?",
@@ -872,7 +872,7 @@ export const FAQS = [
   },
   {
     question: "Will checking my eligibility affect my credit score?",
-    answer: `An initial discussion or soft check typically does not impact your credit score. Formal lender applications may involve checks as per lender process — we can explain this before submission.`,
+    answer: `An initial discussion or soft check typically does not impact your credit score. Formal lender applications may involve checks as per lender process - we can explain this before submission.`,
     source: "index.html"
   },
   {
@@ -892,7 +892,7 @@ export const FAQS = [
   },
   {
     question: "What should I bring to the first meeting?",
-    answer: `Just your basic details — income, existing loans and what you're planning. We will give you a tailored document checklist after we understand your profile. No need to bring originals to the first meeting.`,
+    answer: `Just your basic details - income, existing loans and what you're planning. We will give you a tailored document checklist after we understand your profile. No need to bring originals to the first meeting.`,
     source: "contact.html"
   },
   {
@@ -917,7 +917,7 @@ export const FAQS = [
   }
 ];
 
-// GUIDES — guides.html (six published cards) and index.html (two featured variants with different titles).
+// GUIDES - guides.html (six published cards) and index.html (two featured variants with different titles).
 export const GUIDES = [
   {
     slug: "documents-commonly-needed-for-a-home-loan",
@@ -993,7 +993,7 @@ export const GUIDES = [
   }
 ];
 
-// ABOUT — about.html (Our mission, Our reach, Our promise, Our difference).
+// ABOUT - about.html (Our mission, Our reach, Our promise, Our difference).
 export const ABOUT = {
   mission: "Make borrowing understandable, affordable and accessible for every Indian family and small business.",
   reach: "Local advice in Hyderabad and a published lender directory for a range of loan needs.",
@@ -1001,7 +1001,7 @@ export const ABOUT = {
   difference: "We work for your outcome, not a single lender's product sheet."
 };
 
-// DOCUMENTS — loans.html (document categories, What to expect (initial discussion) and note).
+// DOCUMENTS - loans.html (document categories, What to expect (initial discussion) and note).
 export const DOCUMENTS = {
   categories: [
     { title: "Identity & address", items: ["Aadhaar, PAN, passport, utility bill"] },
@@ -1029,7 +1029,7 @@ export const DOCUMENTS = {
   }
 };
 
-// FORM — contact.html (form fields and select options), index.html (popup consent variant) and server/validate.js (enquiry validation rules).
+// FORM - contact.html (form fields and select options), index.html (popup consent variant) and server/validate.js (enquiry validation rules).
 export const FORM = {
   product: [
     "Home Loan",
@@ -1060,10 +1060,10 @@ export const FORM = {
   amount: [
     "Not sure yet",
     "Below ₹5 Lakh",
-    "₹5 – 10 Lakh",
-    "₹10 – 25 Lakh",
-    "₹25 – 50 Lakh",
-    "₹50 Lakh – 1 Crore",
+    "₹5 - 10 Lakh",
+    "₹10 - 25 Lakh",
+    "₹25 - 50 Lakh",
+    "₹50 Lakh - 1 Crore",
     "Above ₹1 Crore"
   ],
   employment: ["Salaried", "Self-employed", "Business owner", "NRI"],
@@ -1088,7 +1088,7 @@ export const FORM = {
       message: "Please enter a valid email address."
     },
     product: { required: true, maxLength: 80, fallback: "General enquiry" },
-    amount: { maxLength: 40, pattern: /^[\d,\s.\-–₹A-Za-z/()]+$/, message: "Please enter a valid requested amount." },
+    amount: { maxLength: 40, pattern: /^[\d,\s.\--₹A-Za-z/()]+$/, message: "Please enter a valid requested amount." },
     income: { maxLength: 40 },
     employment: { maxLength: 60 },
     city: { maxLength: 60 },
@@ -1102,7 +1102,7 @@ export const FORM = {
   }
 };
 
-// LEGAL — privacy-policy.html (section titles and text) and terms-of-use.html (section titles and loan facilitator disclosure).
+// LEGAL - privacy-policy.html (section titles and text) and terms-of-use.html (section titles and loan facilitator disclosure).
 export const LEGAL = {
   privacy: {
     source: "privacy-policy.html",
@@ -1158,12 +1158,12 @@ Email: asfinancialservicesandsolution@gmail.com`
   }
 };
 
-// GALLERY / POSTS — server-published only. The static baseline is empty so no
+// GALLERY / POSTS - server-published only. The static baseline is empty so no
 // unpublished posters or articles can appear when the API is unavailable.
 export const GALLERY = [];
 export const POSTS = [];
 
-// IMAGES — local business photographs sourced from the existing live site at
+// IMAGES - local business photographs sourced from the existing live site at
 // https://as-financial.vercel.app. Filenames map to PRODUCTS/GUIDES slugs.
 export const IMAGES = {
   products: {
