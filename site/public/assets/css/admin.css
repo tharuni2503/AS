@@ -545,7 +545,7 @@ table.table, .data-table { min-width: 560px; }
 .toolbar .search-box { position: relative; flex: 1 1 220px; min-width: 0; }
 .toolbar .search-box .icon { position: absolute; top: 50%; left: 10px; width: 15px; height: 15px; color: var(--muted-2); transform: translateY(-50%); }
 .toolbar .search-box input { width: 100%; min-height: 44px; padding: 10px 12px 10px 32px; border: 1px solid var(--line); border-radius: 11px; background: #fff; font-size: .79rem; }
-.toolbar select { min-height: 44px; padding: 9px 28px 9px 10px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); font-size: .78rem; }
+.toolbar select { min-height: 44px; padding: 9px 28px 9px 10px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); font-size: .78rem; flex: 0 1 180px; max-width: 220px; width: 100%; }
 .toolbar input:focus, .toolbar select:focus { outline: none; border-color: var(--gold); box-shadow: var(--ring); }
 .toolbar .spacer { flex: 1; }
 .select-all-control { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--navy); font-size: .78rem; font-weight: 700; cursor: pointer; }
