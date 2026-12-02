@@ -330,48 +330,76 @@ function addMessage(log, html, type) {
   log.scrollTop = log.scrollHeight;
 }
 
-export function initAssistant() {
-  const panel = document.getElementById('assistantPanel');
-  if (!panel) return;
-  const toggle = document.querySelector('.assistant-toggle');
-  const close = document.getElementById('assistantClose');
-  const log = document.getElementById('assistantLog');
-  const form = document.getElementById('assistantForm');
-  const input = document.getElementById('assistantInput');
-  const suggestions = document.getElementById('assistantSuggestions');
-
-  suggestions.innerHTML = SUGGESTIONS.map((text) => `<button type="button">${escape(text)}</button>`).join('');
-
-  const setOpen = (open) => {
-    document.body.classList.toggle('assistant-open', open);
-    toggle?.setAttribute('aria-expanded', String(open));
-    toggle?.setAttribute('aria-label', open ? 'Close AI assistant' : 'Ask AI');
-    panel.setAttribute('aria-hidden', String(!open));
-    panel.inert = !open;
-    if (!open) toggle?.focus();
-    else input?.focus();
+function getAssistantEls() {
+  return {
+    panel: document.getElementById('assistantPanel'),
+    toggle: document.querySelector('.assistant-toggle'),
+    close: document.getElementById('assistantClose'),
+    log: document.getElementById('assistantLog'),
+    form: document.getElementById('assistantForm'),
+    input: document.getElementById('assistantInput'),
+    suggestions: document.getElementById('assistantSuggestions')
   };
+}
 
-  toggle?.addEventListener('click', () => setOpen(!document.body.classList.contains('assistant-open')));
-  close?.addEventListener('click', () => setOpen(false));
+function setAssistantOpen(open) {
+  const { panel, toggle, input } = getAssistantEls();
+  if (!panel) return;
+  document.body.classList.toggle('assistant-open', open);
+  toggle?.setAttribute('aria-expanded', String(open));
+  toggle?.setAttribute('aria-label', open ? 'Close AI assistant' : 'Ask AI');
+  panel.setAttribute('aria-hidden', String(!open));
+  panel.inert = !open;
+  if (!open) toggle?.focus();
+  else input?.focus();
+}
+
+export function initAssistant() {
+  const { panel, suggestions } = getAssistantEls();
+  if (!panel) return;
+  if (suggestions && !suggestions.dataset.ready) {
+    suggestions.innerHTML = SUGGESTIONS.map((text) => `<button type="button">${escape(text)}</button>`).join('');
+    suggestions.dataset.ready = 'true';
+  }
+  setAssistantOpen(document.body.classList.contains('assistant-open'));
+
+  if (document.documentElement.dataset.assistantBound === 'true') return;
+  document.documentElement.dataset.assistantBound = 'true';
+
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('.assistant-toggle')) {
+      event.preventDefault();
+      setAssistantOpen(!document.body.classList.contains('assistant-open'));
+      return;
+    }
+    if (event.target.closest('#assistantClose')) {
+      event.preventDefault();
+      setAssistantOpen(false);
+      return;
+    }
+    const suggestionBtn = event.target.closest('#assistantSuggestions button');
+    if (suggestionBtn) {
+      const { input, form } = getAssistantEls();
+      if (input) input.value = suggestionBtn.textContent || '';
+      form?.requestSubmit();
+    }
+  });
+
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && document.body.classList.contains('assistant-open')) setOpen(false);
+    if (event.key === 'Escape' && document.body.classList.contains('assistant-open')) setAssistantOpen(false);
   });
 
-  suggestions.addEventListener('click', (event) => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    input.value = button.textContent;
-    form.requestSubmit();
-  });
-
-  form.addEventListener('submit', (event) => {
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!form || form.id !== 'assistantForm') return;
     event.preventDefault();
-    const question = input.value.trim();
+    const { input, log } = getAssistantEls();
+    const question = (input?.value || '').trim();
     if (!question) return;
-    addMessage(log, escape(question), 'user');
-    addMessage(log, answer(question), 'bot');
-    input.value = '';
-    input.focus();
+    if (log) {
+      addMessage(log, escape(question), 'user');
+      addMessage(log, answer(question), 'bot');
+    }
+    if (input) { input.value = ''; input.focus(); }
   });
 }

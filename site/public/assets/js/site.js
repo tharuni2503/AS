@@ -95,7 +95,7 @@ async function boot() {
   // If published content arrived after module init, refresh content-derived renders.
   contentDone.then(() => {
     if (document.documentElement.getAttribute('data-content-source') !== 'server') return;
-    ['components', 'pages', 'render', 'ui'].forEach((name) => {
+    ['components', 'pages', 'render', 'ui', 'assistant'].forEach((name) => {
       const mod = moduleResults[name];
       const definition = MODULES.find((m) => m.name === name);
       const entry = definition && (definition.refresh || definition.entry);
