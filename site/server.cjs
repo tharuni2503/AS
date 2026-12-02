@@ -74,7 +74,6 @@ const ADMIN_API_ROUTES = [
   { methods: ['PATCH', 'DELETE'], pattern: /^\/api\/admin\/leads\/[^/]+$/ },
   { methods: ['GET', 'POST', 'PATCH', 'DELETE'], path: '/api/admin/applications' },
   { methods: ['PATCH', 'DELETE'], pattern: /^\/api\/admin\/applications\/[^/]+$/ },
-  { methods: ['GET'], path: '/api/admin/google-reviews' },
   { methods: ['POST'], path: '/api/admin/resolve-logo' },
   { methods: ['GET'], path: '/api/admin/import-article' },
   { methods: ['GET'], path: '/api/admin/store' },

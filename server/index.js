@@ -44,6 +44,7 @@ const store = require('./store');
 const auth = require('./auth');
 const validate = require('./validate');
 const mailer = require('./mailer');
+const whatsapp = require('./whatsapp');
 const { trimNotificationHistory } = require('./notification-history');
 
 const ROOT = path.join(__dirname, '..');
@@ -777,6 +778,11 @@ app.post('/api/enquiries', asyncRoute(async (req, res) => {
     console.warn('[notify] failed to create enquiry notification:', e && e.message ? e.message : e);
   }
 
+  // Best-effort WhatsApp notification to admin (never blocks enquiry response).
+  Promise.resolve(whatsapp.sendEnquiryNotification(enquiry)).catch((e) => {
+    console.warn('[whatsapp] enquiry notification failed:', e && e.message ? e.message : e);
+  });
+
   res.status(201).json({ ok: true, id: enquiry.id });
 }));
 
@@ -1239,51 +1245,6 @@ app.get('/api/admin/import-article', requireSession, requireRole('staff', 'admin
     || pick(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)
     || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i);
   res.json({ ok: true, article: { title: title.slice(0, 180), excerpt: desc.slice(0, 300), url: u.toString() } });
-}));
-
-app.get('/api/admin/google-reviews', requireSession, requireRole('staff', 'admin', 'super_admin'), asyncRoute(async (req, res) => {
-  const apiKey = String(process.env.GOOGLE_PLACES_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '').trim();
-  const placeId = String(req.query.placeId || process.env.GOOGLE_PLACE_ID || process.env.GOOGLE_MAPS_PLACE_ID || '').trim();
-  if (!apiKey) {
-    res.status(400).json({ error: 'Google Places API key is not configured on the server.' });
-    return;
-  }
-  if (!placeId) {
-    res.status(400).json({ error: 'Google Place ID is not configured. Set GOOGLE_PLACE_ID on the server or pass placeId.' });
-    return;
-  }
-  const endpoint = 'https://maps.googleapis.com/maps/api/place/details/json?place_id=' + encodeURIComponent(placeId) + '&fields=name,rating,user_ratings_total,reviews,url&reviews_sort=newest&key=' + encodeURIComponent(apiKey);
-  const ctrl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(10000) : undefined;
-  const r = await fetch(endpoint, { signal: ctrl, headers: { 'Accept': 'application/json' } });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok || !data || data.status !== 'OK') {
-    const msg = (data && (data.error_message || data.status)) ? String(data.error_message || data.status) : 'Could not fetch Google reviews.';
-    res.status(502).json({ error: msg });
-    return;
-  }
-  const result = data.result || {};
-  const reviews = Array.isArray(result.reviews) ? result.reviews.map((rv, i) => ({
-    id: 'GREV-' + (rv.time || Date.now()) + '-' + i,
-    author: String(rv.author_name || 'Google user').trim(),
-    rating: Number(rv.rating) || 0,
-    text: String(rv.text || '').trim(),
-    time: rv.time ? new Date(rv.time * 1000).toISOString() : null,
-    relativeTime: String(rv.relative_time_description || '').trim(),
-    profilePhoto: String(rv.profile_photo_url || '').trim(),
-    source: 'google_maps',
-    placeName: String(result.name || '').trim(),
-    placeUrl: String(result.url || '').trim()
-  })) : [];
-  res.json({
-    ok: true,
-    place: {
-      name: String(result.name || '').trim(),
-      rating: Number(result.rating) || 0,
-      total: Number(result.user_ratings_total) || 0,
-      url: String(result.url || '').trim()
-    },
-    reviews
-  });
 }));
 
 let _reminderLock = Promise.resolve();

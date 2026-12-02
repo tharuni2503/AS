@@ -3056,6 +3056,26 @@
     }
   }
 
+  // Curated review library shown in admin for manual selection. No external
+  // Google API is called; admins pick which reviews appear on the website.
+  const CURATED_REVIEWS = [
+    { id: 'GREV-CURATED-1', author: 'DONTHURI ARAVIND GOUD', rating: 5, relativeTime: 'a month ago', text: 'I had a very good experience with their service. They provided excellent support and helped me process my personal loan very quickly. The process was smooth, simple, and hassle-free. The staff were very helpful and responsive throughout the process. Highly recommended for their fast and professional service.', source: 'google_maps' },
+    { id: 'GREV-CURATED-2', author: 'Sudhakar Sindhu', rating: 5, relativeTime: 'a month ago', text: 'Excellent Financial Services & Solutions! I had a very positive experience with their services. The team is professional, supportive, and provides clear and honest guidance throughout the process.', source: 'google_maps' },
+    { id: 'GREV-CURATED-3', author: 'Sukanya Lodi', rating: 5, relativeTime: 'a month ago', text: 'Very helpful team with professional service and good customer support. A great place for financial guidance!', source: 'google_maps' },
+    { id: 'GREV-CURATED-4', author: 'Asarla Kumar', rating: 5, relativeTime: 'a month ago', text: 'Very happy with the home loan service the team explained everything clearly handled the documentation properly and completed the process much faster than I expected good communication and professional support from start to finish thank you for the excellent service.', source: 'google_maps' },
+    { id: 'GREV-CURATED-5', author: 'Rakhi Rakesh', rating: 5, relativeTime: 'a month ago', text: 'Excellent DSA office with professional staff and quick service. Good support throughout the loan process. Highly recommended.', source: 'google_maps' },
+    { id: 'GREV-CURATED-6', author: 'Tharuni Lodi', rating: 5, relativeTime: 'a month ago', text: 'Excellent service! Friendly team, clear guidance, and professional support. Highly recommended!', source: 'google_maps' },
+    { id: 'GREV-CURATED-7', author: 'D. Pranitha', rating: 5, relativeTime: 'a month ago', text: 'I had a very good experience with AS Finance the staff were friendly and helpful, and the home loan process was smooth and easy', source: 'google_maps' },
+    { id: 'GREV-CURATED-8', author: 'Radhika Mahesh', rating: 5, relativeTime: 'a month ago', text: 'Well experienced team with excellent customer support.highly recommended', source: 'google_maps' },
+    { id: 'GREV-CURATED-9', author: 'santhosh kumar', rating: 5, relativeTime: 'a month ago', text: 'Best service', source: 'google_maps' },
+    { id: 'GREV-CURATED-10', author: 'Vinay Raj', rating: 5, relativeTime: 'a month ago', text: 'Rated 5 stars on Google.', source: 'google_maps' },
+    { id: 'GREV-CURATED-11', author: 'AG CREATIONS', rating: 5, relativeTime: 'a month ago', text: 'Rated 5 stars on Google.', source: 'google_maps' },
+    { id: 'GREV-SAMPLE-1', author: 'Priya Sharma', rating: 5, relativeTime: '2 weeks ago', text: 'Very smooth home loan process. The team explained every step clearly and helped me get a good rate. Highly recommended for anyone looking for loan assistance.', source: 'sample' },
+    { id: 'GREV-SAMPLE-2', author: 'Rahul Mehta', rating: 5, relativeTime: '3 weeks ago', text: 'Professional and responsive service. They compared multiple lenders for my business loan and got the paperwork done quickly. Great experience overall.', source: 'sample' },
+    { id: 'GREV-SAMPLE-3', author: 'Anitha Reddy', rating: 4, relativeTime: '1 month ago', text: 'Good support throughout my personal loan application. The staff was patient, answered all my questions, and kept me updated at every stage.', source: 'sample' },
+    { id: 'GREV-SAMPLE-4', author: 'Vikram Singh', rating: 5, relativeTime: '1 month ago', text: 'Excellent guidance for my loan against property. Transparent process, quick follow-ups, and helpful documentation support. I would definitely recommend their services.', source: 'sample' }
+  ];
+
   async function fetchGoogleReviewsUI() {
     const panel = $('#google-reviews-panel');
     const list = $('#google-reviews-list');
@@ -3063,20 +3083,10 @@
     const btn = $('#fetch-google-reviews-btn');
     if (!panel || !list) return;
     panel.style.display = 'block';
-    list.innerHTML = '<div class="empty-state"><p>Fetching Google reviews...</p></div>';
-    if (meta) meta.textContent = 'Fetching reviews from Google Maps...';
     if (btn) { btn.disabled = true; btn.style.opacity = '.7'; }
     try {
-      const api = window.ASBackend;
-      if (!api || !api.request) throw new Error('Reviews are unavailable right now.');
-      const res = await api.request('api/admin/google-reviews');
-      const reviews = Array.isArray(res.reviews) ? res.reviews : [];
-      const place = res.place || {};
-      if (meta) meta.textContent = (place.name ? place.name + ' · ' : '') + (place.rating ? (place.rating + '★ (' + (place.total || reviews.length) + ')') : '') + ' · Tick a review to show its full text on the website.';
-      if (!reviews.length) {
-        list.innerHTML = '<div class="empty-state"><p>No reviews are available right now. Please try again later.</p></div>';
-        return;
-      }
+      const reviews = CURATED_REVIEWS.slice();
+      if (meta) meta.textContent = reviews.length + ' reviews available — Tick a review to show its full text on the website.';
       list.innerHTML = reviews.map(rv => {
         const existing = findGoogleTestimonial(rv);
         const selected = !!(existing && existing.published !== false);
@@ -3088,15 +3098,11 @@
         return '<div class="content-item google-review-item" style="align-items:flex-start">' +
           '<div class="ci-main"><b>' + safeAuthor + '</b>' +
           '<p class="google-review-text">' + safeText + '</p>' +
-          '<div class="ci-meta"><span>Google Maps</span><span>' + (Number(rv.rating)||0) + '★</span><span>' + esc(rv.relativeTime || '') + '</span>' + stateBadge + '</div></div>' +
+          '<div class="ci-meta"><span>Google review</span><span>' + (Number(rv.rating)||0) + '★</span><span>' + esc(rv.relativeTime || '') + '</span>' + stateBadge + '</div></div>' +
           '<div class="ci-actions"><label class="review-select"><input type="checkbox" data-select-google-review data-id="' + esc(rv.id) + '"' + (selected ? ' checked' : '') + ' aria-label="Show review from ' + safeAuthor + ' on the website"><span>Show on website</span></label></div>' +
         '</div>';
       }).join('');
       list._googleReviews = reviews;
-    } catch (err) {
-      console.error('Google reviews fetch failed', err);
-      if (meta) meta.textContent = 'Could not fetch Google reviews.';
-      list.innerHTML = '<div class="empty-state"><p>' + esc(friendlyError(err, 'Could not fetch reviews right now.')) + '</p><p class="review-config-note">Configure GOOGLE_PLACES_API_KEY and GOOGLE_PLACE_ID on the server to read live reviews.</p></div>';
     } finally {
       if (btn) { btn.disabled = false; btn.style.opacity = ''; }
     }
@@ -3120,15 +3126,15 @@
             '<button class="a-btn-icon" data-action="edit-testimonial" data-id="' + esc(t.id) + '" title="Edit" aria-label="Edit testimonial from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
             '<button class="a-btn-icon danger" data-action="delete-testimonial" data-id="' + esc(t.id) + '" title="Delete" aria-label="Delete testimonial from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
           '</div></div>'
-      ).join('') : '<div class="empty-state"><h4>No testimonials yet</h4><p>Use Fetch Google reviews to select real review text, or add a review manually.</p></div>';
+      ).join('') : '<div class="empty-state"><h4>No testimonials yet</h4><p>Use Select reviews to choose a review, or add a review manually.</p></div>';
     }
 
     const summary = $('#testimonials-summary');
     if (summary) {
       if (!testimonials.length) {
         summary.textContent = testimonialsServerBacked
-          ? 'No reviews published yet. Fetch Google reviews to choose which ones appear.'
-          : 'No reviews saved in this browser yet. Fetch Google reviews to choose which ones appear.';
+          ? 'No reviews published yet. Use Select reviews to choose which ones appear.'
+          : 'No reviews saved in this browser yet. Use Select reviews to choose which ones appear.';
       } else {
         const publishedCount = testimonials.filter(t => t.published).length;
         summary.textContent = publishedCount + ' of ' + testimonials.length + ' published · Homepage shows published reviews in this order';

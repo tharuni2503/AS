@@ -199,7 +199,7 @@ function checkAdmin() {
     'api/login', 'api/admin/session-status', 'api/logout', 'api/forgot-password',
     'api/reset-password', 'api/change-password', 'api/enquiries', 'api/follow-ups',
     'api/admin/analytics', 'api/admin/notifications', 'api/admin/leads',
-    'api/admin/applications', 'api/admin/google-reviews', 'api/admin/resolve-logo',
+    'api/admin/applications', 'api/admin/resolve-logo',
     'api/admin/store', 'api/content', 'api/users',
     'api/sessions', 'api/sessions/revoke-others', 'api/audit'
   ];
@@ -209,6 +209,8 @@ function checkAdmin() {
   serverEndpoints.forEach((endpoint) => {
     assert.ok(server.includes(`'${endpoint}'`), `Server allowlist is missing ${endpoint}`);
   });
+  assert.ok(js.includes('CURATED_REVIEWS'), 'Admin review library missing');
+  assert.ok(!client.includes('api/admin/google-reviews'), 'Admin client should not call Google reviews API');
   [
     String.raw`enquiries\/[^/]+$`,
     String.raw`admin\/notifications\/[^/]+$`,
