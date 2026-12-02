@@ -73,7 +73,7 @@ function homeLoanCard(product) {
 
 function guideCard(guide, index) {
   const file = IMAGES.guides[guide.slug] || 'guide-documents-commonly-needed-for-a-home-loan-1200.jpg';
-  return `<article class="guide-card" data-reveal style="--reveal-delay:${(index % 3) * 90}ms">
+  return `<article class="guide-card" data-category="${escape(guide.category)}" data-reveal style="--reveal-delay:${(index % 3) * 90}ms">
     <div class="guide-card__media">${img(file, guide.title)}</div>
     <div class="guide-card__body">
       <div class="guide-card__meta"><span>${escape(guide.category)}</span><span>${escape(guide.readTime)}</span></div>
@@ -222,6 +222,20 @@ function initLoans() {
 
 function initGuides() {
   mount('guidesGrid', GUIDES.map(guideCard).join(''));
+  const filters = document.getElementById('guideFilters');
+  if (!filters) return;
+  const cats = ['All', ...Array.from(new Set(GUIDES.map((g) => g.category).filter(Boolean)))];
+  filters.innerHTML = cats.map((c, i) => `<button class="filter-tab${i === 0 ? ' is-active' : ''}" type="button" data-guide-filter="${escape(c)}" aria-pressed="${i === 0 ? 'true' : 'false'}">${escape(c)}</button>`).join('');
+  filters.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-guide-filter]');
+    if (!btn) return;
+    const val = btn.getAttribute('data-guide-filter');
+    filters.querySelectorAll('[data-guide-filter]').forEach((b) => { const on = b === btn; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    document.querySelectorAll('#guidesGrid .guide-card').forEach((card) => {
+      const cat = card.getAttribute('data-category') || '';
+      card.style.display = (val === 'All' || cat === val) ? '' : 'none';
+    });
+  });
 }
 
 function initLenders() {
