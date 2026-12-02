@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -28,6 +28,14 @@
 <body data-page="lenders">
 
 <div id="asSplash" role="status" aria-live="polite" aria-label="Loading AS Financial Services & Solutions">
+  <video class="as-splash__video as-splash__video--desktop" muted playsinline preload="metadata" aria-hidden="true">
+    <source src="assets/video/splash-desktop.mp4" type="video/mp4">
+  </video>
+  <video class="as-splash__video as-splash__video--mobile" muted playsinline preload="metadata" aria-hidden="true">
+    <source src="assets/video/splash-mobile.mp4" type="video/mp4">
+  </video>
+  <div class="as-splash__video-shade" aria-hidden="true"></div>
+  <button type="button" class="as-splash__skip" aria-label="Skip intro">Skip</button>
   <div class="as-splash__inner">
     <div class="as-splash__logo-wrap">
       <div class="as-splash__glow" aria-hidden="true"></div>
@@ -53,7 +61,7 @@
 <noscript>
   <div class="nojs-strip" role="note">
     <strong>JavaScript is required for the full interactive site.</strong>
-    <span>You can still reach us: <a href="tel:+919182703079">+91 91827 03079</a> · <a href="https://wa.me/919182703079">WhatsApp</a> · <a href="mailto:asfinancialservicesandsolution@gmail.com">Email</a>.</span>
+    <span>You can still reach us: <a href="tel:+919182703079">+91 91827 03079</a> Â· <a href="https://wa.me/919182703079">WhatsApp</a> Â· <a href="mailto:asfinancialservicesandsolution@gmail.com">Email</a>.</span>
     <nav aria-label="No JavaScript navigation"><a href="index.html">Home</a><a href="loans.html">Loans</a><a href="lenders.html">Lenders</a><a href="calculators.html">Calculators</a><a href="guides.html">Guides</a><a href="about.html">About</a><a href="contact.html#enquiry">Enquiry</a></nav>
     <span>Forms, calculators and dynamic listings need JavaScript.</span>
   </div>
@@ -71,7 +79,7 @@
         <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Lender directory</span></nav>
         <p class="eyebrow" data-reveal>Our lending network</p>
         <h1 class="page-title" data-reveal>Choice, with <em>context.</em></h1>
-        <p class="page-hero__lead" data-reveal>Explore published records from our network of <span id="lenderLeadCount">100+</span> lending partners across three categories. Search by name or product, filter the directory, and open a card for its indicative details.</p>
+        <p class="page-hero__lead" data-reveal>Browse published lender records from our wider network of <span id="lenderLeadCount">100+</span> lending partners across three categories. Search by name or product, filter the directory, and open a card for its indicative details.</p>
       </div>
     </section>
 
@@ -122,3 +130,6 @@
   <div id="actionBarMount"></div>
 </body>
 </html>
+
+
+
