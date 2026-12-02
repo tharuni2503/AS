@@ -136,12 +136,28 @@ function testimonialDeck() {
 }
 
 function profilePills() {
-  return SPECIAL_PROFILES.map((item) => `<span class="profile-pill">${escape(item.name)}</span>`).join('');
+  return SPECIAL_PROFILES.map((item, index) => `<span class="profile-pill" data-reveal style="--reveal-delay:${index * 40}ms">${escape(item.name)}</span>`).join('');
 }
 
 function mount(id, html) {
   const node = document.getElementById(id);
-  if (node) node.innerHTML = html;
+  if (node) {
+    node.innerHTML = html;
+    // Re-observe dynamically added reveal elements if motion.js already ran.
+    if (typeof IntersectionObserver !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const targets = node.querySelectorAll('[data-reveal]:not(.is-visible)');
+      if (targets.length) {
+        const io = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+        targets.forEach((el) => io.observe(el));
+      }
+    }
+  }
 }
 
 // Marketing headline. The directory itself keeps reporting the real number of
