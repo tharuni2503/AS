@@ -782,6 +782,19 @@ button {
   transform: rotate(180deg);
 }
 
+.nav__item--menu {
+  position: relative;
+}
+
+.nav__item--menu::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
 .nav__menu {
   position: absolute;
   top: calc(100% + 8px);
