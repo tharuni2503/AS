@@ -1,10 +1,10 @@
 /* ==========================================================================
-   AS Financial - premium admin CRM design system
-   Manrope  -  navy  -  gold  -  white
+   AS Financial — premium admin CRM design system
+   Manrope · navy · gold · white
    ========================================================================== */
 
 :root {
-  /* Canonical brand tokens - these exact values are the design contract. */
+  /* Canonical brand tokens — these exact values are the design contract. */
   --navy: #101F38;
   --navy-2: #1B3154;
   --navy-deep: #0A1425;

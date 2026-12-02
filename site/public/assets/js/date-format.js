@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AS Financial - timezone-safe date display helpers
+   AS Financial — timezone-safe date display helpers
    --------------------------------------------------------------------------
    Date-only values (YYYY-MM-DD) such as followUpDate must not be parsed as
    UTC midnight and then re-rendered in a local timezone: admins west of UTC
@@ -42,20 +42,20 @@
   }
 
   function fmtDate(value, locale) {
-    if (!value) return '-';
+    if (!value) return '—';
     const dateOnly = dateOnlyToUTC(value);
     const d = dateOnly || safeDate(value);
-    if (!d) return '-';
+    if (!d) return '—';
     const options = { day: '2-digit', month: 'short', year: 'numeric' };
     if (dateOnly) options.timeZone = 'UTC';
     return d.toLocaleDateString(locale || 'en-IN', options);
   }
 
   function fmtShort(value, locale) {
-    if (!value) return '-';
+    if (!value) return '—';
     const dateOnly = dateOnlyToUTC(value);
     const d = dateOnly || safeDate(value);
-    if (!d) return '-';
+    if (!d) return '—';
     const options = { day: '2-digit', month: 'short' };
     if (dateOnly) options.timeZone = 'UTC';
     return d.toLocaleDateString(locale || 'en-IN', options);

@@ -43,7 +43,7 @@ for (const file of htmlFiles) {
       const clean = raw.split('#')[0].split('?')[0];
       if (!clean || clean === 'index.html' && raw.startsWith('#')) continue;
       const resolved = decodeURIComponent(clean).replace(/^\/+/, '');
-      if (!exists(resolved)) record(file, `broken local ${attr} -> ${raw}`);
+      if (!exists(resolved)) record(file, `broken local ${attr} → ${raw}`);
     }
   }
 

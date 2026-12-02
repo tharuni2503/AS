@@ -78,9 +78,9 @@ function ticker() {
     if (lender.amount) parts.push(lender.amount);
     const products = lender.products.map((slug) => LENDER_PRODUCT_LABELS[slug] || slug).slice(0, 3);
     if (products.length) parts.push(`${products.join(', ')}${lender.products.length > 3 ? ' & more' : ''}`);
-    return parts.join(' * ');
+    return parts.join(' • ');
   });
-  items.push('Rates, tenure & amounts are indicative* * Subject to lender policy & eligibility');
+  items.push('Rates, tenure & amounts are indicative* • Subject to lender policy & eligibility');
   const group = (hidden = false) => `<div class="ticker__group"${hidden ? ' aria-hidden="true"' : ''}>${items.map((item) => `<span class="ticker__item">${item}</span>`).join('')}</div>`;
   return `
   <div class="ticker" role="status" aria-label="Live lending rates and details">
@@ -106,7 +106,7 @@ function header(page) {
     const ariaCurrent = page === item.key ? ' aria-current="page"' : '';
     const number = `<span class="mobile-nav__index" aria-hidden="true">0${index + 1}</span>`;
     const label = `<span class="mobile-nav__label">${item.label}</span>`;
-    if (!item.menu?.length) return `<a class="mobile-nav__link${current}" href="${item.href}"${ariaCurrent}>${number}${label}<span class="mobile-nav__go" aria-hidden="true">-></span></a>`;
+    if (!item.menu?.length) return `<a class="mobile-nav__link${current}" href="${item.href}"${ariaCurrent}>${number}${label}<span class="mobile-nav__go" aria-hidden="true">↗</span></a>`;
     return `<div class="mobile-nav__group${current}">
       <div class="mobile-nav__row">
         <a class="mobile-nav__link" href="${item.href}"${ariaCurrent}>${number}${label}</a>
@@ -125,7 +125,7 @@ function header(page) {
         <nav class="nav" aria-label="Primary navigation">${links}</nav>
         <div class="header__actions">
           <a class="header__phone" href="${BUSINESS.phoneHref}" aria-label="Call ${BUSINESS.phoneDisplay}">${ICONS.phone}<span>${BUSINESS.phoneDisplay}</span></a>
-          <a class="btn btn--gold btn--sm" href="contact.html#enquiry">Start conversation <span class="btn__arrow">-></span></a>
+          <a class="btn btn--gold btn--sm" href="contact.html#enquiry">Start conversation <span class="btn__arrow">→</span></a>
           <button class="menu-toggle" type="button" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav"><span></span><span></span><span></span></button>
         </div>
       </div>
@@ -193,14 +193,14 @@ function actionBar() {
       <div class="assistant-panel__brand"><strong>AS Financial AI</strong><small><span aria-hidden="true"></span>Site guide</small></div>
       <button class="assistant-panel__close" type="button" id="assistantClose" aria-label="Close assistant">${ICONS.close}</button>
     </div>
-    <div class="assistant-panel__note">Ask about anything on this site - loans, lenders, documents, calculators, guides and contact details.</div>
+    <div class="assistant-panel__note">Ask about anything on this site — loans, lenders, documents, calculators, guides and contact details.</div>
     <div class="assistant-panel__log" id="assistantLog" role="log" aria-live="polite">
       <div class="msg msg--bot">Hello. I can answer questions from this website and point you to the right page. What would you like to know?</div>
     </div>
     <div class="assistant-panel__suggestions" id="assistantSuggestions"></div>
     <form class="assistant-panel__form" id="assistantForm">
       <label class="sr-only" for="assistantInput">Ask a question</label>
-      <input id="assistantInput" name="question" type="text" placeholder="Ask about this website..." autocomplete="off" />
+      <input id="assistantInput" name="question" type="text" placeholder="Ask about this website…" autocomplete="off" />
       <button type="submit" aria-label="Send question">${ICONS.send}</button>
     </form>
   </aside>`;

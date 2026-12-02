@@ -65,7 +65,7 @@ function homeLoanCard(product) {
       <h3 class="loan-card__title">${escape(product.title)}</h3>
       <p class="loan-card__summary">${escape(product.description || product.bestFor)}</p>
       <div class="loan-card__foot">
-        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">Explore loan <span aria-hidden="true">-></span></a>
+        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">Explore loan <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </article>`;
@@ -79,7 +79,7 @@ function guideCard(guide, index) {
       <div class="guide-card__meta"><span>${escape(guide.category)}</span><span>${escape(guide.readTime)}</span></div>
       <h3 class="guide-card__title">${escape(guide.title)}</h3>
       <p class="guide-card__excerpt">${escape(guide.excerpt)}</p>
-      <a class="guide-card__link" href="guide.html?guide=${guide.slug}">Read guide -></a>
+      <a class="guide-card__link" href="guide.html?guide=${guide.slug}">Read guide →</a>
     </div>
   </article>`;
 }
@@ -315,7 +315,7 @@ function initLegal() {
   const facilitator = document.getElementById('facilitatorDisclosure');
   if (facilitator) facilitator.textContent = LEGAL.terms.facilitatorDisclosure;
   const contact = document.getElementById('legalContact');
-  if (contact) contact.textContent = `${BUSINESS.name}, ${BUSINESS.address}  -  ${BUSINESS.phoneDisplay}  -  ${BUSINESS.email}`;
+  if (contact) contact.textContent = `${BUSINESS.name}, ${BUSINESS.address} · ${BUSINESS.phoneDisplay} · ${BUSINESS.email}`;
 }
 
 export function renderContent() {

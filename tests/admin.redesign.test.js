@@ -167,6 +167,6 @@ test('icon-only admin actions carry accessible names and reschedule copy is read
   assert.ok(js.includes('aria-label="Edit testimonial from '), 'testimonial edit action is labelled');
   assert.ok(js.includes('aria-label="Edit customer '), 'customer edit action is labelled');
   assert.ok(js.includes('aria-label="Edit application '), 'application edit action is labelled');
-  assert.ok(js.includes(' - set the next follow-up date.'), 'reschedule prompt uses readable copy');
+  assert.ok(js.includes(' — set the next follow-up date.'), 'reschedule prompt uses readable copy');
   assert.ok(!/\uFFFD/.test(js), 'admin script contains no replacement characters');
 });

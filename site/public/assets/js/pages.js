@@ -103,11 +103,11 @@ function renderLoanPage() {
     image.sizes = '(max-width: 900px) 100vw, 45vw';
     image.width = paths.size[0];
     image.height = paths.size[1];
-    image.alt = `${product.title} - published product information`;
+    image.alt = `${product.title} — published product information`;
   }
   const bullets = document.getElementById('detailBullets');
   if (bullets) bullets.innerHTML = product.bullets.map((item, index) => `<article class="detail-card" aria-label="${escape(item)}" style="--reveal-index:${index}">
-      <span class="detail-card__mark" aria-hidden="true">*</span>
+      <span class="detail-card__mark" aria-hidden="true">✦</span>
       <span class="detail-card__num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
       <p>${escape(item)}</p>
     </article>`).join('');
@@ -123,7 +123,7 @@ function renderLoanPage() {
   if (related) {
     const others = PRODUCTS.filter((item) => item.slug !== product.slug).slice(0, 3);
     related.innerHTML = others.map((item) => `<a class="calc-tile" href="loan-detail.html?product=${item.slug}">
-      <span class="calc-tile__num">*</span><h3>${escape(item.title)}</h3><p>${escape(item.tag)}</p>
+      <span class="calc-tile__num">✦</span><h3>${escape(item.title)}</h3><p>${escape(item.tag)}</p>
     </a>`).join('');
   }
 }
@@ -144,7 +144,7 @@ function renderGuidePage() {
   const title = document.getElementById('guideTitle');
   if (title) title.textContent = guide.title;
   const meta = document.getElementById('guideMeta');
-  if (meta) meta.textContent = `${guide.category}  -  ${guide.readTime}`;
+  if (meta) meta.textContent = `${guide.category} · ${guide.readTime}`;
   const crumb = document.getElementById('guideCrumb');
   if (crumb) crumb.textContent = guide.title;
   const cover = document.getElementById('guideCover');
@@ -182,7 +182,7 @@ function renderGuidePage() {
   const related = document.getElementById('relatedGuides');
   if (related) {
     related.innerHTML = GUIDES.filter((item) => item.slug !== guide.slug).slice(0, 3)
-      .map((item) => `<a class="calc-tile" href="guide.html?guide=${item.slug}"><span class="calc-tile__num">*</span><h3>${escape(item.title)}</h3><p>${escape(item.excerpt)}</p></a>`).join('');
+      .map((item) => `<a class="calc-tile" href="guide.html?guide=${item.slug}"><span class="calc-tile__num">✦</span><h3>${escape(item.title)}</h3><p>${escape(item.excerpt)}</p></a>`).join('');
   }
 }
 

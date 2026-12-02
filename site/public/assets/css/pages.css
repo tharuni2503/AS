@@ -1,5 +1,5 @@
-/* =========================================================================
-   Page-specific compositions aEUR" all original to this build.
+﻿/* =========================================================================
+   Page-specific compositions â€” all original to this build.
    ========================================================================= */
 
 /* ---------- Home: cinematic light-theme scroll scenes ---------- */
@@ -695,7 +695,7 @@ html.motion-ready .profile-pill[data-reveal].is-visible {
 }
 
 .profile-pill::before {
-  content: 'aoe|';
+  content: 'âœ¦';
   color: var(--gold);
   font-size: 0.7rem;
 }
@@ -2321,7 +2321,7 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 }
 
 .detail-check-list li::before {
-  content: 'aoe"';
+  content: 'âœ“';
   position: absolute;
   top: 0;
   left: 0;

@@ -1,5 +1,5 @@
 /* =========================================================================
-   AS FINANCIAL - NEW DESIGN SYSTEM
+   AS FINANCIAL — NEW DESIGN SYSTEM
    Original visual language: editorial serif, warm ivory, midnight navy,
    restrained champagne gold. Built from scratch for this deliverable.
    ========================================================================= */
@@ -637,7 +637,7 @@ button {
 }
 
 .ticker__item::before {
-  content: '*';
+  content: '✦';
   margin-right: 12px;
   color: var(--gold);
   font-size: 0.56rem;
@@ -2491,7 +2491,7 @@ html.motion-ready .page-hero [data-reveal].is-visible {
 }
 
 .site-footer__group[open] summary::after {
-  content: '-';
+  content: '−';
 }
 
 .site-footer .brand__logo {

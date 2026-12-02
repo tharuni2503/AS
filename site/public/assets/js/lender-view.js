@@ -27,7 +27,7 @@ export const lenderLead = (lender) => {
   return `${categoryLabel(lender)} lender. ${sentence} We explain the published ranges before you decide.`;
 };
 
-export const lenderDescription = (lender) => `${lender.name} - ${categoryLabel(lender).toLowerCase()} lender in the AS Financial directory. Indicative rate ${lender.rate}, tenure ${lender.tenure}, amount ${lender.amount}. Final terms depend on lender policy.`;
+export const lenderDescription = (lender) => `${lender.name} — ${categoryLabel(lender).toLowerCase()} lender in the AS Financial directory. Indicative rate ${lender.rate}, tenure ${lender.tenure}, amount ${lender.amount}. Final terms depend on lender policy.`;
 
 export const lenderDisclaimer = () => `${LENDER_DISCLAIMER} Inclusion in this directory is not an offer, quote or approval.`;
 
@@ -56,7 +56,7 @@ export function relatedLenders(lender) {
   const sameCategory = LENDERS.filter((item) => item.slug !== lender.slug && item.category === lender.category);
   const others = LENDERS.filter((item) => item.slug !== lender.slug && item.category !== lender.category);
   return [...sameCategory, ...others].slice(0, 3).map((item) => `<a class="calc-tile" href="lender-detail.html?lender=${item.slug}">
-      <span class="calc-tile__num">*</span><h3>${escape(item.name)}</h3><p>${escape(categoryLabel(item))}  -  ${escape(item.rate)}</p>
+      <span class="calc-tile__num">✦</span><h3>${escape(item.name)}</h3><p>${escape(categoryLabel(item))} · ${escape(item.rate)}</p>
     </a>`).join('');
 }
 

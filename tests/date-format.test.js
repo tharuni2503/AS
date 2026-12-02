@@ -43,8 +43,8 @@ test('full timestamps keep local-time rendering', () => {
 test('invalid and empty values render an em dash', () => {
   const out = formatInTimezone('UTC', ['', null, 'not-a-date', '2026-13-40']);
   out.forEach((x) => {
-    assert.equal(x.short, '-');
-    assert.equal(x.full, '-');
+    assert.equal(x.short, '—');
+    assert.equal(x.full, '—');
   });
 });
 

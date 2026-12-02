@@ -3,7 +3,7 @@
 
 import { emi, affordability, downPayment, balanceTransfer, formatINR, formatCompactINR } from './finance.js';
 
-const DISCLAIMER = 'Indicative only - not an offer, quote or approval. Actual rates, fees, eligibility and terms depend on lender policy and your profile.';
+const DISCLAIMER = 'Indicative only — not an offer, quote or approval. Actual rates, fees, eligibility and terms depend on lender policy and your profile.';
 
 const TOOLS = {
   emi: {
@@ -47,7 +47,7 @@ const TOOLS = {
         ['Monthly income', formatINR(r.monthlyIncome)],
         ['Existing EMIs', formatINR(r.monthlyObligations)],
         ['50% income reference', formatINR(r.monthlyIncome * 0.5)],
-        ['Assumed rate / tenure', `${r.annualRate}%  -  ${Math.round(r.months / 12)} yr`]
+        ['Assumed rate / tenure', `${r.annualRate}% · ${Math.round(r.months / 12)} yr`]
       ],
       alert: r.monthlyCapacity === 0 ? 'Existing EMIs already reach the 50% income reference. Lender assessment may differ.' : ''
     })
@@ -94,7 +94,7 @@ const TOOLS = {
       rows: [
         ['Outstanding balance', formatINR(r.outstanding)],
         ['Remaining tenure', `${r.months} months`],
-        ['Current -> proposed rate', `${r.oldRate}% -> ${r.newRate}%`],
+        ['Current → proposed rate', `${r.oldRate}% → ${r.newRate}%`],
         ['Total interest difference', formatINR(r.totalInterestSaving)]
       ],
       alert: r.monthlySaving === 0 ? 'The proposed rate is not lower than the current rate, so no indicative monthly saving is shown.' : '',
