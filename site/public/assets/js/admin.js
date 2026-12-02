@@ -303,7 +303,7 @@
       save.testimonials();
       renderContent();
       const panel = $('#google-reviews-panel');
-      if (panel && panel.style.display !== 'none') fetchGoogleReviewsUI();
+      fetchGoogleReviewsUI();
       toast(friendlyError(err, opts.failure || 'Reviews could not be saved.'), 'error');
       return false;
     }
@@ -3049,7 +3049,7 @@
         failure: selected ? 'The review could not be published.' : 'The review could not be removed.'
       });
       const panel = $('#google-reviews-panel');
-      if (ok && panel && panel.style.display !== 'none') await fetchGoogleReviewsUI();
+      if (ok) await fetchGoogleReviewsUI();
       return ok;
     } finally {
       if (checkbox && document.contains(checkbox)) checkbox.disabled = false;
@@ -3140,6 +3140,7 @@
         summary.textContent = publishedCount + ' of ' + testimonials.length + ' published · Homepage shows published reviews in this order';
       }
     }
+    fetchGoogleReviewsUI();
 
     const cTerms = searchTerms(filters.contentProductSearch);
     const visibleProducts = products.filter(p => !cTerms.length || matchesTerms([p.name, p.category, p.description, p.tenure, p.rate].join(' '), cTerms));
@@ -4208,10 +4209,6 @@
     });
     const addTestimonialBtn = $('#add-testimonial-btn');
     if (addTestimonialBtn) addTestimonialBtn.addEventListener('click', () => testimonialModal());
-    const fetchGoogleBtn = $('#fetch-google-reviews-btn');
-    if (fetchGoogleBtn) fetchGoogleBtn.addEventListener('click', fetchGoogleReviewsUI);
-    const closeGoogleBtn = $('#close-google-reviews-btn');
-    if (closeGoogleBtn) closeGoogleBtn.addEventListener('click', () => { const p = $('#google-reviews-panel'); if (p) p.style.display = 'none'; });
 
     const addTaskBtn = $('#add-task-btn');
     if (addTaskBtn) addTaskBtn.addEventListener('click', taskModal);
@@ -4590,7 +4587,7 @@
           if (ok) {
             renderAll();
             const panel = $('#google-reviews-panel');
-            if (panel && panel.style.display !== 'none') fetchGoogleReviewsUI();
+            fetchGoogleReviewsUI();
           }
         }, { label: 'Delete testimonial', tone: 'danger' });
       }
