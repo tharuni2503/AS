@@ -78,11 +78,89 @@ test('Paginated notification client never replaces the server collection', () =>
   const sync = read('assets/js/admin-sync.js');
   const syncSections = authoritativeSections(sync);
   assert.ok(syncSections.includes('notifications: true') && syncSections.includes('leads: true'), 'notifications and leads are server-authoritative');
-  assert.ok(sync.includes("if (sectionType === 'admin' && SERVER_AUTHORITATIVE[name]) return;"), 'whole-collection notification PUT is skipped');
+  assert.ok(syncSections.includes('testimonials: true'), 'reviews are server-authoritative');
+  assert.ok(syncSections.includes('images: true'), 'card images are server-authoritative');
+  assert.ok(sync.includes('if (SERVER_AUTHORITATIVE[name]) return;'), 'authoritative collections are never pushed by the sync bridge');
+  assert.ok(!sync.includes("if (sectionType === 'admin' && SERVER_AUTHORITATIVE[name]) return;"), 'the admin-only guard no longer leaks content writes');
   assert.ok(sync.includes("api.request(path, { method: 'PUT', body: value })"), 'other admin collections still sync');
   const siteSync = read('site/public/assets/js/admin-sync.js');
   const siteSyncSections = authoritativeSections(siteSync);
   assert.ok(siteSyncSections.includes('notifications: true') && siteSyncSections.includes('leads: true'), 'deployed admin sync is server-authoritative for notifications and leads');
+  assert.ok(siteSyncSections.includes('testimonials: true') && siteSyncSections.includes('images: true'), 'deployed admin sync is server-authoritative for reviews and images');
+  assert.ok(siteSync.includes('if (SERVER_AUTHORITATIVE[name]) return;'), 'deployed sync bridge skips authoritative content collections');
+  assert.ok(!siteSync.includes("if (sectionType === 'admin' && SERVER_AUTHORITATIVE[name]) return;"), 'deployed sync bridge no longer leaks content writes');
   const admin = read('assets/js/admin.js');
   assert.ok(admin.includes("api.request('api/admin/notifications/' + encodeURIComponent(id)"), 'individual notification mutations use dedicated endpoints');
+});
+
+test('Sync bridge never pushes server-authoritative collections', () => {
+  const vm = require('node:vm');
+  const files = ['assets/js/admin-sync.js', 'site/public/assets/js/admin-sync.js'];
+
+  function load(file) {
+    const requests = [];
+    const listeners = {};
+    const storage = () => ({
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {}
+    });
+    const api = {
+      available: () => Promise.resolve(true),
+      content: () => Promise.resolve(null),
+      request: (path, options) => {
+        requests.push({ path, options });
+        return Promise.resolve({});
+      }
+    };
+    const sandbox = {
+      window: { ASBackend: api },
+      document: {
+        body: null,
+        cookie: '',
+        addEventListener: (name, fn) => { listeners[name] = fn; },
+        dispatchEvent: () => {},
+        createElement: () => ({ classList: { add() {}, remove() {} }, dataset: {}, setAttribute() {}, appendChild() {} })
+      },
+      localStorage: storage(),
+      sessionStorage: storage(),
+      setTimeout: (fn) => { fn(); return 0; },
+      clearTimeout: () => {},
+      console: { info() {}, warn() {}, error() {} },
+      Promise,
+      JSON,
+      Object,
+      String,
+      Number,
+      Array,
+      Date,
+      encodeURIComponent
+    };
+    sandbox.window.localStorage = sandbox.localStorage;
+    vm.runInNewContext(read(file), sandbox, { filename: file });
+    return {
+      requests,
+      fire(key, value) {
+        const handler = listeners['as:store'];
+        assert.equal(typeof handler, 'function', file + ' must register an as:store listener');
+        handler({ detail: { key, value } });
+      }
+    };
+  }
+
+  files.forEach((file) => {
+    const bridge = load(file);
+    // Authoritative content collections are written by admin.js explicitly.
+    bridge.fire('as_testimonials', [{ id: 'GREV-1' }]);
+    bridge.fire('as_content_images', { 'home-loan': 'data:image/png;base64,AA' });
+    // Authoritative admin collections use dedicated endpoints.
+    bridge.fire('as_leads', [{ id: 'LEAD-1' }]);
+    bridge.fire('as_notifications', [{ id: 'NOTE-1' }]);
+    assert.deepEqual(bridge.requests, [], file + ' must not PUT authoritative collections');
+    // Non-authoritative content still syncs through the bridge.
+    bridge.fire('as_gallery', [{ id: 'IMG-1' }]);
+    assert.equal(bridge.requests.length, 1, file + ' must still sync non-authoritative collections');
+    assert.equal(bridge.requests[0].path, 'api/content/gallery');
+    assert.equal(bridge.requests[0].options.method, 'PUT');
+  });
 });

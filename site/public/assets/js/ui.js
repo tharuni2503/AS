@@ -117,6 +117,13 @@ function initShowMore() {
     if (!target) return;
     const cards = [...target.querySelectorAll('.loan-card')];
     const pageSize = 4;
+    const tickerMode = target.closest('[data-loan-ticker]') && !reduce && window.matchMedia('(min-width: 641px)').matches && window.gsap && window.ScrollTrigger;
+    if (tickerMode) {
+      cards.forEach((card) => { card.hidden = false; });
+      button.hidden = true;
+      button.setAttribute('aria-expanded', 'true');
+      return;
+    }
     if (cards.length <= pageSize) {
       button.hidden = true;
       return;
@@ -331,6 +338,9 @@ export function refreshContent() {
   initNavMenus();
   initFooterGroups();
   initDirectory();
+  initTestimonialDeck();
+  initExplodedProfiles();
+  initLoanTicker();
 }
 
 // Turnstile is optional: it is used only when a real site key is supplied by
@@ -648,45 +658,209 @@ function initTestimonialDeck() {
   });
 }
 
-function initGallery() {
-  const viewport = document.querySelector('[data-gallery-viewport]');
-  if (!viewport) return;
-  const track = viewport.querySelector('.gallery__track');
-  const progress = document.querySelector('[data-gallery-progress]');
-  if (!track) return;
+function initExplodedProfiles() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('[data-explode-stage]').forEach((stage) => {
+    const pin = stage.querySelector('.explode-pin');
+    const canvas = stage.querySelector('.explode-canvas');
+    const items = [...stage.querySelectorAll('[data-explode-item]')];
+    if (!pin || !canvas || !items.length) return;
+    if (getComputedStyle(pin).position !== 'sticky') return;
+    if (stage._explodeCleanup) stage._explodeCleanup();
+    stage.dataset.explodeReady = '1';
 
-  const update = () => {
-    if (!progress) return;
-    const max = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
-    progress.style.width = Math.max(12, Math.min(100, (viewport.scrollLeft / max) * 88 + 12)) + '%';
-  };
-  const step = () => {
-    const card = track.querySelector('.gallery__card');
-    const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 24;
-    return card ? card.getBoundingClientRect().width + gap : viewport.clientWidth * 0.8;
-  };
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-  viewport.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update, { passive: true });
-  document.querySelector('[data-gallery-prev]')?.addEventListener('click', () => {
-    viewport.scrollBy({ left: -step(), behavior: 'smooth' });
+    const layout = () => {
+      const r = canvas.getBoundingClientRect();
+      const finalRadius = Math.max(140, Math.min(r.width, r.height) * 0.34);
+      const explodeRadius = Math.max(180, Math.min(r.width, r.height) * 0.46);
+      items.forEach((item, i) => {
+        const angle = (-Math.PI / 2) + (i * (Math.PI * 2 / items.length));
+        item._ex = Math.cos(angle) * explodeRadius;
+        item._ey = Math.sin(angle) * explodeRadius;
+        item._fx = Math.cos(angle) * finalRadius;
+        item._fy = Math.sin(angle) * finalRadius;
+        if (!item._cur) item._cur = { x: 0, y: 0, s: 1, o: 0.85 };
+      });
+    };
+
+    const targetFor = (p) => {
+      items.forEach((item) => {
+        let x, y, s, o, fin = 0;
+        if (p <= 0.45) {
+          const t = ease(p / 0.45);
+          x = lerp(0, item._ex || 0, t);
+          y = lerp(0, item._ey || 0, t);
+          s = 1;
+          o = lerp(0.85, 1, t);
+        } else {
+          const t = ease((p - 0.45) / 0.55);
+          x = lerp(item._ex || 0, item._fx || 0, t);
+          y = lerp(item._ey || 0, item._fy || 0, t);
+          s = 1;
+          o = 1;
+          fin = t > 0.92 ? 1 : 0;
+        }
+        item._tgt = { x, y, s, o, fin };
+      });
+      const hub = stage.querySelector('.explode-hub');
+      if (hub) hub._tgtScale = 1;
+      const hint = stage.querySelector('.explode-hint');
+      if (hint) hint._tgtO = 1;
+    };
+
+    const readProgress = () => {
+      if (stage._explodeLocked) return 1;
+      const rect = stage.getBoundingClientRect();
+      const total = Math.max(1, stage.offsetHeight - window.innerHeight);
+      const p = clamp((-rect.top + window.innerHeight * 0.35) / (total * 0.85), 0, 1);
+      if (p >= 0.98) stage._explodeLocked = true;
+      return stage._explodeLocked ? 1 : p;
+    };
+
+    layout();
+    targetFor(readProgress());
+    // initialize current to target for first paint
+    items.forEach((item) => { item._cur = { ...item._tgt }; item.classList.toggle('is-final', item._tgt.fin === 1); });
+    const hub = stage.querySelector('.explode-hub');
+    if (hub) hub._curScale = hub._tgtScale || 1;
+    const hint = stage.querySelector('.explode-hint');
+    if (hint) hint._curO = hint._tgtO != null ? hint._tgtO : 1;
+
+    let raf = 0;
+    const tick = () => {
+      if (getComputedStyle(pin).position !== 'sticky') { raf = requestAnimationFrame(tick); return; }
+      targetFor(readProgress());
+      let moving = false;
+      items.forEach((item) => {
+        const c = item._cur;
+        const t = item._tgt;
+        c.x += (t.x - c.x) * 0.075;
+        c.y += (t.y - c.y) * 0.075;
+        c.s += (t.s - c.s) * 0.075;
+        c.o += (t.o - c.o) * 0.075;
+        if (Math.abs(t.x - c.x) + Math.abs(t.y - c.y) > 0.2) moving = true;
+        item.style.setProperty('--x', c.x.toFixed(1) + 'px');
+        item.style.setProperty('--y', c.y.toFixed(1) + 'px');
+        item.style.setProperty('--s', c.s.toFixed(3));
+        item.style.setProperty('--o', c.o.toFixed(3));
+        item.classList.toggle('is-final', t.fin === 1);
+      });
+      if (hub) {
+        hub._curScale += ((hub._tgtScale || 1) - hub._curScale) * 0.075;
+        hub.style.transform = 'scale(' + hub._curScale.toFixed(3) + ')';
+      }
+      if (hint) {
+        hint._curO += ((hint._tgtO != null ? hint._tgtO : 1) - hint._curO) * 0.075;
+        hint.style.opacity = hint._curO.toFixed(3);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    const onResize = () => { layout(); };
+    window.addEventListener('resize', onResize, { passive: true });
+    stage._explodeCleanup = () => { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
   });
-  document.querySelector('[data-gallery-next]')?.addEventListener('click', () => {
-    viewport.scrollBy({ left: step(), behavior: 'smooth' });
-  });
-  update();
 }
 
+
+function initLoanTicker() {
+  const sections = document.querySelectorAll('[data-loan-ticker]');
+  if (!sections.length) return;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const desktop = window.matchMedia('(min-width: 641px)').matches;
+  const canGsap = !reduce && desktop && window.gsap && window.ScrollTrigger;
+
+  sections.forEach((section) => {
+    const pinWrap = section.querySelector('.loan-ticker__pin');
+    const viewport = section.querySelector('.loan-ticker__viewport');
+    const track = section.querySelector('.loan-ticker__track');
+    if (!viewport || !track) return;
+    const pinTarget = pinWrap || viewport;
+
+    // cleanup previous
+    if (section._loanTickerCleanup) { section._loanTickerCleanup(); section._loanTickerCleanup = null; }
+    track.querySelectorAll('.loan-ticker__sep').forEach((el) => el.remove());
+    track.style.transform = '';
+    viewport.style.position = '';
+    viewport.style.top = '';
+    section.style.height = '';
+
+    const cards = [...track.querySelectorAll('.loan-card')];
+    cards.forEach((c) => { c.hidden = false; });
+    // Insert inline visual separators (punctuation in the flow)
+    const addSeps = () => {
+      if (track.querySelector('.loan-ticker__sep')) return;
+      const seps = [
+        '<svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12c8 0 8-8 16-8s8 8 16 8 8 8 12 8"/></svg>',
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12h5M17 12h5"/></svg>',
+        '<svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12h10l4-6 8 12 4-6h18"/></svg>'
+      ];
+      for (let i = cards.length - 1; i > 0; i--) {
+        const sep = document.createElement('span');
+        sep.className = 'loan-ticker__sep';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.innerHTML = seps[(i - 1) % seps.length];
+        track.insertBefore(sep, cards[i]);
+      }
+    };
+    addSeps();
+    if (!canGsap || cards.length < 2) { track.style.opacity = '1'; return; }
+    track.style.opacity = '0';
+    section.classList.add('is-ticker-active');
+    requestAnimationFrame(() => { track.style.opacity = '1'; });
+
+    window.gsap.registerPlugin(window.ScrollTrigger);
+    const getDistance = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
+    const setup = () => {
+      const distance = getDistance();
+      if (distance <= 0) return null;
+      const scrollLen = Math.max(distance * 1.35, window.innerHeight * 1.2);
+      const tl = window.gsap.timeline({
+        scrollTrigger: {
+          trigger: pinTarget,
+          start: 'top top+=72',
+          end: '+=' + scrollLen,
+          pin: pinTarget,
+          scrub: 0.7,
+          invalidateOnRefresh: true,
+          anticipatePin: 1
+        }
+      });
+      tl.to(track, { x: 0, duration: 0.12, ease: 'none' });
+      tl.to(track, { x: -distance, duration: 0.88, ease: 'none' });
+      return tl;
+    };
+
+    let tween = setup();
+    const onRefresh = () => { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); };
+    window.addEventListener('load', onRefresh, { once: true });
+
+    section._loanTickerCleanup = () => {
+      section.classList.remove('is-ticker-active');
+      window.removeEventListener('load', onRefresh);
+      if (tween) { tween.scrollTrigger?.kill(); tween.kill(); tween = null; }
+      track.querySelectorAll('.loan-ticker__sep').forEach((el) => el.remove());
+      track.style.transform = '';
+      window.ScrollTrigger?.getAll().filter(st => st.trigger === section || st.trigger === pinTarget).forEach(st => st.kill());
+    };
+  });
+}
 export function initUI() {
   initChrome();
   initNavMenus();
   initAccordions();
   initDirectory();
   initShowMore();
+  initLoanTicker();
   initProfileRails();
+  initExplodedProfiles();
   initFooterGroups();
   initForms();
   initPageTransitions();
   initTestimonialDeck();
-  initGallery();
 }

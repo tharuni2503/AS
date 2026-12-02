@@ -2907,12 +2907,13 @@
         next = existing ? testimonials.map(t => (t === existing ? merged : t)) : [merged].concat(testimonials);
       } else {
         if (!existing) return true;
-        next = testimonials.filter(t => t !== existing);
+        // Keep the review saved so the same toggle can publish it again.
+        next = testimonials.map(t => (t === existing ? Object.assign({}, existing, { published: false }) : t));
       }
       const ok = await persistTestimonials(next, {
-        success: selected ? 'Review selected and published.' : 'Review removed from the website.',
-        localSuccess: selected ? 'Review selected in this browser.' : 'Review removed in this browser.',
-        failure: selected ? 'The review could not be published.' : 'The review could not be removed.'
+        success: selected ? 'Review shown on the website.' : 'Review hidden from the website.',
+        localSuccess: selected ? 'Review shown in this browser.' : 'Review hidden in this browser.',
+        failure: selected ? 'The review could not be published.' : 'The review visibility could not be saved.'
       });
       const panel = $('#google-reviews-panel');
       if (ok && panel && panel.style.display !== 'none') await fetchGoogleReviewsUI();

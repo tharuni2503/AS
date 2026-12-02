@@ -1,7 +1,7 @@
 // Renders factual content into page-specific mounts using content.js.
 import {
   PRODUCTS, SPECIAL_PROFILES, PROFILE_DISCLAIMER, LENDERS, LENDER_CATEGORIES,
-  TESTIMONIALS, FAQS, GUIDES, GALLERY, POSTS, IMAGES, HOME_LOAN_IMAGES,
+  TESTIMONIALS, FAQS, GUIDES, POSTS, IMAGES, HOME_LOAN_IMAGES,
   DOCUMENTS, FORM, ABOUT, BUSINESS, LEGAL, IMAGE_SIZES
 } from './content.js';
 
@@ -84,16 +84,6 @@ function guideCard(guide, index) {
   </article>`;
 }
 
-function galleryCard(item, index) {
-  return `<article class="gallery__card" data-reveal style="--reveal-delay:${index * 70}ms">
-    <img src="${escape(item.src)}" alt="${escape(item.alt)}" width="${item.width || 1200}" height="${item.height || 800}" loading="lazy" decoding="async" />
-    <div class="gallery__card-body">
-      <span class="gallery__index">${String(index + 1).padStart(2, '0')} / ${String(GALLERY.length).padStart(2, '0')}</span>
-      <h3 class="gallery__card-title">${escape(item.caption)}</h3>
-    </div>
-  </article>`;
-}
-
 function postCard(post, index) {
   return `<article class="guide-card" data-reveal style="--reveal-delay:${(index % 3) * 90}ms">
     <div class="guide-card__body">
@@ -113,30 +103,48 @@ function faqItem(faq, index) {
 
 function quoteCard(testimonial, index, total) {
   const initials = testimonial.name.split(' ').map((part) => part[0]).slice(0, 2).join('');
+  const rating = Math.max(0, Math.min(5, Math.round(Number(testimonial.rating) || 0)));
+  const stars = rating ? '<div class="quote-card__stars" aria-label="' + rating + ' out of 5 stars">' + '\u2605'.repeat(rating) + '<span class="quote-card__stars-off">' + '\u2605'.repeat(5 - rating) + '</span></div>' : '';
+  const source = [testimonial.product, testimonial.source].filter(Boolean).join(' \u00B7 ');
   return `<article class="quote-card" data-deck-card data-index="${index}" aria-label="${index + 1} of ${total}" aria-hidden="false">
-    <span class="quote-card__mark" aria-hidden="true">“</span>
-    <blockquote>${escape(testimonial.quote.replace(/^“|”$/g, ''))}</blockquote>
-    <div class="quote-card__foot"><span class="quote-card__avatar" aria-hidden="true">${escape(initials)}</span><div><span class="quote-card__name">${escape(testimonial.name)}</span><span class="quote-card__source">${escape(testimonial.product)} · ${escape(testimonial.source)}</span></div></div>
+    <span class="quote-card__mark" aria-hidden="true">\u201C</span>
+    ${stars}
+    <blockquote>${escape(testimonial.quote.replace(/^\u201C|\u201D$/g, ''))}</blockquote>
+    <div class="quote-card__foot"><span class="quote-card__avatar" aria-hidden="true">${escape(initials)}</span><div><span class="quote-card__name">${escape(testimonial.name)}</span><span class="quote-card__source">${escape(source)}</span></div></div>
   </article>`;
 }
 
 function testimonialDeck() {
-  const total = TESTIMONIALS.length;
-  const cards = TESTIMONIALS.map((item, index) => quoteCard(item, index, total)).join('');
+  const seen = new Set();
+  const items = TESTIMONIALS.filter((item) => {
+    if (!item || !item.quote) return false;
+    if (item.published === false) return false;
+    const key = (item.googleReviewId ? 'gid:' + item.googleReviewId : ('nq:' + String(item.name||'').toLowerCase().replace(/\s+/g,' ').trim() + '|' + String(item.quote||'').toLowerCase().replace(/\s+/g,' ').trim()));
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const total = items.length;
+  if (!total) return '<p class="muted">No testimonials published yet.</p>';
+  const cards = items.map((item, index) => quoteCard(item, index, total)).join('');
   return `<div class="testimonial-deck" data-testimonial-deck aria-roledescription="carousel" aria-label="Customer testimonials">
     <div class="testimonial-deck__stage">${cards}</div>
     <div class="testimonial-deck__foot">
       <span class="testimonial-deck__count" data-deck-count aria-live="polite">01 / ${String(total).padStart(2, '0')}</span>
       <div class="testimonial-deck__controls">
-        <button class="deck-btn" type="button" data-deck-prev aria-label="Previous testimonial">←</button>
-        <button class="deck-btn" type="button" data-deck-next aria-label="Next testimonial">→</button>
+        <button class="deck-btn" type="button" data-deck-prev aria-label="Previous testimonial">\u2190</button>
+        <button class="deck-btn" type="button" data-deck-next aria-label="Next testimonial">\u2192</button>
       </div>
     </div>
   </div>`;
 }
 
-function profilePills() {
-  return SPECIAL_PROFILES.map((item, index) => `<span class="profile-pill" data-reveal style="--reveal-delay:${index * 40}ms">${escape(item.name)}</span>`).join('');
+function profilePills(explode) {
+  return SPECIAL_PROFILES.map((item, index) => {
+    const cls = explode ? 'profile-pill explode-item' : 'profile-pill';
+    const attrs = explode ? ` data-explode-item style="--i:${index}"` : '';
+    return `<span class="${cls}"${attrs}>${escape(item.name)}</span>`;
+  }).join('');
 }
 
 function mount(id, html) {
@@ -191,13 +199,10 @@ function syncCounts() {
 function initHome() {
   mount('homeLoans', PRODUCTS.map(homeLoanCard).join(''));
   mount('homeProducts', PRODUCTS.map(productCard).join(''));
-  mount('homeProfiles', profilePills());
+  mount('homeProfiles', profilePills(true));
   mount('homeTestimonials', testimonialDeck());
   mount('homeFaqs', FAQS.filter((faq) => faq.source === 'index.html').map(faqItem).join(''));
   mount('homeGuides', GUIDES.slice(0, 3).map(guideCard).join(''));
-  mount('homeGallery', GALLERY.map(galleryCard).join(''));
-  const gallerySection = document.getElementById('homeGallerySection');
-  if (gallerySection) gallerySection.hidden = GALLERY.length === 0;
   mount('homePosts', POSTS.slice(0, 3).map(postCard).join(''));
   const postsSection = document.getElementById('homePostsSection');
   if (postsSection) postsSection.hidden = POSTS.length === 0;

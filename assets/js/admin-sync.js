@@ -140,7 +140,7 @@
     // A local notification array can be a single page or an optimistic copy.
     // Never replace the full server history with it; admin.js sends individual
     // notification mutations through the dedicated state/removal endpoints.
-    if (sectionType === 'admin' && SERVER_AUTHORITATIVE[name]) return;
+    if (SERVER_AUTHORITATIVE[name]) return;
     var path = sectionType === 'content' ? 'api/content/' + name : 'api/admin/store/' + name;
     if (sectionType === 'admin' && !canSyncAdmin) return;
     api.request(path, { method: 'PUT', body: value })

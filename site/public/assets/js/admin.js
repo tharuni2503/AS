@@ -209,7 +209,8 @@
   const PAGE_SIZE = 8;
   const filters = {
     leadSearch: '', leadProduct: '', leadStatus: '', leadFollowUp: 'all',
-    partnerSearch: '', partnerType: '', productSearch: '', contentProductSearch: ''
+    partnerSearch: '', partnerType: '', productSearch: '',
+    reviewSearch: '', reviewFilter: 'all'
   };
   let currentView = 'overview';
   let activeLeadId = null;
@@ -221,7 +222,7 @@
     leads = store.get('as_leads', []);
     products = store.get('as_products', []);
     partners = store.get('as_partners', []);
-    testimonials = store.get('as_testimonials', []);
+    testimonials = sanitizeTestimonials(store.get('as_testimonials', []));
     posts = store.get('as_posts', []);
     contentImages = store.get('as_content_images', {}) || {};
     gallery = store.get('as_gallery', []);
@@ -287,7 +288,7 @@
   async function persistTestimonials(next, options) {
     const opts = options || {};
     const previous = testimonials;
-    testimonials = next;
+    testimonials = sanitizeTestimonials(next);
     save.testimonials();
     renderContent();
     if (!serverContentReady(testimonialsServerBacked)) {
@@ -295,7 +296,7 @@
       return true;
     }
     try {
-      await publishConfirmed(window.ASBackend, 'testimonials', next);
+      await publishConfirmed(window.ASBackend, 'testimonials', testimonials);
       toast(opts.success || 'Reviews saved and published.');
       return true;
     } catch (err) {
@@ -346,7 +347,7 @@
         if (!data || data.scope !== 'admin') return false;
         let changed = false;
         if (Array.isArray(data.testimonials)) {
-          testimonials = clone(data.testimonials);
+          testimonials = sanitizeTestimonials(clone(data.testimonials));
           testimonialsServerBacked = true;
           save.testimonials();
           changed = true;
@@ -3009,12 +3010,91 @@
     list._bound = true;
   }
 
+  function normalizeTestimonialText(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+      .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+      .replace(/[^0-9a-z]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function testimonialContentKey(item) {
+    const src = item || {};
+    const name = normalizeTestimonialText(src.name || src.author || '');
+    const quote = normalizeTestimonialText(src.quote || src.text || '');
+    return name && quote ? 'nq:' + name + '|' + quote : '';
+  }
+
+  function testimonialKeys(item) {
+    const keys = [];
+    const src = item || {};
+    const googleId = String(src.googleReviewId || '').trim();
+    if (googleId) keys.push('gid:' + googleId);
+    const contentKey = testimonialContentKey(src);
+    if (contentKey) keys.push(contentKey);
+    return keys;
+  }
+
+  function isGenuineTestimonial(item) {
+    if (!item || typeof item !== 'object') return false;
+    const source = String(item.source || '').trim().toLowerCase();
+    const id = String(item.id || '').trim();
+    return source !== 'sample' && source !== 'demo' && !/^GREV-SAMPLE-/i.test(id);
+  }
+
+  function dedupeTestimonials(list) {
+    const out = [];
+    const seen = new Set();
+    (Array.isArray(list) ? list : []).forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      const keys = testimonialKeys(item);
+      if (keys.length) {
+        const keySet = new Set(keys);
+        const idx = out.findIndex(x => testimonialKeys(x).some(k => keySet.has(k)));
+        if (idx >= 0) {
+          // Merge duplicates into one card: prefer published, keep the longer
+          // quote, and preserve the stable saved id and review metadata.
+          const prev = out[idx];
+          out[idx] = Object.assign({}, prev, item, {
+            id: prev.id || item.id,
+            published: Boolean(prev.published || item.published),
+            quote: String(prev.quote || '').length >= String(item.quote || '').length ? prev.quote : item.quote,
+            rating: Number(prev.rating) || Number(item.rating) || 0,
+            googleReviewId: prev.googleReviewId || item.googleReviewId,
+            source: prev.source || item.source,
+            date: prev.date || item.date
+          });
+          testimonialKeys(out[idx]).forEach(k => seen.add(k));
+          return;
+        }
+        keys.forEach(k => seen.add(k));
+      }
+      out.push(Object.assign({}, item));
+    });
+    return out;
+  }
+
+  function sanitizeTestimonials(list) {
+    return dedupeTestimonials((Array.isArray(list) ? list : []).filter(isGenuineTestimonial));
+  }
+
   function findGoogleTestimonial(review) {
     if (!review) return null;
-    const id = String(review.id || '');
-    return testimonials.find(t => id && String(t.googleReviewId || '') === id)
-      || testimonials.find(t => String(t.name || '').toLowerCase() === String(review.author || '').toLowerCase()
-        && String(t.quote || '').trim() === String(review.text || '').trim()) || null;
+    const reviewId = String(review.id || '').trim();
+    if (reviewId) {
+      const byGoogleId = testimonials.find(t => String(t.googleReviewId || '') === reviewId);
+      if (byGoogleId) return byGoogleId;
+    }
+    // Older saved reviews may not have googleReviewId yet. Match them by the
+    // same normalized name + quote pair used by the review library.
+    const contentKey = testimonialContentKey({
+      name: review.author || review.name,
+      quote: review.text || review.quote
+    });
+    if (!contentKey) return null;
+    return testimonials.find(t => testimonialContentKey(t) === contentKey) || null;
   }
 
   async function setGoogleReviewSelection(review, selected, control) {
@@ -3041,12 +3121,14 @@
         next = existing ? testimonials.map(t => (t === existing ? merged : t)) : [merged].concat(testimonials);
       } else {
         if (!existing) return true;
-        next = testimonials.filter(t => t !== existing);
+        // Keep the review in the admin list so it can be shown again later.
+        // Selecting the toggle again simply publishes the same record.
+        next = testimonials.map(t => (t === existing ? Object.assign({}, existing, { published: false }) : t));
       }
       const ok = await persistTestimonials(next, {
-        success: selected ? 'Review selected and published.' : 'Review removed from the website.',
-        localSuccess: selected ? 'Review selected in this browser.' : 'Review removed in this browser.',
-        failure: selected ? 'The review could not be published.' : 'The review could not be removed.'
+        success: selected ? 'Review shown on the website.' : 'Review hidden from the website.',
+        localSuccess: selected ? 'Review shown in this browser.' : 'Review hidden in this browser.',
+        failure: selected ? 'The review could not be published.' : 'The review visibility could not be saved.'
       });
       const panel = $('#google-reviews-panel');
       if (ok) await fetchGoogleReviewsUI();
@@ -3069,12 +3151,20 @@
     { id: 'GREV-CURATED-8', author: 'Radhika Mahesh', rating: 5, relativeTime: 'a month ago', text: 'Well experienced team with excellent customer support.highly recommended', source: 'google_maps' },
     { id: 'GREV-CURATED-9', author: 'santhosh kumar', rating: 5, relativeTime: 'a month ago', text: 'Best service', source: 'google_maps' },
     { id: 'GREV-CURATED-10', author: 'Vinay Raj', rating: 5, relativeTime: 'a month ago', text: 'Rated 5 stars on Google.', source: 'google_maps' },
-    { id: 'GREV-CURATED-11', author: 'AG CREATIONS', rating: 5, relativeTime: 'a month ago', text: 'Rated 5 stars on Google.', source: 'google_maps' },
-    { id: 'GREV-SAMPLE-1', author: 'Priya Sharma', rating: 5, relativeTime: '2 weeks ago', text: 'Very smooth home loan process. The team explained every step clearly and helped me get a good rate. Highly recommended for anyone looking for loan assistance.', source: 'sample' },
-    { id: 'GREV-SAMPLE-2', author: 'Rahul Mehta', rating: 5, relativeTime: '3 weeks ago', text: 'Professional and responsive service. They compared multiple lenders for my business loan and got the paperwork done quickly. Great experience overall.', source: 'sample' },
-    { id: 'GREV-SAMPLE-3', author: 'Anitha Reddy', rating: 4, relativeTime: '1 month ago', text: 'Good support throughout my personal loan application. The staff was patient, answered all my questions, and kept me updated at every stage.', source: 'sample' },
-    { id: 'GREV-SAMPLE-4', author: 'Vikram Singh', rating: 5, relativeTime: '1 month ago', text: 'Excellent guidance for my loan against property. Transparent process, quick follow-ups, and helpful documentation support. I would definitely recommend their services.', source: 'sample' }
+    { id: 'GREV-CURATED-11', author: 'AG CREATIONS', rating: 5, relativeTime: 'a month ago', text: 'Rated 5 stars on Google.', source: 'google_maps' }
   ];
+
+  function reviewInitials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    const initials = parts.map(part => part[0]).slice(0, 2).join('').toUpperCase();
+    return initials || 'G';
+  }
+
+  function reviewStars(rating) {
+    const score = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+    if (!score) return '';
+    return '\u2605'.repeat(score) + '\u2606'.repeat(5 - score);
+  }
 
   async function fetchGoogleReviewsUI() {
     const panel = $('#google-reviews-panel');
@@ -3082,27 +3172,107 @@
     const meta = $('#google-reviews-meta');
     const btn = $('#fetch-google-reviews-btn');
     if (!panel || !list) return;
-    panel.style.display = 'block';
+    panel.style.display = '';
     if (btn) { btn.disabled = true; btn.style.opacity = '.7'; }
     try {
-      const reviews = CURATED_REVIEWS.slice();
-      if (meta) meta.textContent = reviews.length + ' reviews available — Tick a review to show its full text on the website.';
-      list.innerHTML = reviews.map(rv => {
-        const existing = findGoogleTestimonial(rv);
-        const selected = !!(existing && existing.published !== false);
-        const safeText = esc(rv.text || '');
-        const safeAuthor = esc(rv.author || 'Google user');
-        const stateBadge = selected
-          ? '<span class="badge badge-active">On website</span>'
-          : (existing ? '<span class="badge badge-inactive">Saved but hidden</span>' : '');
-        return '<div class="content-item google-review-item" style="align-items:flex-start">' +
-          '<div class="ci-main"><b>' + safeAuthor + '</b>' +
-          '<p class="google-review-text">' + safeText + '</p>' +
-          '<div class="ci-meta"><span>Google review</span><span>' + (Number(rv.rating)||0) + '★</span><span>' + esc(rv.relativeTime || '') + '</span>' + stateBadge + '</div></div>' +
-          '<div class="ci-actions"><label class="review-select"><input type="checkbox" data-select-google-review data-id="' + esc(rv.id) + '"' + (selected ? ' checked' : '') + ' aria-label="Show review from ' + safeAuthor + ' on the website"><span>Show on website</span></label></div>' +
-        '</div>';
-      }).join('');
+      const existingFor = (rv) => findGoogleTestimonial(rv);
+      const curated = CURATED_REVIEWS.slice();
+      const matchedIds = new Set(curated.map(rv => {
+        const existing = existingFor(rv);
+        return existing ? String(existing.id) : '';
+      }).filter(Boolean));
+      // Reviews added manually live in the saved collection, so surface them
+      // in the same library instead of only in the homepage list.
+      const extra = testimonials
+        .filter(t => isGenuineTestimonial(t) && !matchedIds.has(String(t.id)))
+        .map(t => ({
+          id: t.googleReviewId || t.id,
+          author: t.name,
+          rating: Number(t.rating) || 5,
+          relativeTime: t.date ? fmtShort(t.date) : 'Added manually',
+          text: t.quote,
+          source: t.source || 'manual'
+        }));
+      const reviews = curated.concat(extra);
       list._googleReviews = reviews;
+      const isPublished = (rv) => {
+        const existing = existingFor(rv);
+        return !!(existing && existing.published !== false);
+      };
+      const total = reviews.length;
+      const publishedCount = reviews.filter(isPublished).length;
+      const hiddenCount = total - publishedCount;
+
+      const summary = $('#testimonials-summary');
+      if (summary) {
+        summary.textContent = total + ' genuine review' + (total === 1 ? '' : 's') +
+          ' · ' + publishedCount + ' on the website' + (hiddenCount ? ' · ' + hiddenCount + ' hidden' : '');
+      }
+
+      const countAll = $('#review-filter-all');
+      const countPublished = $('#review-filter-published');
+      const countHidden = $('#review-filter-hidden');
+      if (countAll) countAll.textContent = String(total);
+      if (countPublished) countPublished.textContent = String(publishedCount);
+      if (countHidden) countHidden.textContent = String(hiddenCount);
+
+      const filter = ['all', 'published', 'hidden'].includes(filters.reviewFilter) ? filters.reviewFilter : 'all';
+      const terms = searchTerms(filters.reviewSearch || '');
+      const visible = reviews.filter(rv => {
+        const live = isPublished(rv);
+        if (filter === 'published' && !live) return false;
+        if (filter === 'hidden' && live) return false;
+        if (terms.length && !matchesTerms([rv.author, rv.text, rv.relativeTime, 'google review'].join(' '), terms)) return false;
+        return true;
+      });
+
+      const filterHost = $('#review-filters');
+      if (filterHost) {
+        [...filterHost.querySelectorAll('[data-review-filter]')].forEach(button => {
+          const active = button.dataset.reviewFilter === filter;
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      }
+
+      if (meta) {
+        const query = String(filters.reviewSearch || '').trim();
+        meta.textContent = query
+          ? 'Showing ' + visible.length + ' of ' + total + ' reviews for “' + query + '”.'
+          : 'Showing ' + visible.length + ' of ' + total + ' genuine reviews.';
+      }
+
+      list.innerHTML = visible.length ? visible.map(rv => {
+        const existing = existingFor(rv);
+        const selected = !!(existing && existing.published !== false);
+        const safeText = esc(rv.text || 'Rated on Google.');
+        const safeAuthor = esc(rv.author || 'Google user');
+        const initials = esc(reviewInitials(rv.author));
+        const stars = reviewStars(rv.rating);
+        const actions = existing ? (
+          '<button class="a-btn-icon" data-action="edit-testimonial" data-id="' + esc(existing.id) + '" title="Edit review" aria-label="Edit review from ' + safeAuthor + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
+          '<button class="a-btn-icon danger" data-action="delete-testimonial" data-id="' + esc(existing.id) + '" title="Delete review" aria-label="Delete review from ' + safeAuthor + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>'
+        ) : '';
+        return '<article class="review-card' + (selected ? ' is-published' : '') + '">' +
+          '<div class="review-card__top">' +
+            '<span class="review-avatar" aria-hidden="true">' + initials + '</span>' +
+            '<div class="review-card__ident"><b>' + safeAuthor + '</b>' +
+              '<div class="review-card__meta">' +
+                (stars ? '<span class="review-stars" aria-label="' + (Number(rv.rating) || 0) + ' out of 5 stars">' + stars + '</span>' : '') +
+                '<span>' + esc(rv.relativeTime || 'Google review') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<span class="badge ' + (selected ? 'badge-active' : 'badge-inactive') + '">' + (selected ? 'On website' : (existing ? 'Hidden' : 'Not added')) + '</span>' +
+          '</div>' +
+          '<p class="review-card__quote">' + safeText + '</p>' +
+          '<div class="review-card__foot">' +
+            '<span class="review-source"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Google review</span>' +
+            '<div class="review-card__actions">' + actions +
+              '<label class="review-toggle" title="' + (selected ? 'Hide this review from the website' : 'Show this review on the website') + '"><span>Show on website</span><span class="switch"><input type="checkbox" data-select-google-review data-id="' + esc(rv.id) + '"' + (selected ? ' checked' : '') + ' aria-label="Show review from ' + safeAuthor + ' on the website"><span></span></span></label>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('') : '<div class="empty-state review-empty"><h4>No reviews match</h4><p>Try another name or clear the search and filter.</p></div>';
     } finally {
       if (btn) { btn.disabled = false; btn.style.opacity = ''; }
     }
@@ -3111,61 +3281,47 @@
   function renderContent() {
     const tList = $('#testimonials-list');
     const pList = $('#posts-list');
+    const testimonialsView = dedupeTestimonials(testimonials);
+    const publishedView = testimonialsView.filter(t => t.published);
 
     if (tList) {
-      tList.innerHTML = testimonials.length ? testimonials.map(t =>
-        '<div class="content-item">' +
+      tList.innerHTML = publishedView.length ? publishedView.map((t, index) =>
+        '<div class="content-item published-review">' +
+          '<span class="published-rank" aria-hidden="true">' + String(index + 1).padStart(2, '0') + '</span>' +
           '<div class="ci-main"><b>' + esc(t.name) + '</b>' +
           '<p class="google-review-text">' + esc(t.quote) + '</p>' +
-          '<div class="ci-meta"><span>' + esc(t.product) + '</span><span>' + esc(t.location) + '</span>' +
+          '<div class="ci-meta"><span>' + esc(t.product || 'Google Review') + '</span>' +
+            (t.location ? '<span>' + esc(t.location) + '</span>' : '') +
             (Number(t.rating) ? '<span>' + Number(t.rating) + '★</span>' : '') +
-            '<span>' + esc(t.source || 'Customer feedback') + '</span><span>' + fmtShort(t.date) + '</span>' +
-            '<span class="badge badge-' + (t.published ? 'active' : 'inactive') + '">' + (t.published ? 'Published' : 'Hidden') + '</span></div></div>' +
+            '<span>' + esc(t.source || 'Customer feedback') + '</span><span>' + fmtShort(t.date) + '</span></div></div>' +
           '<div class="ci-actions">' +
             '<label class="switch" title="Show this review on the homepage"><input type="checkbox" data-toggle="testimonial" data-id="' + esc(t.id) + '" aria-label="Show review from ' + esc(t.name) + ' on the homepage" ' + (t.published ? 'checked' : '') + '><span></span></label>' +
-            '<button class="a-btn-icon" data-action="edit-testimonial" data-id="' + esc(t.id) + '" title="Edit" aria-label="Edit testimonial from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
-            '<button class="a-btn-icon danger" data-action="delete-testimonial" data-id="' + esc(t.id) + '" title="Delete" aria-label="Delete testimonial from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
+            '<button class="a-btn-icon" data-action="edit-testimonial" data-id="' + esc(t.id) + '" title="Edit review" aria-label="Edit review from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
+            '<button class="a-btn-icon danger" data-action="delete-testimonial" data-id="' + esc(t.id) + '" title="Delete review" aria-label="Delete review from ' + esc(t.name || t.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
           '</div></div>'
-      ).join('') : '<div class="empty-state"><h4>No testimonials yet</h4><p>Use Select reviews to choose a review, or add a review manually.</p></div>';
+      ).join('') : '<div class="empty-state"><h4>Nothing published yet</h4><p>Turn on “Show on website” in the library to publish a review.</p></div>';
     }
 
     const summary = $('#testimonials-summary');
     if (summary) {
-      if (!testimonials.length) {
+      if (!testimonialsView.length) {
         summary.textContent = testimonialsServerBacked
-          ? 'No reviews published yet. Use Select reviews to choose which ones appear.'
-          : 'No reviews saved in this browser yet. Use Select reviews to choose which ones appear.';
+          ? 'No reviews saved yet. Choose a review in the library to publish it.'
+          : 'No reviews saved in this browser yet. Choose a review in the library to publish it.';
       } else {
-        const publishedCount = testimonials.filter(t => t.published).length;
-        summary.textContent = publishedCount + ' of ' + testimonials.length + ' published · Homepage shows published reviews in this order';
+        const hiddenCount = testimonialsView.length - publishedView.length;
+        summary.textContent = testimonialsView.length + ' genuine review' + (testimonialsView.length === 1 ? '' : 's') +
+          ' · ' + publishedView.length + ' on the website' + (hiddenCount ? ' · ' + hiddenCount + ' hidden' : '');
       }
     }
-    fetchGoogleReviewsUI();
 
-    const cTerms = searchTerms(filters.contentProductSearch);
-    const visibleProducts = products.filter(p => !cTerms.length || matchesTerms([p.name, p.category, p.description, p.tenure, p.rate].join(' '), cTerms));
-    const cProdList = $('#content-products-list');
-    if (cProdList) {
-      cProdList.innerHTML = visibleProducts.length ? visibleProducts.map(p => {
-        const slot = CONTENT_IMAGE_SLOTS.find(s => s.key === productImageSlot(p));
-        const img = slot ? (contentImages[slot.key] || slot.fallback) : '';
-        const thumb = img && img !== 'icon' ? '<span class="img-preview" style="width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden;background:#f3f6fa;display:grid;place-items:center"><img src="' + esc(img) + '" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></span>' : '<span class="img-preview" style="width:56px;height:56px;flex:none;border-radius:10px;background:#f3f6fa;display:grid;place-items:center"><svg class="icon" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span>';
-        const imageLabel = productImageLabel(p);
-        return '<div class="content-item" style="align-items:center;gap:14px">' +
-          thumb +
-          '<div class="ci-main"><b>' + esc(p.name) + '</b><p>' + esc(p.description || 'No description') + '</p>' +
-          '<div class="ci-meta"><span>' + esc(p.category || 'Product') + '</span><span>' + (p.rate ? Number(p.rate).toFixed(2) + '% p.a.' : 'Rate N/A') + '</span>' +
-            (imageLabel ? '<span>' + esc(imageLabel) + '</span>' : '') +
-            '<span class="badge badge-' + (p.visible ? 'active' : 'inactive') + '">' + (p.visible ? 'Visible' : 'Hidden') + '</span></div></div>' +
-          '<div class="ci-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + '<button class="a-btn a-btn-light a-btn-sm" data-action="edit-product" data-id="' + esc(p.id) + '">Edit image &amp; details</button></div>' +
-        '</div>';
-      }).join('') : '<div class="empty-state"><h4>No products found</h4><p>' + (cTerms.length ? 'Try a different search or clear the filter.' : 'Add products in the Loan products section.') + '</p><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-content-product-search">Clear search</button></div>';
+    const publishedSummary = $('#published-summary');
+    if (publishedSummary) {
+      publishedSummary.textContent = publishedView.length
+        ? publishedView.length + ' review' + (publishedView.length === 1 ? '' : 's') + ' live on the homepage, in this order.'
+        : 'No reviews on the homepage yet.';
     }
-    const cProdSummary = $('#content-products-summary');
-    if (cProdSummary) {
-      if (cTerms.length) cProdSummary.textContent = visibleProducts.length + ' of ' + products.length + ' products match your search';
-      else cProdSummary.textContent = products.length ? (products.filter(p => p.visible).length + ' of ' + products.length + ' visible on the website') : 'No products configured yet.';
-    }
+    fetchGoogleReviewsUI();
 
     renderGalleryAdmin();
   }
@@ -3247,19 +3403,21 @@
   function testimonialModal(id) {
     const t = id ? testimonials.find(x => x.id === id) : null;
     openModal({
-      title: t ? 'Edit testimonial' : 'Add testimonial',
-      sub: 'Published reviews appear on the homepage. Full review text is shown in the list.',
+      title: t ? 'Edit review' : 'Add review',
+      sub: 'Published reviews appear on the homepage. Duplicate name and quote pairs are blocked.',
       body:
         '<div class="form-row"><div class="a-field"><label>Client name <span class="req">*</span></label><input name="name" required value="' + esc(t ? t.name : '') + '"></div>' +
         '<div class="a-field"><label>Location</label><input name="location" value="' + esc(t ? t.location : 'Hyderabad') + '"></div></div>' +
         '<div class="form-row one"><div class="a-field"><label>Loan product</label><input name="product" value="' + esc(t ? t.product : 'Home loan') + '"></div></div>' +
         '<div class="form-row one"><div class="a-field"><label>Quote <span class="req">*</span></label><textarea name="quote" required>' + esc(t ? t.quote : '') + '</textarea></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Visibility</label><select name="published"><option value="true" ' + (!t || t.published ? 'selected' : '') + '>Published</option><option value="false" ' + (t && !t.published ? 'selected' : '') + '>Hidden</option></select></div></div>',
-      submitLabel: t ? 'Save changes' : 'Add testimonial',
+        '<div class="form-row one"><div class="a-field"><label>Visibility</label><select name="published"><option value="true" ' + (!t || t.published ? 'selected' : '') + '>Show on website</option><option value="false" ' + (t && !t.published ? 'selected' : '') + '>Hide from website</option></select></div></div>',
+      submitLabel: t ? 'Save review' : 'Add review',
       onSubmit: async (data) => {
         const name = String(data.get('name') || '').trim();
         const quote = String(data.get('quote') || '').trim();
         if (!name || !quote) { toast('Name and quote are required.', 'error'); return false; }
+        const duplicate = testimonials.find(item => item !== t && testimonialContentKey(item) === testimonialContentKey({ name, quote }));
+        if (duplicate) { toast('This review already exists in the list.', 'error'); return false; }
         const payload = {
           name,
           location: String(data.get('location') || ''),
@@ -3272,9 +3430,9 @@
           ? testimonials.map(item => (item === t ? Object.assign({}, item, payload) : item))
           : [Object.assign({ id: uid('TST-', 2) }, payload)].concat(testimonials);
         const ok = await persistTestimonials(next, {
-          success: t ? 'Testimonial updated and published.' : 'Testimonial added and published.',
-          localSuccess: t ? 'Testimonial updated in this browser.' : 'Testimonial added in this browser.',
-          failure: 'The testimonial could not be saved.'
+          success: t ? 'Review updated and published.' : 'Review added and published.',
+          localSuccess: t ? 'Review updated in this browser.' : 'Review added in this browser.',
+          failure: 'The review could not be saved.'
         });
         renderAll();
         return ok;
@@ -4197,8 +4355,6 @@
     if (productSearch) productSearch.addEventListener('input', debounce((e) => { filters.productSearch = e.target.value; renderProducts(); }, 180));
     const partnerSearch = $('#partners-search');
     if (partnerSearch) partnerSearch.addEventListener('input', debounce((e) => { filters.partnerSearch = e.target.value; renderPartners(); }, 180));
-    const contentProductSearch = $('#content-products-search');
-    if (contentProductSearch) contentProductSearch.addEventListener('input', debounce((e) => { filters.contentProductSearch = e.target.value; renderContent(); }, 180));
     const resetImagesBtn = $('#reset-content-images-btn');
     if (resetImagesBtn) resetImagesBtn.addEventListener('click', async () => {
       await persistImages({}, {
@@ -4209,6 +4365,18 @@
     });
     const addTestimonialBtn = $('#add-testimonial-btn');
     if (addTestimonialBtn) addTestimonialBtn.addEventListener('click', () => testimonialModal());
+    const reviewSearch = $('#review-search');
+    if (reviewSearch) reviewSearch.addEventListener('input', debounce((e) => {
+      filters.reviewSearch = e.target.value;
+      fetchGoogleReviewsUI();
+    }, 150));
+    const reviewFilters = $('#review-filters');
+    if (reviewFilters) reviewFilters.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-review-filter]');
+      if (!button) return;
+      filters.reviewFilter = button.dataset.reviewFilter || 'all';
+      fetchGoogleReviewsUI();
+    });
 
     const addTaskBtn = $('#add-task-btn');
     if (addTaskBtn) addTaskBtn.addEventListener('click', taskModal);
@@ -4590,11 +4758,6 @@
             fetchGoogleReviewsUI();
           }
         }, { label: 'Delete testimonial', tone: 'danger' });
-      }
-      if (action === 'clear-content-product-search') {
-        filters.contentProductSearch = '';
-        const input = $('#content-products-search'); if (input) input.value = '';
-        renderContent();
       }
     });
 

@@ -154,8 +154,7 @@ function checkAdmin() {
     'toast-host', 'modal-overlay', 'lead-drawer', 'drawer-overlay',
     'view-overview', 'view-leads', 'view-followups', 'view-notifications',
     'view-analytics', 'view-content', 'view-partners', 'view-products',
-    'view-audit', 'view-settings', 'products-search', 'partners-search',
-    'content-products-search'
+    'view-audit', 'view-settings', 'products-search', 'partners-search'
   ].forEach((id) => assert.ok(html.includes(`id="${id}"`), `Admin element #${id} missing`));
 
   assert.ok(!html.includes('id="notif-btn"'), 'Topbar notification bell must be removed');
@@ -176,7 +175,7 @@ function checkAdmin() {
   assert.match(dateJs, /ASDateFormat/, 'Admin date helper missing');
   assert.match(adminCalculatorJs, /data-calc-tabs/, 'Admin calculator dependency missing');
   assert.match(syncJs, /api\/admin\/store/, 'Admin content sync missing');
-  ['partnerSearch', 'productSearch', 'contentProductSearch', 'fetch-google-reviews-btn', 'publish-google-review'].forEach((needle) => {
+  ['partnerSearch', 'productSearch', 'fetch-google-reviews-btn', 'publish-google-review'].forEach((needle) => {
     assert.ok(js.includes(needle), `Admin website management wiring missing: ${needle}`);
   });
 
@@ -210,6 +209,7 @@ function checkAdmin() {
     assert.ok(server.includes(`'${endpoint}'`), `Server allowlist is missing ${endpoint}`);
   });
   assert.ok(js.includes('CURATED_REVIEWS'), 'Admin review library missing');
+  assert.ok(!js.includes("author: 'Priya Sharma'"), 'Admin review library must contain only genuine reviews');
   assert.ok(!client.includes('api/admin/google-reviews'), 'Admin client should not call Google reviews API');
   [
     String.raw`enquiries\/[^/]+$`,

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Lightweight static server for the new AS Financial premium frontend.
  * It never contains business logic for lending and never holds API keys.
  * Enquiry submissions and a method-safe, full-parity admin API allowlist are
@@ -132,7 +132,7 @@ function securityHeaders(res) {
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'self'",
-      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+      "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://cdnjs.cloudflare.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: https://challenges.cloudflare.com",
@@ -373,3 +373,4 @@ if (require.main === module) {
 }
 
 module.exports = handleRequest;
+

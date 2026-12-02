@@ -131,10 +131,12 @@
   var timers = {};
 
   function push(sectionType, name, value) {
-    // A local notification array can be a single page or an optimistic copy.
-    // Never replace the full server history with it; admin.js sends individual
-    // notification mutations through the dedicated state/removal endpoints.
-    if (sectionType === 'admin' && SERVER_AUTHORITATIVE[name]) return;
+    // Server-authoritative collections are never written from the generic
+    // local-store bridge. Notifications/leads use their dedicated endpoints,
+    // while reviews and card images are published by admin.js through
+    // explicit, awaited /api/content writes with confirmation and rollback.
+    // Skipping them here prevents a second, unconfirmed PUT after local saves.
+    if (SERVER_AUTHORITATIVE[name]) return;
     var path = sectionType === 'content' ? 'api/content/' + name : 'api/admin/store/' + name;
     if (sectionType === 'admin' && !canSyncAdmin) return;
     api.request(path, { method: 'PUT', body: value })

@@ -24,10 +24,52 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="assets/css/pro-light.css">
-  <link rel="stylesheet" href="assets/css/admin.css">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261202-review-ui5">
   <link rel="stylesheet" href="assets/css/admin-premium.css">
+  <link rel="stylesheet" href="assets/css/preloader.css" />
 </head>
 <body>
+
+
+<div id="asIntro" role="dialog" aria-label="AS Financial Services & Solutions introduction" aria-modal="true">
+  <div class="as-intro__scene is-active" data-scene="0">
+    <img src="assets/img/intro/scene-villa.jpg" alt="" width="1600" height="900" decoding="async" fetchpriority="high">
+    <div class="as-intro__shade"></div><div class="as-intro__gold"></div>
+    <div class="as-intro__caption"><p>Scene 1</p><h2>Golden sunlight enters a <em>luxurious</em> home.</h2></div>
+  </div>
+  <div class="as-intro__scene" data-scene="1">
+    <img src="assets/img/original/hero-family-home.jpg" alt="" width="1600" height="900" decoding="async" loading="lazy">
+    <div class="as-intro__shade"></div><div class="as-intro__gold"></div>
+    <div class="as-intro__caption"><p>Scene 2</p><h2>Moving toward a <em>beautiful</em> family home.</h2></div>
+  </div>
+  <div class="as-intro__scene" data-scene="2">
+    <img src="assets/img/original/family.jpg" alt="" width="1600" height="900" decoding="async" loading="lazy">
+    <div class="as-intro__shade"></div><div class="as-intro__gold"></div>
+    <div class="as-intro__caption"><p>Scene 3</p><h2>A family looks toward their <em>dream home.</em></h2></div>
+  </div>
+  <div class="as-intro__scene" data-scene="3">
+    <img src="assets/img/original/office.jpg" alt="" width="1600" height="900" decoding="async" loading="lazy">
+    <div class="as-intro__shade"></div><div class="as-intro__gold"></div>
+    <div class="as-intro__caption"><p>Scene 4</p><h2>An entrepreneur building a <em>premium</em> future.</h2></div>
+  </div>
+  <div class="as-intro__final" aria-hidden="true">
+    <div class="as-intro__final-glow"></div>
+    <img class="as-intro__logo" src="assets/img/brand/logo-mark.png" alt="AS Financial Services &amp; Solutions logo" width="160" height="160" decoding="async">
+    <p class="as-intro__wordmark">AS FINANCIAL SERVICES &amp; SOLUTIONS</p>
+    <p class="as-intro__tagline">Your Financial Partner. Your Future.</p>
+  </div>
+  <button type="button" class="as-intro__skip" aria-label="Skip intro">Skip</button>
+  <div class="as-intro__progress" aria-hidden="true"><span></span></div>
+</div>
+<script src="assets/js/preloader.js"></script>
+
+
+
+
+
+
+
+
   <a class="skip-link" href="#login-email">Skip to sign in</a>
 
   <!-- Shown only while JavaScript verifies an existing session, so the
@@ -151,7 +193,7 @@
         <button type="button" class="sidebar-link" data-view="analytics"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg> Weekly report</button>
 
         <div class="sidebar-label">Website</div>
-        <button type="button" class="sidebar-link" data-view="content"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Reviews &amp; testimonials</button>
+        <button type="button" class="sidebar-link" data-view="content"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Client reviews</button>
         <button type="button" class="sidebar-link" data-view="partners"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg> Lenders &amp; partners</button>
         <button type="button" class="sidebar-link" data-view="products"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg> Loan products</button>
 
@@ -512,47 +554,45 @@
         <section class="view" id="view-content">
           <div class="page-head">
             <div>
-              <h2>Reviews &amp; Products</h2>
-              <p>Manage customer reviews and loan products shown on the website.</p>
+              <h2>Client reviews</h2>
+              <p>Manage genuine Google reviews and choose exactly what appears on your website.</p>
+            </div>
+            <div class="page-head-actions">
+              <button type="button" class="a-btn a-btn-primary" id="add-testimonial-btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Add review</button>
             </div>
           </div>
 
-          <div class="content-sections">
-            <div class="card content-panel">
+          <div class="content-sections review-layout">
+            <div class="card content-panel review-panel" id="google-reviews-panel">
               <div class="card-head content-panel-head">
                 <div>
-                  <h3>Client testimonials</h3>
-                  <p class="content-summary" id="testimonials-summary">Manage reviews shown on the homepage.</p>
-                </div>
-                <div class="page-head-actions">
-                  <button type="button" class="a-btn a-btn-primary a-btn-sm" id="add-testimonial-btn"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> Add testimonial</button>
+                  <h3>Review library</h3>
+                  <p class="content-summary" id="testimonials-summary">Genuine reviews collected from Google Maps.</p>
                 </div>
               </div>
-              <div id="google-reviews-panel" style="margin:0 16px 14px;padding:14px;border:1px solid #e6edf6;border-radius:14px;background:#f8fbff">
-                <div style="margin-bottom:10px">
-                  <div><b style="color:var(--navy);font-size:.82rem">Review library</b><div id="google-reviews-meta" style="font-size:.72rem;color:#5b6b7e;margin-top:2px">Select reviews to publish on the website.</div></div>
+              <div class="review-toolbar">
+                <label class="search-field review-search" for="review-search">
+                  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>
+                  <input id="review-search" type="search" placeholder="Search by client or review text" autocomplete="off" aria-label="Search reviews">
+                </label>
+                <div class="review-filters" id="review-filters" role="group" aria-label="Filter reviews">
+                  <button type="button" class="review-filter is-active" data-review-filter="all" aria-pressed="true">All <span id="review-filter-all">0</span></button>
+                  <button type="button" class="review-filter" data-review-filter="published" aria-pressed="false">On website <span id="review-filter-published">0</span></button>
+                  <button type="button" class="review-filter" data-review-filter="hidden" aria-pressed="false">Hidden <span id="review-filter-hidden">0</span></button>
                 </div>
-                <div class="content-list" id="google-reviews-list"></div>
               </div>
-              <div class="content-list" id="testimonials-list"></div>
+              <p class="review-count" id="google-reviews-meta" aria-live="polite">Loading reviews…</p>
+              <div class="content-list review-grid" id="google-reviews-list"></div>
             </div>
 
-            <div class="card content-panel">
-              <div class="card-head content-panel-head">
+            <div class="card content-panel published-panel">
+              <div class="card-head">
                 <div>
-                  <h3>Loan products</h3>
-                  <p class="content-summary" id="content-products-summary">Products shown on the website. Manage details in Loan products.</p>
-                </div>
-                <div class="page-head-actions">
-                  <div class="search-field" style="flex:1;min-width:220px;max-width:320px">
-                    <label class="sr-only" for="content-products-search">Search products shown on the website</label>
-                    <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                    <input type="search" id="content-products-search" placeholder="Search products shown on the website..." autocomplete="off">
-                  </div>
-                  <button type="button" class="a-btn a-btn-primary a-btn-sm" data-view-link="products">Manage products</button>
+                  <h3>On the homepage</h3>
+                  <p class="content-summary" id="published-summary">Published reviews, in homepage order.</p>
                 </div>
               </div>
-              <div class="content-list" id="content-products-list"></div>
+              <div class="content-list published-list" id="testimonials-list"></div>
             </div>
           </div>
         </section>
@@ -797,7 +837,7 @@
   <script src="assets/js/admin-calculators.js" defer></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/date-format.js"></script>
-  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261202-reviews-direct"></script><script src="assets/js/admin-sync.js"></script>
+  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261202-review-ui3"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script>
 </body>
 </html>
 

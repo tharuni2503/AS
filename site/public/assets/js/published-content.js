@@ -89,22 +89,33 @@
   }
 
   function adaptTestimonials(items) {
+    var seen = {};
     return array(items).map(function (item, index) {
       var record = item && typeof item === 'object' ? item : {};
       var quote = text(record.quote);
       if (!quote) return null;
+      var published = record.published !== false;
       var location = text(record.location);
       return {
         id: text(record.id, 'TST-' + (index + 1)),
         name: text(record.name, 'Customer'),
         quote: quote,
         product: text(record.product, 'Financial services'),
-        source: text(record.source, location ? 'Customer feedback · ' + location : 'Customer feedback'),
+        source: text(record.source, location ? 'Customer feedback - ' + location : 'Customer feedback'),
         location: location,
-        published: record.published !== false
+        rating: Number(record.rating) || 0,
+        published: published,
+        googleReviewId: text(record.googleReviewId)
       };
-    }).filter(Boolean);
+    }).filter(function (item) {
+      if (!item || !item.published) return false;
+      var key = item.googleReviewId ? 'gid:' + item.googleReviewId : ('nq:' + text(item.name).toLowerCase().replace(/\s+/g,' ').trim() + '|' + text(item.quote).toLowerCase().replace(/\s+/g,' ').trim());
+      if (seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
   }
+
 
   function adaptProducts(items, statics) {
     return array(items).map(function (raw, index) {
@@ -214,17 +225,18 @@
 
   function adaptContent(payload) {
     var data = payload && typeof payload === 'object' ? payload : {};
-    return {
-      testimonials: adaptTestimonials(data.testimonials),
-      products: adaptProducts(data.products, array(data.__statics && data.__statics.products)),
-      lenders: adaptLenders(data.lenders, array(data.__statics && data.__statics.lenders)),
-      gallery: adaptGallery(data.gallery),
-      posts: adaptPosts(data.posts),
+    var out = {
       images: data.images && typeof data.images === 'object' && !Array.isArray(data.images)
         ? clone(data.images) : {},
       updatedAt: text(data.updatedAt),
       source: data && data.scope === 'public' ? 'server' : 'static'
     };
+    if (Array.isArray(data.testimonials)) out.testimonials = adaptTestimonials(data.testimonials);
+    if (Array.isArray(data.products)) out.products = adaptProducts(data.products, array(data.__statics && data.__statics.products));
+    if (Array.isArray(data.lenders)) out.lenders = adaptLenders(data.lenders, array(data.__statics && data.__statics.lenders));
+    if (Array.isArray(data.gallery)) out.gallery = adaptGallery(data.gallery);
+    if (Array.isArray(data.posts)) out.posts = adaptPosts(data.posts);
+    return out;
   }
 
   function replace(target, items) {
@@ -260,11 +272,11 @@
 
   function apply(content, adapted) {
     if (!content) return;
-    replace(content.PRODUCTS, adapted.products);
-    replace(content.TESTIMONIALS, adapted.testimonials);
-    replace(content.LENDERS, adapted.lenders);
-    replace(content.GALLERY, adapted.gallery);
-    replace(content.POSTS, adapted.posts);
+    if (Array.isArray(adapted.products)) replace(content.PRODUCTS, adapted.products);
+    if (Array.isArray(adapted.testimonials)) replace(content.TESTIMONIALS, adapted.testimonials);
+    if (Array.isArray(adapted.lenders)) replace(content.LENDERS, adapted.lenders);
+    if (Array.isArray(adapted.gallery)) replace(content.GALLERY, adapted.gallery);
+    if (Array.isArray(adapted.posts)) replace(content.POSTS, adapted.posts);
 
     Object.keys(adapted.images).forEach(function (key) {
       var value = adapted.images[key];
