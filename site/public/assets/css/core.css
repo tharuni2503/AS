@@ -532,6 +532,7 @@ button {
 
 .site-header {
   position: relative;
+  z-index: 2;
   height: var(--header-h);
   border-bottom: 1px solid transparent;
   background: var(--ivory);
