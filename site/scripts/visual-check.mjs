@@ -271,7 +271,7 @@ for (const width of widths) {
 
 // Interaction checks at a phone width and a desktop width.
 await setViewport(390, 844, true);
-await goto(`${origin}/calculators.html?tool=balance-transfer`);
+await goto(`${origin}/calculator.html?tool=balance-transfer`);
 await waitForDom(`document.querySelector('[data-key="newRate"] input[type="number"]')`);
 const calculatorInteraction = await evaluate(`(() => {
   const input = document.querySelector('[data-key="newRate"] input[type="number"]');
