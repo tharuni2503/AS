@@ -14,7 +14,7 @@
   if(video && !reduce){
     splash.classList.add('as-splash--video');
     videoMode=true;
-    video.muted=true; video.volume=0; video.playsInline=true;
+    video.muted=true; video.volume=0; video.playsInline=true; video.preload="auto";
     video.addEventListener('ended', function(){ videoEnded=true; }, {once:true});
     var p=video.play && video.play();
     if(p && p.catch) p.catch(function(){ videoMode=false; splash.classList.remove('as-splash--video'); });
