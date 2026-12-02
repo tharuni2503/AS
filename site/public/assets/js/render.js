@@ -226,6 +226,9 @@ function initGuides() {
   if (!filters) return;
   const cats = ['All', ...Array.from(new Set(GUIDES.map((g) => g.category).filter(Boolean)))];
   filters.innerHTML = cats.map((c, i) => `<button class="filter-tab${i === 0 ? ' is-active' : ''}" type="button" data-guide-filter="${escape(c)}" aria-pressed="${i === 0 ? 'true' : 'false'}">${escape(c)}</button>`).join('');
+  const status = document.getElementById('guideFilterStatus');
+  const updateStatus = (val) => { if (!status) return; const visible = document.querySelectorAll('#guidesGrid .guide-card:not([style*="display: none"])').length; status.textContent = `${visible} guide${visible === 1 ? '' : 's'} shown${val && val !== 'All' ? ` for ${val}` : ''}.`; };
+  updateStatus('All');
   filters.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-guide-filter]');
     if (!btn) return;
@@ -235,6 +238,7 @@ function initGuides() {
       const cat = card.getAttribute('data-category') || '';
       card.style.display = (val === 'All' || cat === val) ? '' : 'none';
     });
+    updateStatus(val);
   });
 }
 
