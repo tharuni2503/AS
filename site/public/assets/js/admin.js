@@ -2156,6 +2156,10 @@
           lastContactedAt: String(data.get('lastContactedAt') || '').trim(),
           message: String(data.get('message') || '')
         };
+        if (payload.followUpDate && !/^\d{4}-\d{2}-\d{2}$/.test(payload.followUpDate)) {
+          toast('Follow-up date must be in YYYY-MM-DD format.', 'error');
+          return false;
+        }
         const nowIso = new Date().toISOString();
         const addTimeline = (obj, event, detail) => {
           obj.timeline = Array.isArray(obj.timeline) ? obj.timeline : [];
