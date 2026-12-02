@@ -772,6 +772,11 @@ html.motion-ready .profile-pill[data-reveal].is-visible {
   border-color: var(--gold);
 }
 
+.filter-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .filter-tab[aria-pressed='true'] {
   border-color: var(--navy);
   background: var(--navy);
