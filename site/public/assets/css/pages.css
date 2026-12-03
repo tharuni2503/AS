@@ -1924,10 +1924,12 @@ body[data-page='home'] .guide-grid .guide-card__title {
 
 .article-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: clamp(30px, 5vw, 80px);
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: clamp(32px, 5vw, 72px);
   align-items: start;
 }
+.article-layout .prose { max-width: 72ch; line-height: 1.85; }
+.article-layout .prose p, .article-layout .prose li { color: var(--ink); }
 
 .article-cover {
   width: 100%;
