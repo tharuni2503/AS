@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+const pub = path.join(root, 'site', 'public');
 
 test('critical public files exist', () => {
   const files = [
@@ -16,12 +17,12 @@ test('critical public files exist', () => {
     'robots.txt', 'sitemap.xml'
   ];
   for (const f of files) {
-    assert.ok(fs.existsSync(path.join(root, f)), `missing ${f}`);
+    assert.ok(fs.existsSync(path.join(pub, f)), `missing ${f}`);
   }
 });
 
 test('sitemap includes calculator pages', () => {
-  const xml = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  const xml = fs.readFileSync(path.join(pub, 'sitemap.xml'), 'utf8');
   for (const page of ['emi-calculator.html','balance-transfer-calculator.html','tenure-calculator.html','prepayment-calculator.html','buy-vs-rent-calculator.html','home-loan-tax-saving-calculator.html']) {
     assert.ok(xml.includes(page), `sitemap missing ${page}`);
   }
