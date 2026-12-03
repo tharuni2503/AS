@@ -9,12 +9,12 @@ const PAGES=['site/public/index.html','site/public/loans.html','site/public/cont
 test('key public pages include core styles and scripts',()=>{
   for(const page of PAGES){
     const html=read(page);
-    assert.match(html,/assets/css/core.css/, page+' has core.css');
-    assert.match(html,/assets/js/site.js/, page+' has site.js');
+    assert.match(html,/assets\/css\/core\.css/, page+' has core.css');
+    assert.match(html,/assets\/js\/site\.js/, page+' has site.js');
   }
 });
 test('admin page includes admin css and js',()=>{
   const html=read('site/public/admin.html');
-  assert.match(html,/assets/css/admin.css/, 'admin.css present');
-  assert.match(html,/assets/js/admin.js/, 'admin.js present');
+  assert.match(html,/assets\/css\/admin\.css/, 'admin.css present');
+  assert.match(html,/assets\/js\/admin\.js/, 'admin.js present');
 });
