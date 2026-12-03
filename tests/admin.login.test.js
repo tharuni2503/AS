@@ -68,6 +68,8 @@ test('password visibility is reversible and resets at safe state changes', () =>
 });
 
 test('signed-out loads use a non-secret hint instead of probing the session endpoint', () => {
+  const js = read('site/public/assets/js/admin.js');
+  const sync = read('site/public/assets/js/admin-sync.js');
   assert.ok(js.includes("const SESSION_HINT = 'as_admin_hint';"), 'hint has a stable cookie name');
   assert.ok(js.includes('const SESSION_HINT_MAX_AGE = 8 * 60 * 60;'), 'hint lifetime matches the server session lifetime');
   assert.ok(js.includes('function hasSessionHint()'), 'hint reader exists');
