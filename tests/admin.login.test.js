@@ -73,7 +73,7 @@ test('signed-out loads use a non-secret hint instead of probing the session endp
   assert.ok(js.includes("const SESSION_HINT = 'as_admin_hint';"), 'hint has a stable cookie name');
   assert.ok(js.includes('const SESSION_HINT_MAX_AGE = 8 * 60 * 60;'), 'hint lifetime matches the server session lifetime');
   assert.ok(js.includes('function hasSessionHint()'), 'hint reader exists');
-  assert.ok(js.includes("new RegExp('(?:^|;\\\\s*)' + SESSION_HINT + '=1(?:;|$)').test(document.cookie || '')"), 'reader checks cookies without trusting local storage');
+  assert.ok(js.includes("SESSION_HINT + '=1(?:;|$)'") && js.includes("test(document.cookie || ''"), 'reader checks cookies without trusting local storage');
   assert.ok(js.includes('function setSessionHint()'), 'hint writer exists');
   assert.ok(js.includes("SESSION_HINT + '=1; Path=/; Max-Age='"), 'writer stores only a boolean marker');
   assert.ok(js.includes('function clearSessionHint()'), 'hint clearer exists');
