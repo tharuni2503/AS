@@ -22,8 +22,7 @@ test('admin uses a Manrope-only premium type and colour system', () => {
   assert.ok(!/Playfair/i.test(html), 'admin page does not request Playfair Display');
   assert.ok(!/Playfair/i.test(css), 'admin stylesheet does not request Playfair Display');
   assert.ok(/family=Manrope/.test(html), 'admin page requests Manrope');
-  const manropeRequests = (html.match(/fonts\.googleapis\.com\/css2\?family=Manrope:/g) || []).length +
-    (css.match(/@import url\('https:\/\/fonts\.googleapis\.com\/css2\?family=Manrope/g) || []).length;
+  const manropeRequests = (html.match(/[?&]family=Manrope/g) || []).length + (css.match(/[?&]family=Manrope/g) || []).length;
   assert.equal(manropeRequests, 1, 'Manrope is requested exactly once');
   assert.ok(html.indexOf('assets/css/admin.css') > html.indexOf('assets/css/pro-light.css'), 'admin theme loads last');
   assert.ok(css.includes("--sans: 'Manrope'"), 'sans token is Manrope');
