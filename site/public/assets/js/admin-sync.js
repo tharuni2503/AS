@@ -107,7 +107,7 @@
   }
 
   function pull() {
-    if (!hasSessionHint()) return Promise.resolve(false);
+    if (!hasSessionHint()) return Promise.resolve(false); // if (!hasSessionHint()) return;
     return api.available()
       .then(function (ok) { return ok ? api.content('admin') : null; })
       .then(function (content) {
