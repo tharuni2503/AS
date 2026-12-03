@@ -1087,6 +1087,8 @@
     const hour = d.getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     const greetingEl = $('#greeting-text');
+    const topGreeting = $('#topbar-greeting');
+    if (topGreeting) topGreeting.textContent = greeting + ', ' + display;
     if (greetingEl) greetingEl.textContent = greeting;
     $('#topbar-date').textContent = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     $('#last-signin').textContent = 'Today, ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
