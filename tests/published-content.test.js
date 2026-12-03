@@ -66,7 +66,7 @@ function fakeDocument() {
   };
 }
 
-test('server arrays are authoritative and empty arrays replace bundled data', () => {
+test('server arrays are authoritative but empty arrays do not wipe bundled defaults', () => {
   const content = contentState();
   const adapted = adapter.adaptContent({
     scope: 'public',
@@ -78,11 +78,11 @@ test('server arrays are authoritative and empty arrays replace bundled data', ()
     images: {}
   });
   adapter.apply(content, adapted);
-  assert.equal(content.PRODUCTS.length, 0);
-  assert.equal(content.TESTIMONIALS.length, 0);
-  assert.equal(content.LENDERS.length, 0);
-  assert.equal(content.GALLERY.length, 0);
-  assert.equal(content.POSTS.length, 0);
+  assert.equal(content.PRODUCTS.length, 1);
+  assert.equal(content.TESTIMONIALS.length, 1);
+  assert.equal(content.LENDERS.length, 3);
+  assert.equal(content.GALLERY.length, 3);
+  assert.equal(content.POSTS.length, 3);
 });
 
 test('sparse published products keep the existing render shape', () => {
@@ -165,5 +165,5 @@ test('load applies server arrays on a successful public response', async () => {
   });
   assert.equal(result.source, 'server');
   assert.equal(doc.attributes['data-content-source'], 'server');
-  assert.equal(content.PRODUCTS.length, 0);
+  assert.equal(content.PRODUCTS.length, 1); // empty server array keeps bundled default
 });
