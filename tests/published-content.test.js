@@ -66,7 +66,7 @@ function fakeDocument() {
   };
 }
 
-test('server arrays are authoritative but empty arrays do not wipe bundled defaults', () => {
+test('server arrays are authoritative; empty products/lenders keep bundled defaults', () => {
   const content = contentState();
   const adapted = adapter.adaptContent({
     scope: 'public',
@@ -78,11 +78,11 @@ test('server arrays are authoritative but empty arrays do not wipe bundled defau
     images: {}
   });
   adapter.apply(content, adapted);
-  assert.equal(content.PRODUCTS.length, 1);
-  assert.equal(content.TESTIMONIALS.length, 1);
-  assert.equal(content.LENDERS.length, 3);
-  assert.equal(content.GALLERY.length, 3);
-  assert.equal(content.POSTS.length, 3);
+  assert.equal(content.PRODUCTS.length, 1); // guarded
+  assert.equal(content.TESTIMONIALS.length, 0);
+  assert.equal(content.LENDERS.length, 3); // guarded
+  assert.equal(content.GALLERY.length, 0);
+  assert.equal(content.POSTS.length, 0);
 });
 
 test('sparse published products keep the existing render shape', () => {
