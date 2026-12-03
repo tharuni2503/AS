@@ -355,4 +355,22 @@
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
+  <url>
+    <loc>https://as-1ysm.onrender.com/emi-calculator.html</loc>
+  </url>
+  <url>
+    <loc>https://as-1ysm.onrender.com/balance-transfer-calculator.html</loc>
+  </url>
+  <url>
+    <loc>https://as-1ysm.onrender.com/tenure-calculator.html</loc>
+  </url>
+  <url>
+    <loc>https://as-1ysm.onrender.com/prepayment-calculator.html</loc>
+  </url>
+  <url>
+    <loc>https://as-1ysm.onrender.com/buy-vs-rent-calculator.html</loc>
+  </url>
+  <url>
+    <loc>https://as-1ysm.onrender.com/home-loan-tax-saving-calculator.html</loc>
+  </url>
 </urlset>
