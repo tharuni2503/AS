@@ -772,29 +772,23 @@ function initLoanTicker() {
   const sections = document.querySelectorAll('[data-loan-ticker]');
   if (!sections.length) return;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const desktop = window.matchMedia('(min-width: 641px)').matches;
-  const canGsap = !reduce && desktop && window.gsap && window.ScrollTrigger;
 
   sections.forEach((section) => {
-    const pinWrap = section.querySelector('.loan-ticker__pin');
     const viewport = section.querySelector('.loan-ticker__viewport');
     const track = section.querySelector('.loan-ticker__track');
     if (!viewport || !track) return;
-    const pinTarget = pinWrap || viewport;
 
-    // cleanup previous
     if (section._loanTickerCleanup) { section._loanTickerCleanup(); section._loanTickerCleanup = null; }
     track.querySelectorAll('.loan-ticker__sep').forEach((el) => el.remove());
     track.style.transform = '';
-    viewport.style.position = '';
-    viewport.style.top = '';
-    section.style.height = '';
+    track.style.opacity = '1';
+    section.classList.remove('is-ticker-active');
+    section.classList.add('is-ticker-horizontal');
 
     const cards = [...track.querySelectorAll('.loan-card')];
     cards.forEach((c) => { c.hidden = false; });
-    // Insert inline visual separators (punctuation in the flow)
-    const addSeps = () => {
-      if (track.querySelector('.loan-ticker__sep')) return;
+    // visual separators
+    if (!track.querySelector('.loan-ticker__sep')) {
       const seps = [
         '<svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12c8 0 8-8 16-8s8 8 16 8 8 8 12 8"/></svg>',
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M2 12h5M17 12h5"/></svg>',
@@ -807,49 +801,59 @@ function initLoanTicker() {
         sep.innerHTML = seps[(i - 1) % seps.length];
         track.insertBefore(sep, cards[i]);
       }
-    };
-    addSeps();
-    if (!canGsap || cards.length < 2) { track.style.opacity = '1'; return; }
-    track.style.opacity = '0';
-    section.classList.add('is-ticker-active');
-    requestAnimationFrame(() => { track.style.opacity = '1'; });
+    }
 
-    window.gsap.registerPlugin(window.ScrollTrigger);
-    const getDistance = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
-    const setup = () => {
-      const distance = getDistance();
-      if (distance <= 0) return null;
-      const scrollLen = Math.max(distance * 1.35, window.innerHeight * 1.2);
-      const tl = window.gsap.timeline({
-        scrollTrigger: {
-          trigger: pinTarget,
-          start: 'top top+=72',
-          end: '+=' + scrollLen,
-          pin: pinTarget,
-          scrub: 0.7,
-          invalidateOnRefresh: true,
-          anticipatePin: 1
+    viewport.style.overflowX = 'auto';
+    viewport.style.scrollBehavior = 'smooth';
+    viewport.style.scrollSnapType = 'x mandatory';
+    viewport.style.webkitOverflowScrolling = 'touch';
+
+    let raf = 0;
+    let paused = reduce;
+    let last = 0;
+    const speed = 0.35; // px per ms
+    const step = (ts) => {
+      if (!last) last = ts;
+      const dt = ts - last;
+      last = ts;
+      if (!paused) {
+        const max = viewport.scrollWidth - viewport.clientWidth;
+        if (max > 0) {
+          let next = viewport.scrollLeft + speed * dt;
+          if (next >= max - 1) next = 0;
+          viewport.scrollLeft = next;
         }
-      });
-      tl.to(track, { x: 0, duration: 0.12, ease: 'none' });
-      tl.to(track, { x: -distance, duration: 0.88, ease: 'none' });
-      return tl;
+      }
+      raf = requestAnimationFrame(step);
     };
-
-    let tween = setup();
-    const onRefresh = () => { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); };
-    window.addEventListener('load', onRefresh, { once: true });
+    const pause = () => { paused = true; };
+    const resume = () => { if (!reduce) paused = false; };
+    viewport.addEventListener('mouseenter', pause);
+    viewport.addEventListener('mouseleave', resume);
+    viewport.addEventListener('focusin', pause);
+    viewport.addEventListener('focusout', resume);
+    viewport.addEventListener('touchstart', pause, { passive: true });
+    viewport.addEventListener('touchend', resume, { passive: true });
+    viewport.addEventListener('pointerdown', pause);
+    viewport.addEventListener('pointerup', resume);
+    if (!reduce) raf = requestAnimationFrame(step);
 
     section._loanTickerCleanup = () => {
-      section.classList.remove('is-ticker-active');
-      window.removeEventListener('load', onRefresh);
-      if (tween) { tween.scrollTrigger?.kill(); tween.kill(); tween = null; }
+      cancelAnimationFrame(raf);
+      viewport.removeEventListener('mouseenter', pause);
+      viewport.removeEventListener('mouseleave', resume);
+      viewport.removeEventListener('focusin', pause);
+      viewport.removeEventListener('focusout', resume);
+      viewport.removeEventListener('touchstart', pause);
+      viewport.removeEventListener('touchend', resume);
+      viewport.removeEventListener('pointerdown', pause);
+      viewport.removeEventListener('pointerup', resume);
       track.querySelectorAll('.loan-ticker__sep').forEach((el) => el.remove());
-      track.style.transform = '';
-      window.ScrollTrigger?.getAll().filter(st => st.trigger === section || st.trigger === pinTarget).forEach(st => st.kill());
+      section.classList.remove('is-ticker-horizontal');
     };
   });
 }
+
 export function initUI() {
   initChrome();
   initNavMenus();

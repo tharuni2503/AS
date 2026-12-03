@@ -3237,6 +3237,12 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .loan-section--ticker.is-ticker-active .loan-ticker__viewport { overflow: hidden; scroll-snap-type: none; }
 .loan-ticker__track { will-change: transform; padding-inline: max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)); transition: opacity .5s ease; }
 .loan-section--ticker.is-ticker-active .loan-ticker__track { opacity: 1; }
+/* Horizontal auto-scroll mode */
+.loan-section--ticker.is-ticker-horizontal .loan-ticker__viewport { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; }
+.loan-section--ticker.is-ticker-horizontal .loan-ticker__viewport::-webkit-scrollbar { display: none; }
+.loan-section--ticker.is-ticker-horizontal .loan-ticker__track { display: flex; flex-wrap: nowrap; gap: clamp(12px, 1.3vw, 18px); align-items: stretch; width: max-content; padding-inline: max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)); transform: none !important; }
+.loan-section--ticker.is-ticker-horizontal .loan-card { flex: 0 0 min(78vw, 320px); width: min(78vw, 320px); max-width: 320px; scroll-snap-align: start; }
+.loan-section--ticker.is-ticker-horizontal .loan-ticker__sep { display: flex; }
 .loan-section--ticker .loan-ticker__foot-wrap { padding-top: clamp(20px, 3vw, 40px); }
 .loan-section--ticker.is-ticker-active .loan-grid {
   display: flex;
