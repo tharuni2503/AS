@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/calculators", "destination": "/index.html#calculator", "permanent": true },
+    { "source": "/calculators.html", "destination": "/index.html#calculator", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api" }
+  ]
+}
