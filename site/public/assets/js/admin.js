@@ -4728,7 +4728,9 @@
         renderAll();
       }
       if (action === 'refresh-notifications') { syncNotifications(); return; }
-      if (action === 'go-notifications') setView('notifications');
+      if (action === 'go-notifications') {
+        setView('notifications');
+      }
 
       if (action === 'edit-product') productModal(id);
       if (action === 'delete-product') {

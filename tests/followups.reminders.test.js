@@ -393,7 +393,7 @@ test('Notification retention preserves terminal-state history for every type', a
 
 test('Admin client requests one server-paginated notification page', () => {
   const fs = require('node:fs');
-  const js = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'admin.js'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'site', 'public', 'assets', 'js', 'admin.js'), 'utf8');
   assert.ok(js.includes("api/admin/notifications?limit=' + notificationPageSize + '&offset='"), 'client supplies limit and offset');
   assert.ok(js.includes('data-action="notification-page"'), 'client renders a notification pager');
   assert.ok(!js.includes('api/admin/notifications?limit=500'), 'old full-page fetch removed');
@@ -410,7 +410,7 @@ test('Notification generation is gated and reports sync status', () => {
 });
 
 test('Notification navigation calls the defined setView helper', () => {
-  const js = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'admin.js'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'site', 'public', 'assets', 'js', 'admin.js'), 'utf8');
   assert.ok(!/\bshowView\s*\(/.test(js), 'no call to undefined showView()');
   const go = /if \(action === 'go-notifications'\) \{[\s\S]*?\n\s*\}/.exec(js);
   assert.ok(go, 'go-notifications action present');
@@ -422,7 +422,7 @@ test('Notification navigation calls the defined setView helper', () => {
 });
 
 test('Notifications view does not re-enter syncNotifications from renderAll', () => {
-  const js = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'admin.js'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'site', 'public', 'assets', 'js', 'admin.js'), 'utf8');
   const renderStart = js.indexOf('function renderView(view) {');
   const renderEnd = js.indexOf('function syncSlaNotifications()', renderStart);
   assert.ok(renderStart > -1 && renderEnd > renderStart, 'renderView present');
