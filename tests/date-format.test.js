@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const FORMATTER = path.join(__dirname, '..', 'assets', 'js', 'date-format.js').replace(/\\/g, '/');
+const FORMATTER = path.join(__dirname, '..', 'site', 'public', 'assets', 'js', 'date-format.cjs').replace(/\\/g, '/');
 
 function formatInTimezone(tz, values) {
   const script = `
@@ -50,8 +50,8 @@ test('invalid and empty values render an em dash', () => {
 
 test('admin bundle loads the formatter before admin.js and delegates to it', () => {
   const fs = require('node:fs');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
-  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'admin.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'site', 'public', 'admin.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'site', 'public', 'assets', 'js', 'admin.js'), 'utf8');
   const scriptAt = html.indexOf('assets/js/date-format.js');
   const adminAt = html.indexOf('assets/js/admin.js');
   assert.ok(scriptAt > -1 && adminAt > -1);

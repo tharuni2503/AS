@@ -8,9 +8,9 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-const html = read('admin.html');
-const js = read('assets/js/admin.js');
-const css = read('assets/css/admin.css');
+const html = read('site/public/admin.html');
+const js = read('site/public/assets/js/admin.js');
+const css = read('site/public/assets/css/admin.css');
 
 function ruleBody(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

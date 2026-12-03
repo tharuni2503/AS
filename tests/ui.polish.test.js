@@ -17,9 +17,9 @@ const PAGES = [
 ];
 
 const polish = read('assets/css/ui-polish.css');
-const admin = read('admin.html');
-const adminCss = read('assets/css/admin.css');
-const adminJs = read('assets/js/admin.js');
+const admin = read('site/public/admin.html');
+const adminCss = read('site/public/assets/css/admin.css');
+const adminJs = read('site/public/assets/js/admin.js');
 
 test('every public page loads the polish layer before the motion layer', () => {
   for (const page of PAGES) {

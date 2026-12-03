@@ -75,7 +75,7 @@ test('Paginated notification client never replaces the server collection', () =>
     const match = source.match(/var SERVER_AUTHORITATIVE = \{([^}]*)\}/);
     return match ? match[1] : '';
   };
-  const sync = read('assets/js/admin-sync.js');
+  const sync = read('site/public/assets/js/admin-sync.js');
   const syncSections = authoritativeSections(sync);
   assert.ok(syncSections.includes('notifications: true') && syncSections.includes('leads: true'), 'notifications and leads are server-authoritative');
   assert.ok(syncSections.includes('testimonials: true'), 'reviews are server-authoritative');
@@ -89,13 +89,13 @@ test('Paginated notification client never replaces the server collection', () =>
   assert.ok(siteSyncSections.includes('testimonials: true') && siteSyncSections.includes('images: true'), 'deployed admin sync is server-authoritative for reviews and images');
   assert.ok(siteSync.includes('if (SERVER_AUTHORITATIVE[name]) return;'), 'deployed sync bridge skips authoritative content collections');
   assert.ok(!siteSync.includes("if (sectionType === 'admin' && SERVER_AUTHORITATIVE[name]) return;"), 'deployed sync bridge no longer leaks content writes');
-  const admin = read('assets/js/admin.js');
+  const admin = read('site/public/assets/js/admin.js');
   assert.ok(admin.includes("api.request('api/admin/notifications/' + encodeURIComponent(id)"), 'individual notification mutations use dedicated endpoints');
 });
 
 test('Sync bridge never pushes server-authoritative collections', () => {
   const vm = require('node:vm');
-  const files = ['assets/js/admin-sync.js', 'site/public/assets/js/admin-sync.js'];
+  const files = ['site/public/assets/js/admin-sync.js'];
 
   function load(file) {
     const requests = [];

@@ -7,16 +7,13 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const BUNDLES = [
-  ['live bundle', path.join(ROOT, 'site', 'public', 'assets', 'js', 'admin.js')],
-  ['root bundle', path.join(ROOT, 'assets', 'js', 'admin.js')]
+  ['live bundle', path.join(ROOT, 'site', 'public', 'assets', 'js', 'admin.js')]
 ];
 const HTML_FILES = [
-  ['live admin', path.join(ROOT, 'site', 'public', 'admin.html')],
-  ['root admin', path.join(ROOT, 'admin.html')]
+  ['live admin', path.join(ROOT, 'site', 'public', 'admin.html')]
 ];
 const CSS_FILES = [
-  ['live admin CSS', path.join(ROOT, 'site', 'public', 'assets', 'css', 'admin.css')],
-  ['root admin CSS', path.join(ROOT, 'assets', 'css', 'admin.css')]
+  ['live admin CSS', path.join(ROOT, 'site', 'public', 'assets', 'css', 'admin.css')]
 ];
 
 function read(file) {

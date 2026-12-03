@@ -32,7 +32,7 @@ test('public pages load the current scroll polish layer', () => {
     assert.match(html, /assets\/js\/scroll-polish\.js\?v=20261127g/, page + ' JS cache key');
   }
 
-  assert.doesNotMatch(read('admin.html'), /scroll-polish/, 'public motion layer stays off admin');
+  assert.doesNotMatch(read('site/public/admin.html'), /scroll-polish/, 'public motion layer stays off admin');
 });
 
 test('reveal state does not collide with the offering popup state', () => {
