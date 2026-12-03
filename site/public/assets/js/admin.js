@@ -995,6 +995,18 @@
     setPasswordVisibility($('#login-password'), false);
   }
 
+  const SESSION_HINT = 'as_admin_hint';
+  const SESSION_HINT_MAX_AGE = 8 * 60 * 60;
+  function hasSessionHint() {
+    return new RegExp('(?:^|;\s*)' + SESSION_HINT + '=1(?:;|$)').test(document.cookie || '');
+  }
+  function setSessionHint() {
+    document.cookie = SESSION_HINT + '=1; Path=/; Max-Age=' + SESSION_HINT_MAX_AGE + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  }
+  function clearSessionHint() {
+    document.cookie = SESSION_HINT + '=; Path=/; Max-Age=0; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  }
+
   function showLoginPanel(which) {
     const loginForm = $('#login-form');
     const forgot = $('#forgot-panel');
@@ -1070,6 +1082,7 @@
       return;
     }
     currentUser = user || null;
+    setSessionHint();
     const email = (user && user.email) || 'admin';
     const rawName = (user && user.name) || (email.indexOf('@') > 0 ? email.split('@')[0] : 'Admin');
     const display = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : 'Admin';
@@ -1114,6 +1127,7 @@
   function logout() {
     const finish = () => {
       currentUser = null;
+      clearSessionHint();
       try { sessionStorage.removeItem('as_admin_ui'); localStorage.removeItem('as_admin_ui'); } catch (e) {}
       showLogin();
       toast('You have been signed out.');
@@ -1494,7 +1508,7 @@
     const api = window.ASBackend;
     const setText = (id, val) => { const el = $('#' + id); if (el) el.textContent = val; };
     renderOverviewLeads();
-    if (!api) return;
+    if (!api || !currentUser) return;
     try {
       const data = await api.request('api/admin/analytics');
       analyticsData = data;
@@ -4799,6 +4813,7 @@
 
     // resize charts
     window.addEventListener('resize', debounce(() => {
+      if (!currentUser) return;
       renderTasks();
       redrawCharts();
       if (currentView === 'overview') renderOverview();
@@ -4822,6 +4837,7 @@
   let sessionConfirmInFlight = false;
   async function restoreSession() {
     if (restoringSession || currentUser) return;
+    if (!hasSessionHint()) { showLogin(); return; }
     restoringSession = true;
     const api = window.ASBackend;
     const loginBox = document.querySelector('.login-box');
@@ -4829,17 +4845,18 @@
     if (err) err.classList.remove('show');
     if (loginBox) loginBox.setAttribute('aria-busy', 'true');
     try {
-      if (!api || !api.session) { if (!currentUser) showLogin(); return; }
-      // The session-status helper already reports signed-out and unavailable
-      // states calmly, so one request is enough to settle the auth view.
+      if (!api || !api.session) { clearSessionHint(); showLogin(); return; }
+      const available = await api.available().catch(() => false);
+      if (!available) { showLogin(); return; }
       const session = await api.session().catch(() => null);
       if (currentUser) return;
       if (session && isAllowedAdminRole(session)) {
         enterApp(session, true);
         return;
       }
+      clearSessionHint();
     } catch (e) {
-      // fall through to login
+      clearSessionHint();
     } finally {
       restoringSession = false;
       if (loginBox) loginBox.removeAttribute('aria-busy');
@@ -4870,10 +4887,12 @@
               orig('api/admin/session-status').then((session) => {
                 if (!session || session.signedIn === false) {
                   currentUser = null;
+                  clearSessionHint();
                   showLogin('Your session expired. Please sign in again.');
                 }
               }).catch(() => {
                 currentUser = null;
+                clearSessionHint();
                 showLogin('Your session expired. Please sign in again.');
               }).finally(() => { sessionConfirmInFlight = false; });
             }

@@ -10,6 +10,11 @@
   var api = window.ASBackend;
   if (!api) return;
 
+  var SESSION_HINT = 'as_admin_hint';
+  function hasSessionHint() {
+    return new RegExp('(?:^|;\s*)' + SESSION_HINT + '=1(?:;|$)').test(document.cookie || '');
+  }
+
   var CONTENT = {
     as_testimonials: 'testimonials',
     as_gallery: 'gallery',
@@ -102,6 +107,7 @@
   }
 
   function pull() {
+    if (!hasSessionHint()) return Promise.resolve(false);
     return api.available()
       .then(function (ok) { return ok ? api.content('admin') : null; })
       .then(function (content) {
