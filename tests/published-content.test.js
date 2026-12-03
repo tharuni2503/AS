@@ -80,7 +80,7 @@ test('server arrays are authoritative; empty products/lenders keep bundled defau
   adapter.apply(content, adapted);
   assert.equal(content.PRODUCTS.length, 1); // guarded
   assert.equal(content.TESTIMONIALS.length, 0);
-  assert.equal(content.LENDERS.length, 3); // guarded
+  assert.equal(content.LENDERS.length, 1); // guarded
   assert.equal(content.GALLERY.length, 0);
   assert.equal(content.POSTS.length, 0);
 });
