@@ -48,6 +48,7 @@ const whatsapp = require('./whatsapp');
 const { trimNotificationHistory } = require('./notification-history');
 
 const ROOT = path.join(__dirname, '..');
+const PUBLIC_DIR = fsSync.existsSync(path.join(ROOT, 'site', 'public')) ? path.join(ROOT, 'site', 'public') : ROOT;
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'asfinancialservicesandsolution@gmail.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AS@2026';
@@ -2436,15 +2437,15 @@ app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   if (path.extname(req.path)) return next();
   const name = req.path === '/' ? 'index' : req.path.replace(/\/+$/, '');
-  res.sendFile(path.join(ROOT, name + '.html'), (error) => {
+  res.sendFile(path.join(PUBLIC_DIR, name + '.html'), (error) => {
     if (error) next();
   });
 });
 
-app.use(express.static(ROOT, { dotfiles: 'ignore', extensions: ['html'], etag: true }));
+app.use(express.static(PUBLIC_DIR, { dotfiles: 'ignore', extensions: ['html'], etag: true }));
 
 app.use((req, res) => {
-  res.status(404).sendFile(path.join(ROOT, '404.html'), (error) => {
+  res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html'), (error) => {
     if (error) res.type('text/plain').send('Not found');
   });
 });
