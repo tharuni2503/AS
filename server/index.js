@@ -76,7 +76,18 @@ async function ensureBootstrapUser() {
   const byEmail = (email) => users.find(u => u && String(u.email || '').toLowerCase() === String(email || '').toLowerCase());
 
   // Configured admin already exists.
-  if (byEmail(ADMIN_EMAIL)) return;
+  const existing = byEmail(ADMIN_EMAIL);
+  if (existing) {
+    // If ADMIN_PASSWORD is explicitly provided, keep bootstrap admin in sync with env.
+    if (process.env.ADMIN_PASSWORD) {
+      auth.setPassword(existing, ADMIN_PASSWORD);
+      existing.updatedAt = new Date().toISOString();
+      await store.upsertUser(existing);
+      await auth.revokeAllForEmail(ADMIN_EMAIL);
+      console.log('[auth] Synced admin password from ADMIN_PASSWORD env:', ADMIN_EMAIL);
+    }
+    return;
+  }
 
   // If there is exactly one super_admin user with a legacy email, migrate it to the
   // configured email, preserving role/password. Legacy accounts are cleaned up below.
