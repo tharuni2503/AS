@@ -2,9 +2,9 @@
  * Lightweight static server for the new AS Financial premium frontend.
  * It never contains business logic for lending and never holds API keys.
  * Enquiry submissions and a method-safe, full-parity admin API allowlist are
- * forwarded to the existing secured backend (known deployment origin
- * https://as-financial.vercel.app). Set AS_API_ORIGIN explicitly in production
- * rather than relying on the default. Session cookies and CSRF tokens are passed
+ * forwarded to the configured backend. Set AS_API_ORIGIN explicitly in
+ * production; do not rely on a hardcoded default. Session cookies and CSRF
+ * tokens are passed
  * through; no credentials are stored here. No success is reported unless the
  * backend confirms it.
  *
@@ -20,7 +20,10 @@ const crypto = require('node:crypto');
 
 const PORT = Number(process.env.SITE_PORT || 4173);
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const API_ORIGIN = (process.env.AS_API_ORIGIN || 'https://as-financial.vercel.app').replace(/\/$/, '');
+const API_ORIGIN = (process.env.AS_API_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000')).replace(/\/$/, '');
+if (!API_ORIGIN) {
+  console.warn('[site] AS_API_ORIGIN is not set; /api proxy will be disabled.');
+}
 
 // Client IP handling. Only a configured platform proxy may supply forwarded
 // headers; the API receives a signed IP so a caller cannot spoof its own rate
@@ -180,6 +183,10 @@ async function proxyEnquiry(req, res) {
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   const body = Buffer.concat(chunks);
+  if (!API_ORIGIN) {
+    sendJson(res, 503, { ok: false, error: 'Our enquiry service is temporarily unavailable. Please call or WhatsApp our advisor instead.' });
+    return;
+  }
   try {
     const response = await fetch(`${API_ORIGIN}/api/enquiries`, {
       method: 'POST',
@@ -207,6 +214,10 @@ async function proxyEnquiry(req, res) {
 }
 
 async function proxyHealth(res) {
+  if (!API_ORIGIN) {
+    sendJson(res, 503, { ok: false, service: 'as-financial-premium-site', backend: 'unconfigured' });
+    return;
+  }
   try {
     const response = await fetch(`${API_ORIGIN}/api/health`, {
       headers: { Accept: 'application/json', 'User-Agent': 'AS-Premium-Site/1.0' },
@@ -269,6 +280,10 @@ async function proxyApi(req, res, requestUrl) {
   if (body.length && req.headers['content-type']) headers['content-type'] = req.headers['content-type'];
 
   const upstreamPath = isStatusProbe ? '/api/session' : requestUrl.pathname;
+  if (!API_ORIGIN) {
+    sendJson(res, 503, { error: 'AS_API_ORIGIN is not configured for this server.' });
+    return;
+  }
   try {
     const response = await fetch(`${API_ORIGIN}${upstreamPath}${requestUrl.search}`, {
       method,
