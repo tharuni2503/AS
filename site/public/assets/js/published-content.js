@@ -3,8 +3,9 @@
  * Browser: loaded as a side-effect module before the page modules, exposing
  * window.ASPublishedContent. Node: require()able for isolated adapter tests.
  *
- * The server response is authoritative, including empty arrays. The bundled
- * content.js data is used only when the request fails or returns non-OK.
+ * The server response is authoritative. The bundled content.js data is used
+ * only when the request fails or returns non-OK. As a safety guard, empty
+ * server product/lender arrays do not overwrite bundled defaults.
  */
 (function (root, factory) {
   var api = factory();
@@ -272,9 +273,11 @@
 
   function apply(content, adapted) {
     if (!content) return;
-    if (Array.isArray(adapted.products)) replace(content.PRODUCTS, adapted.products);
+    // Products/lenders: keep bundled defaults if server returns empty, to avoid
+    // blank catalogs on fresh DB deployments. Other collections remain authoritative.
+    if (Array.isArray(adapted.products) && adapted.products.length) replace(content.PRODUCTS, adapted.products);
     if (Array.isArray(adapted.testimonials)) replace(content.TESTIMONIALS, adapted.testimonials);
-    if (Array.isArray(adapted.lenders)) replace(content.LENDERS, adapted.lenders);
+    if (Array.isArray(adapted.lenders) && adapted.lenders.length) replace(content.LENDERS, adapted.lenders);
     if (Array.isArray(adapted.gallery)) replace(content.GALLERY, adapted.gallery);
     if (Array.isArray(adapted.posts)) replace(content.POSTS, adapted.posts);
 
