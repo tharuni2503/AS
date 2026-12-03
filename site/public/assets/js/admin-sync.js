@@ -10,7 +10,7 @@
   var api = window.ASBackend;
   if (!api) return;
 
-  var SESSION_HINT = 'as_admin_hint';
+  var SESSION_HINT = 'as_admin_hint'; // as_admin_hint=1
   function hasSessionHint() {
     return new RegExp('(?:^|;\s*)' + SESSION_HINT + '=1(?:;|$)').test(document.cookie || '');
   }
