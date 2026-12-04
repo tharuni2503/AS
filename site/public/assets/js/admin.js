@@ -4072,6 +4072,7 @@
     const scrim = document.getElementById('sidebar-scrim');
     if (scrim) scrim.classList.add('open');
     setBurgerExpanded(true);
+    if (window.innerWidth <= 1024) document.body.style.overflow = 'hidden';
     const close = $('#sidebar-close');
     if (close) close.focus();
   }
@@ -4082,6 +4083,7 @@
     const scrim = document.getElementById('sidebar-scrim');
     if (scrim) scrim.classList.remove('open');
     setBurgerExpanded(false);
+    if (window.innerWidth <= 1024) document.body.style.overflow = '';
     if (wasOpen && sidebarLastFocus && typeof sidebarLastFocus.focus === 'function') {
       const f = sidebarLastFocus; sidebarLastFocus = null;
       setTimeout(() => { try { f.focus(); } catch (e) {} }, 0);

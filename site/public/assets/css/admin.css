@@ -81,7 +81,7 @@ p { margin: 0; }
 .login-screen {
   display: grid;
   grid-template-columns: 1.05fr .95fr;
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100dvh;
   background: linear-gradient(135deg, #f7f9fc 0%, #eef4fb 48%, #fbf4e4 100%);
 }
 .login-brand {
@@ -235,7 +235,7 @@ p { margin: 0; }
 
 /* ---------- Admin shell ---------- */
 .admin-app {
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100dvh;
   max-width: 100%;
   background: radial-gradient(900px 420px at 100% -10%, rgba(211,168,59,.10), transparent 55%), var(--bg);
 }
@@ -298,7 +298,7 @@ p { margin: 0; }
 .sidebar-user button { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 1px solid rgba(255,255,255,.14); border-radius: 11px; background: rgba(255,255,255,.05); color: #d7e2ef; }
 .sidebar-user button:hover { background: rgba(255,255,255,.12); color: #fff; }
 
-.admin-main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; margin-left: var(--sidebar); }
+.admin-main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; min-height: 100dvh; margin-left: var(--sidebar); }
 .admin-topbar {
   position: sticky;
   top: 0;
@@ -315,8 +315,8 @@ p { margin: 0; }
 }
 .admin-topbar::after { content: ''; position: absolute; right: 28px; bottom: -1px; left: 28px; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(211,168,59,.55), transparent); }
 .admin-burger { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
-.topbar-title { min-width: 0; line-height: 1.15; }
-.topbar-title h2 { overflow-wrap: anywhere; font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-weight: 800; letter-spacing: -.02em; color: var(--navy); line-height: 1.2; }
+.topbar-title { min-width: 0; line-height: 1.15; overflow: hidden; }
+.topbar-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-weight: 800; letter-spacing: -.02em; color: var(--navy); line-height: 1.2; }
 .topbar-title .topbar-greeting { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 55%, var(--gold-deep) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .topbar-title span { display: block; color: var(--muted); font-size: .7rem; }
 .topbar-search { position: relative; width: min(340px, 30vw); min-width: 0; margin-left: auto; }
@@ -909,7 +909,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .topbar-title #topbar-date { display: none; }
   :root { --topbar: 64px; }
   .admin-content { padding: 18px 14px 34px; }
-  .admin-topbar { min-height: var(--topbar); height: auto; flex-wrap: wrap; padding: 9px 14px; }
+  .admin-topbar { min-height: var(--topbar); height: auto; flex-wrap: nowrap; padding: 9px 14px; }
   .topbar-title { flex: 1 1 160px; }
   .topbar-search { display: none; }
   .profile-btn span { display: none; }
