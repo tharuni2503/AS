@@ -496,23 +496,25 @@
 
         <section class="view" id="view-products">
           <div class="page-head">
-            <div><h2>Loan products</h2><p>Rates and limits shown on the public website</p></div>
-            <div class="page-head-actions"><button type="button" class="a-btn a-btn-gold" id="add-product-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add product</button></div>
+            <div>
+              <h2>Loan products</h2>
+              <p>Manage the loan products, rates, and visibility shown on the public website.</p>
+            </div>
+            <div class="page-head-actions">
+              <button type="button" class="a-btn a-btn-gold" id="add-product-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add product</button>
+            </div>
           </div>
           <div class="card">
-            <div class="card-head">
-              <div><h3>Product catalogue</h3><p>Details, visibility and homepage card image are in each product’s Edit action</p></div>
-              <div class="page-head-actions">
-                <button class="a-btn a-btn-light a-btn-sm" id="reset-content-images-btn" type="button">Reset images</button>
-                <div class="search-field" style="flex:1;min-width:220px;max-width:320px">
-                  <label class="sr-only" for="products-search">Search products</label>
-                  <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                  <input type="search" id="products-search" placeholder="Search name, category, rate or tenure..." autocomplete="off">
-                </div>
+            <div class="toolbar">
+              <div class="search-box" style="flex:1;min-width:220px">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <label class="sr-only" for="products-search">Search products</label>
+                <input type="search" id="products-search" placeholder="Search name, category, rate or tenure..." autocomplete="off">
               </div>
+              <button class="a-btn a-btn-light a-btn-sm" id="reset-content-images-btn" type="button">Reset images</button>
             </div>
-            <p class="content-summary" id="products-summary"></p>
-            <p class="content-summary" id="content-images-summary"></p>
+            <p class="content-summary" id="products-summary" style="padding:14px 16px 0"></p>
+            <p class="content-summary" id="content-images-summary" style="padding:0 16px"></p>
             <div class="table-wrap">
               <table class="a-table responsive-cards">
                 <thead><tr><th scope="col">Product</th><th scope="col">Interest rate</th><th scope="col">Max amount</th><th scope="col">Max tenure</th><th scope="col">Leads</th><th scope="col">Visible</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
@@ -524,19 +526,24 @@
 
         <section class="view" id="view-partners">
           <div class="page-head">
-            <div><h2>Bank &amp; NBFC partners</h2><p>Your active lender panel</p></div>
+            <div>
+              <h2>Bank &amp; NBFC partners</h2>
+              <p>Manage your active lender panel, compare key terms, and keep partner details up to date.</p>
+            </div>
             <div class="page-head-actions">
-              <div class="search-field" style="flex:1;min-width:220px;max-width:320px">
-                <label class="sr-only" for="partners-search">Search partners</label>
-                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                <input type="search" id="partners-search" placeholder="Search name, type, product or benefit..." autocomplete="off">
-              </div>
-              <select id="partner-filter" class="a-btn a-btn-light" style="padding:8px 10px" aria-label="Filter partners by type"><option value="">All partner types</option><option>Public sector</option><option>Private bank</option><option>NBFC / HFC</option></select>
               <button type="button" class="a-btn a-btn-gold" id="add-partner-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add partner</button>
             </div>
           </div>
           <div class="card">
-            <p class="content-summary" id="partners-summary"></p>
+            <div class="toolbar">
+              <div class="search-box" style="flex:1;min-width:220px">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <label class="sr-only" for="partners-search">Search partners</label>
+                <input type="search" id="partners-search" placeholder="Search name, type, product or benefit..." autocomplete="off">
+              </div>
+              <select id="partner-filter" aria-label="Filter partners by type"><option value="">All partner types</option><option>Public sector</option><option>Private bank</option><option>NBFC / HFC</option></select>
+            </div>
+            <p class="content-summary" id="partners-summary" style="padding:14px 16px 0"></p>
             <div class="partner-grid-admin" id="partners-grid"></div>
           </div>
         </section>
