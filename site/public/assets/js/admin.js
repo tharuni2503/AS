@@ -1095,7 +1095,8 @@
     $('#topbar-user').textContent = display;
     $('#sidebar-avatar').textContent = initials(display);
     $('#topbar-avatar').textContent = initials(display);
-    $('#greeting-name').textContent = display;
+    const greetingName = $('#greeting-name');
+    if (greetingName) greetingName.textContent = display;
     const d = new Date();
     const hour = d.getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
