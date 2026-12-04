@@ -147,6 +147,20 @@ function profilePills(explode) {
   }).join('');
 }
 
+function observeReveals(node) {
+  if (typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const targets = node.querySelectorAll('[data-reveal]:not(.is-visible)');
+  if (!targets.length) return;
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('is-visible');
+      io.unobserve(entry.target);
+    }
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  targets.forEach((el) => io.observe(el));
+}
+
 function mount(id, html) {
   const node = document.getElementById(id);
   if (node) {
@@ -288,7 +302,7 @@ function initContact() {
   const hint = document.getElementById('contactPhoneHint');
   if (hint) hint.textContent = FORM.phoneHint;
   const faqMount = document.querySelector('[data-contact-faqs]');
-  if (faqMount) faqMount.innerHTML = FAQS.map(faqItem).join('');
+  if (faqMount) { faqMount.innerHTML = FAQS.map(faqItem).join(''); observeReveals(faqMount); }
   const lenderSlug = new URLSearchParams(window.location.search).get('lender');
   if (lenderSlug) {
     const lender = LENDERS.find((item) => item.slug === lenderSlug);
