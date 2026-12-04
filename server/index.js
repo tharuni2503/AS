@@ -529,6 +529,29 @@ app.get('/api/session', asyncRoute(async (req, res) => {
   });
 }));
 
+// Admin session probe: 200 with signedIn flag so the frontend can confirm
+// session state without turning a 401 race into a hard sign-out.
+app.get('/api/admin/session-status', asyncRoute(async (req, res) => {
+  const session = await auth.read(auth.tokenFrom(req));
+  if (!session) {
+    res.json({ signedIn: false });
+    return;
+  }
+  let user = null;
+  if (session.userId && store.findUserById) user = await store.findUserById(session.userId);
+  if (!user && store.findUserByEmail) user = await store.findUserByEmail(session.email);
+  res.json({
+    signedIn: true,
+    sessionId: session.id || null,
+    email: session.email,
+    role: session.role || 'admin',
+    userId: session.userId || (user && user.id) || null,
+    name: user ? (user.name || '') : '',
+    csrfToken: session.csrfToken || '',
+    expiresAt: new Date(session.expiresAt).toISOString()
+  });
+}));
+
 function partnerCategory(type) {
   const t = String(type || '').toLowerCase();
   if (t.includes('public')) return 'psu';

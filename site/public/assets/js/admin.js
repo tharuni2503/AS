@@ -3897,6 +3897,20 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
+  function associateModalLabels(form) {
+    let i = 0;
+    form.querySelectorAll('.a-field').forEach((field) => {
+      const label = field.querySelector('label');
+      const control = field.querySelector('input,select,textarea');
+      if (!label || !control) return;
+      if (control.type === 'hidden') return;
+      if (control.closest('label') === label) return; // already wrapped
+      if (label.htmlFor && document.getElementById(label.htmlFor)) return;
+      if (!control.id) control.id = 'modal-field-' + (++i);
+      label.htmlFor = control.id;
+    });
+  }
+
   function openModal(opts) {
     modalLastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     $('#modal-title').textContent = opts.title || '';
@@ -3909,6 +3923,7 @@
     $('#modal-overlay').classList.add('open');
     document.body.style.overflow = 'hidden';
     const form = $('#modal-form');
+    associateModalLabels(form);
     let submitting = false;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
