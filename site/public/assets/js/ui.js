@@ -189,13 +189,15 @@ function initFooterGroups() {
 }
 
 function initAccordions() {
-  document.querySelectorAll('.accordion__trigger').forEach((trigger) => {
-    trigger.addEventListener('click', () => {
-      const item = trigger.closest('.accordion__item');
-      const open = trigger.getAttribute('aria-expanded') === 'true';
-      trigger.setAttribute('aria-expanded', String(!open));
-      item?.classList.toggle('is-open', !open);
-    });
+  if (document.documentElement.dataset.accordionsBound === '1') return;
+  document.documentElement.dataset.accordionsBound = '1';
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('.accordion__trigger');
+    if (!trigger) return;
+    const item = trigger.closest('.accordion__item');
+    const open = trigger.getAttribute('aria-expanded') === 'true';
+    trigger.setAttribute('aria-expanded', String(!open));
+    item?.classList.toggle('is-open', !open);
   });
 }
 
