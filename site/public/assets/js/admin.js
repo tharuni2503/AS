@@ -1103,7 +1103,8 @@
     const topGreeting = $('#topbar-greeting');
     if (topGreeting) topGreeting.textContent = greeting + ', ' + display;
     if (greetingEl) greetingEl.textContent = greeting;
-    $('#topbar-date').textContent = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const topbarDate = $('#topbar-date');
+    if (topbarDate) topbarDate.textContent = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     $('#last-signin').textContent = 'Today, ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     renderAccount();
     try {
@@ -1231,7 +1232,8 @@
       b.classList.toggle('active', active);
       if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    $('#topbar-title').textContent = VIEW_TITLES[view];
+    const topbarTitle = $('#topbar-title');
+    if (topbarTitle) topbarTitle.textContent = VIEW_TITLES[view];
     if (!skipHash) history.replaceState(null, '', '#' + view);
     closeSidebar();
     renderView(view);
