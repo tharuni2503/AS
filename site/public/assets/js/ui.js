@@ -239,6 +239,7 @@ function lenderCard(lender) {
 // Published content can arrive after the first directory render. Rebuilding
 // must replace, not stack, the filter/search listeners on the same controls.
 const directoryControllers = new WeakMap();
+const directoryInitialized = new WeakSet();
 
 function initDirectory() {
   document.querySelectorAll('[data-directory]').forEach((root) => {
@@ -285,6 +286,11 @@ function initDirectory() {
     let filter = validFilters.includes(requestedFilter) ? requestedFilter : 'all';
     let visible = pageSize;
     let firstApply = true;
+    // Browser form restoration can leave a stale search term after reload.
+    // Clear it only on the first init so a late content refresh preserves
+    // any search the user actively typed.
+    if (search && !directoryInitialized.has(root)) search.value = '';
+    directoryInitialized.add(root);
     tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.filter === filter)));
     const running = new WeakMap();
     const canSettle = isHome

@@ -18,3 +18,10 @@ test('admin has lender management UI', () => {
   assert.match(html,/id="view-partners"/);
   assert.match(html,/Bank &amp; NBFC partners|Lender/i);
 });
+
+test('lender directory resets stale search only on first init', () => {
+  const ui = read('site/public/assets/js/ui.js');
+  assert.match(ui, /const directoryInitialized = new WeakSet\(\);/);
+  assert.match(ui, /if \(search && !directoryInitialized\.has\(root\)\) search\.value = '';/);
+  assert.match(ui, /directoryInitialized\.add\(root\);/);
+});
