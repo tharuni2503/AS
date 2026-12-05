@@ -3051,9 +3051,11 @@ body.page-leaving .page-veil {
     font-size: 0.7rem;
   }
   .assistant-panel {
+    left: 8px;
     right: 8px;
     bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-    width: calc(100vw - 16px);
+    width: auto;
+    max-width: 390px;
     height: min(620px, calc(100svh - 92px - env(safe-area-inset-bottom, 0px)));
   }
   .assistant-panel__close {
