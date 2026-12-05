@@ -65,7 +65,7 @@ function homeLoanCard(product) {
       <h3 class="loan-card__title">${escape(product.title)}</h3>
       <p class="loan-card__summary">${escape(product.description || product.bestFor)}</p>
       <div class="loan-card__foot">
-        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">Explore loan <span aria-hidden="true">→</span></a>
+        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore loan: ${escape(product.title)}">Explore loan <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </article>`;
