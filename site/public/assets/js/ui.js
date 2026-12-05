@@ -226,7 +226,7 @@ function lenderCard(lender) {
         <span class="lender-card__meta-item"><small>Tenure</small><b>${escape(lender.tenure)}</b></span>
       </div>
       <div class="lender-card__actions">
-        <a class="lender-card__details-btn" href="${profileUrl}" aria-label="View the ${escape(lender.name)} lender profile">
+        <a class="lender-card__details-btn" href="${profileUrl}" aria-label="View profile: ${escape(lender.name)}">
           <span class="lender-card__details-label">View profile</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 14 0m-6-6 6 6-6 6"/></svg>
         </a>
