@@ -937,7 +937,13 @@ async function listNotifications(opts = {}) {
   const params = [];
   if (opts.state) { params.push(String(opts.state)); where.push('state = $' + params.length); }
   if (opts.type) { params.push(String(opts.type)); where.push('type = $' + params.length); }
+  if (opts.q) {
+    const term = '%' + String(opts.q).replace(/[%_]/g, '\\$&') + '%';
+    params.push(term);
+    where.push('(title ILIKE $' + params.length + ' OR message ILIKE $' + params.length + ' OR target_id ILIKE $' + params.length + ')');
+  }
   if (opts.pending) where.push("state = 'pending'");
+  if (opts.reminders) where.push("type = 'followup.reminder'");
   if (opts.unread) where.push('read = FALSE');
   const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const countRes = await getPool().query('SELECT COUNT(*)::int AS total FROM notifications ' + whereSql, params);
@@ -957,7 +963,7 @@ async function listNotifications(opts = {}) {
   try {
     const stateRes = await getPool().query(
       "SELECT COUNT(*)::int AS all_count, " +
-      "COUNT(*) FILTER (WHERE state = 'pending')::int AS pending, " +
+      "COUNT(*) FILTER (WHERE type = 'followup.reminder' AND state = 'pending')::int AS pending, " +
       "COUNT(*) FILTER (WHERE state = 'pending' AND read = FALSE)::int AS unread, " +
       "COUNT(*) FILTER (WHERE state = 'acknowledged')::int AS acknowledged, " +
       "COUNT(*) FILTER (WHERE state = 'dismissed')::int AS dismissed, " +

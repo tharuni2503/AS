@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="assets/css/pro-light.css">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261206-flex6">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261206-notifui4">
   <link rel="stylesheet" href="assets/css/admin-premium.css">
   <link rel="stylesheet" href="assets/css/preloader.css" />
 </head>
@@ -252,30 +252,6 @@
             <div class="page-head-actions">
               <button type="button" class="a-btn a-btn-light" data-view-link="leads"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> View enquiries</button>
               <button type="button" class="a-btn a-btn-light" id="refresh-analytics-btn"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg> Refresh</button>
-            </div>
-          </div>
-
-          <div class="card priority-board" aria-label="Today's priorities">
-            <div class="card-head">
-              <div><h3>Start here</h3><p>What needs attention today, in one place</p></div>
-              <span class="kpi-chip flat" id="ov-priority-updated">Live</span>
-            </div>
-            <div class="priority-grid">
-              <button type="button" class="priority-tile" data-view-link="leads">
-                <span class="priority-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
-                <span class="priority-copy"><b id="ov-priority-enquiries">0</b><span>Open enquiries</span></span>
-                <svg class="icon priority-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-              </button>
-              <button type="button" class="priority-tile" data-view-link="followups" data-followup-bucket="overdue">
-                <span class="priority-icon red"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
-                <span class="priority-copy"><b id="ov-priority-overdue">0</b><span>Overdue follow-ups</span></span>
-                <svg class="icon priority-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-              </button>
-              <button type="button" class="priority-tile" data-view-link="followups" data-followup-bucket="today">
-                <span class="priority-icon gold"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
-                <span class="priority-copy"><b id="ov-priority-today">0</b><span>Follow-ups due today</span></span>
-                <svg class="icon priority-arrow" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-              </button>
             </div>
           </div>
 
@@ -665,25 +641,16 @@
 
         <!-- NOTIFICATIONS -->
         <section class="view" id="view-notifications">
-          <div class="page-head">
-            <div><h2>Notifications</h2><p>In-app alerts and enquiry notifications</p></div>
+          <div class="page-head notif-page-head">
+            <div><h2>Notifications</h2><p>Follow-up reminders and enquiry alerts.</p></div>
             <div class="page-head-actions">
               <button type="button" class="a-btn a-btn-light" id="mark-all-notifs-read"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg> Mark all read</button>
-              <button type="button" class="a-btn a-btn-ghost" id="clear-notifs-btn"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg> Reload history</button>
+              <button type="button" class="a-btn a-btn-ghost" id="clear-notifs-btn"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg> Reload</button>
             </div>
           </div>
-          <div class="card">
-            <div class="card-head"><div><h3>Notification feed</h3><p>Pending, acknowledged and dismissed alerts stay in one history</p></div></div>
-            <div class="notif-state-tabs" role="tablist" aria-label="Notification states">
-              <button type="button" class="notif-state-tab active" id="notif-tab-all" data-notif-state="all" role="tab" aria-selected="true" aria-controls="notifications-list">All <span id="notif-tab-count-all">0</span></button>
-              <button type="button" class="notif-state-tab" id="notif-tab-pending" data-notif-state="pending" role="tab" aria-selected="false" aria-controls="notifications-list">Pending <span id="notif-tab-count-pending">0</span></button>
-              <button type="button" class="notif-state-tab" id="notif-tab-unread" data-notif-state="unread" role="tab" aria-selected="false" aria-controls="notifications-list">Unread <span id="notif-tab-count-unread">0</span></button>
-              <button type="button" class="notif-state-tab" id="notif-tab-acknowledged" data-notif-state="acknowledged" role="tab" aria-selected="false" aria-controls="notifications-list">Acknowledged <span id="notif-tab-count-acknowledged">0</span></button>
-              <button type="button" class="notif-state-tab" id="notif-tab-dismissed" data-notif-state="dismissed" role="tab" aria-selected="false" aria-controls="notifications-list">Dismissed <span id="notif-tab-count-dismissed">0</span></button>
-              <button type="button" class="notif-state-tab" id="notif-tab-completed" data-notif-state="completed" role="tab" aria-selected="false" aria-controls="notifications-list">Completed <span id="notif-tab-count-completed">0</span></button>
-              <button type="button" class="notif-state-tab" id="notif-tab-superseded" data-notif-state="superseded" role="tab" aria-selected="false" aria-controls="notifications-list">Superseded <span id="notif-tab-count-superseded">0</span></button>
-            </div>
-            <div class="card-body" id="notifications-list" role="tabpanel" aria-labelledby="notif-tab-all" tabindex="0"></div>
+
+          <div class="card notif-card">
+            <div class="card-body notif-feed" id="notifications-list" tabindex="0"></div>
           </div>
         </section>
 
@@ -903,7 +870,7 @@
   <script src="assets/js/admin-calculators.js" defer></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/date-format.js"></script>
-  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261206-careers32"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script><script src="assets/js/admin-careers.js?v=20261206-careers23"></script><script src="assets/js/admin-notice.js?v=20261206-notice8"></script>
+  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261206-overview2"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script><script src="assets/js/admin-careers.js?v=20261206-careers23"></script><script src="assets/js/admin-notice.js?v=20261206-notice8"></script>
 </body>
 </html>
 

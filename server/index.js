@@ -1445,12 +1445,15 @@ app.get('/api/admin/:collection', requireSession, requireRole('staff', 'admin', 
         const paging = notificationPaging(req.query);
         const stateFilter = validate.text(req.query.state, 20).toLowerCase();
         const unreadFilter = stateFilter === 'unread';
+        const pendingFilter = stateFilter === 'pending';
         const page = await store.listNotifications({
           limit: paging.limit,
           offset: paging.offset,
-          state: unreadFilter ? '' : stateFilter,
+          state: (unreadFilter || pendingFilter) ? '' : stateFilter,
           type: validate.text(req.query.type, 60).toLowerCase(),
-          pending: String(req.query.pending || '') === '1' || unreadFilter,
+          q: validate.text(req.query.q, 120),
+          pending: String(req.query.pending || '') === '1' || unreadFilter || pendingFilter,
+          reminders: pendingFilter,
           unread: unreadFilter
         });
         if (page) {
@@ -1591,12 +1594,22 @@ function applyCollectionRules(collection, item, existing, session) {
 }
 
 /* ------------------------- notification pagination / ownership (H2, H4) */
+// Keep the JSON store's state model identical to the admin UI: "pending" is a
+// follow-up reminder that still needs action, while unread enquiry alerts are
+// "unread". The Postgres path mirrors this in store-pg.js.
 function notificationStateOf(n) {
   const state = String((n && (n.state || (n.legacy && n.legacy.state))) || '').toLowerCase();
   if (n && n.dismissed) return 'dismissed';
   if (n && n.acknowledged) return 'acknowledged';
   if (state === 'dismissed' || state === 'acknowledged' || state === 'completed' || state === 'superseded') return state;
-  return 'pending';
+  if (String((n && n.type) || '') === 'followup.reminder') return 'pending';
+  return n && n.read ? 'read' : 'unread';
+}
+
+function notificationIsUnread(n) {
+  if (!n || n.dismissed || n.acknowledged || n.read) return false;
+  const state = notificationStateOf(n);
+  return state !== 'completed' && state !== 'superseded';
 }
 
 function notificationStateCounts(items) {
@@ -1605,8 +1618,8 @@ function notificationStateCounts(items) {
     if (!n) return;
     const state = notificationStateOf(n);
     counts.all++;
-    if (counts[state] !== undefined) counts[state]++;
-    if (state === 'pending' && !n.read) counts.unread++;
+    if (notificationIsUnread(n)) counts.unread++;
+    if (state !== 'unread' && state !== 'read' && counts[state] !== undefined) counts[state]++;
   });
   return counts;
 }

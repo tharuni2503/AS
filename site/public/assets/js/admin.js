@@ -200,7 +200,6 @@
   let serverContentLoad = null;
   let notificationsLoading = false, notificationsError = '';
   let notificationPage = 1, notificationPageSize = 50, notificationTotal = 0, notificationCounts = null, notificationStateCounts = null;
-  let notificationStateFilter = 'all';
   let analyticsData = null;
   let weeklyReportData = null;
   const selectedLeadIds = new Set();
@@ -553,10 +552,8 @@
     notificationsLoading = true;
     notificationsError = '';
     if (currentView === 'notifications') renderNotifications();
-    // Server-side pagination: fetch one page, not the entire notification history.
-    const stateParam = notificationStateFilter && notificationStateFilter !== 'all'
-      ? '&state=' + encodeURIComponent(notificationStateFilter) : '';
-    return api.request('api/admin/notifications?limit=' + notificationPageSize + '&offset=' + offset + stateParam)
+    // Server-side pagination: fetch one page, not the whole history.
+    return api.request('api/admin/notifications?limit=' + notificationPageSize + '&offset=' + offset)
       .then((data) => {
         const items = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : (data && Array.isArray(data.notifications) ? data.notifications : []));
         if (Array.isArray(items)) {
@@ -1307,9 +1304,9 @@
     renderNotifications();
   }
 
-  function serverPendingCount() {
-    const pending = notificationCounts && Number(notificationCounts.pending);
-    return Number.isFinite(pending) ? Math.max(0, pending) : null;
+  function serverUnreadCount() {
+    const unread = notificationStateCounts && Number(notificationStateCounts.unread);
+    return Number.isFinite(unread) ? Math.max(0, unread) : null;
   }
   function updateCounts() {
     const leadRecordsAll = leads.filter(l => !isCareerEnquiry(l));
@@ -1321,15 +1318,18 @@
       : new Date().toISOString().slice(0, 10);
     const fuDue = leadRecordsAll.filter(l => !l.followUpCompletedAt && l.followUpDate && String(l.followUpDate).slice(0,10) <= todayISO).length;
     const fuEl = $('#nav-followup-count'); if (fuEl) fuEl.textContent = String(fuDue);
-    const visibleNotifs = Array.isArray(notifications) ? notifications.filter(n => n && !n.dismissed) : [];
-    const localPending = visibleNotifs.filter(isPendingReminder).length;
+    const visibleNotifs = presentNotifications().filter(n => n && !n.dismissed);
     const localUnread = visibleNotifs.filter(n => matchesNotificationState(n, 'unread')).length;
-    // The server's pending count is authoritative; the local count is only a
-    // fallback for offline/first paint. The sidebar badge stays in sync.
-    const serverPending = serverPendingCount();
-    const badge = serverPending !== null ? serverPending : (localPending || localUnread);
+    // Count unread alerts for records that are still present. Fall back to the
+    // server count only before the local notification list has loaded.
+    const serverUnread = serverUnreadCount();
+    const badge = notifications.length ? localUnread : (serverUnread || 0);
     const nel = $('#nav-notif-count');
-    if (nel) { nel.textContent = String(badge); nel.style.display = badge ? '' : 'none'; }
+    if (nel) {
+      nel.textContent = String(badge);
+      nel.style.display = badge ? '' : 'none';
+      nel.setAttribute('title', badge ? badge + ' unread notification' + (badge === 1 ? '' : 's') : 'No unread notifications');
+    }
   }
 
   function populateFilters() {
@@ -1363,25 +1363,27 @@
     const inLast30 = (d) => { const t = new Date(d || 0).getTime(); return t >= now - 30 * 864e5; };
     const inPrev30 = (d) => { const t = new Date(d || 0).getTime(); return t >= now - 60 * 864e5 && t < now - 30 * 864e5; };
     const openStatuses = ['New', 'Contacted'];
-    const openLeads = leads.filter(l => openStatuses.includes(leadStatus(l))).length;
-    const acceptedLeadItems = leads.filter(l => hasLeadStatus(l, 'Approved'));
+    // Enquiry KPIs count loan enquiries only; career applications are separate.
+    const leadRecords = leads.filter(l => !isCareerEnquiry(l));
+    const openLeads = leadRecords.filter(l => openStatuses.includes(leadStatus(l))).length;
+    const acceptedLeadItems = leadRecords.filter(l => hasLeadStatus(l, 'Approved'));
     const acceptedLeads = acceptedLeadItems.length;
-    const declinedLeads = leads.filter(l => hasLeadStatus(l, 'Rejected')).length;
-    const newLeads = leads.filter(l => hasLeadStatus(l, 'New')).length;
-    const pipelineValue = leads.reduce((sum, l) => sum + (typeof amountToNumber === 'function' ? amountToNumber(l.amount) : 0), 0);
+    const declinedLeads = leadRecords.filter(l => hasLeadStatus(l, 'Rejected')).length;
+    const newLeads = leadRecords.filter(l => hasLeadStatus(l, 'New')).length;
+    const pipelineValue = leadRecords.reduce((sum, l) => sum + (typeof amountToNumber === 'function' ? amountToNumber(l.amount) : 0), 0);
     setText('ov-open-leads', openLeads);
     setText('ov-accepted-leads', acceptedLeads);
     setText('ov-pipeline-value', typeof compact === 'function' ? compact(pipelineValue) : String(pipelineValue));
 
     // New overview KPIs (real data)
-    const totalEnquiries = leads.length;
-    const last30Enq = leads.filter(l => inLast30(l.createdAt)).length;
-    const prev30Enq = leads.filter(l => inPrev30(l.createdAt)).length;
+    const totalEnquiries = leadRecords.length;
+    const last30Enq = leadRecords.filter(l => inLast30(l.createdAt)).length;
+    const prev30Enq = leadRecords.filter(l => inPrev30(l.createdAt)).length;
     setText('ov-total-enquiries', totalEnquiries);
     setText('ov-enquiries-trend', (pctChange(last30Enq, prev30Enq) >= 0 ? '+' : '') + pctChange(last30Enq, prev30Enq) + '%');
     setChip('ov-enquiries-chip', pctChange(last30Enq, prev30Enq));
 
-    const openShare = leads.length ? Math.round((openLeads / leads.length) * 100) : 0;
+    const openShare = totalEnquiries ? Math.round((openLeads / totalEnquiries) * 100) : 0;
     setText('ov-open-enquiries', openLeads);
     setText('ov-open-share', openShare + '%');
     setChip('ov-open-chip', openShare);
@@ -1389,7 +1391,7 @@
     const last30Accepted = acceptedLeadItems.filter(l => inLast30(l.createdAt)).length;
     const prev30Accepted = acceptedLeadItems.filter(l => inPrev30(l.createdAt)).length;
     const acceptedTrend = pctChange(last30Accepted, prev30Accepted);
-    setText('ov-accepted-enquiries', acceptedLeads.length);
+    setText('ov-accepted-enquiries', acceptedLeads);
     setText('ov-accepted-trend', (acceptedTrend >= 0 ? '+' : '') + acceptedTrend + '%');
     setChip('ov-accepted-chip', acceptedTrend);
 
@@ -1397,29 +1399,28 @@
     const dueIds = new Set();
     const dueTodayIds = new Set();
     const addFollowupDate = (item) => {
-      if (!item || item.followUpCompleted) return;
+      if (!item || item.followUpCompletedAt) return;
       const day = String(item.followUpDate || '').slice(0, 10);
       if (!day) return;
       const id = String(item.id || '');
       if (day <= today) dueIds.add(id);
       if (day === today) dueTodayIds.add(id);
     };
-    (followups || []).forEach(addFollowupDate);
-    leads.forEach(addFollowupDate);
+    leadRecords.forEach(addFollowupDate);
     setText('ov-followups-due', dueIds.size);
     setText('ov-followups-today', dueTodayIds.size);
     setChip('ov-followups-chip', dueTodayIds.size ? 100 : 0);
 
     const pipelineHost = $('#ov-lead-pipeline');
     if (pipelineHost) {
-      const total = Math.max(leads.length, 1);
+      const total = Math.max(leadRecords.length, 1);
       const rows = [
         { label: 'New', count: newLeads, color: '#2b6cb0' },
-        { label: 'Contacted', count: leads.filter(l => hasLeadStatus(l, 'Contacted')).length, color: '#c9a227' },
+        { label: 'Contacted', count: leadRecords.filter(l => hasLeadStatus(l, 'Contacted')).length, color: '#c9a227' },
         { label: 'Approved', count: acceptedLeads, color: '#137a5b' },
         { label: 'Rejected', count: declinedLeads, color: '#b3423a' }
       ];
-      pipelineHost.innerHTML = leads.length ? rows.map(r =>
+      pipelineHost.innerHTML = leadRecords.length ? rows.map(r =>
         '<div class="pipeline-row"><div class="p-top"><span>' + esc(r.label) + '</span><b>' + r.count + '</b></div><div class="pipeline-track"><span style="width:' + Math.round((r.count / total) * 100) + '%;background:' + r.color + '"></span></div></div>'
       ).join('') : '<div class="empty-state" style="padding:18px"><p>No enquiry data yet.</p><button type="button" class="a-btn a-btn-light a-btn-sm" data-view-link="leads">Go to enquiries</button></div>';
     }
@@ -1428,7 +1429,7 @@
     if (urgentHost) {
       const now = Date.now();
       const urgent = [];
-      leads.forEach(l => {
+      leadRecords.forEach(l => {
         const ageHrs = (now - new Date(l.createdAt || 0).getTime()) / 36e5;
         const status = leadStatus(l);
         if (status === 'New') urgent.push({ level: ageHrs > 24 ? 'high' : 'medium', title: 'New enquiry needs contact', detail: (l.name || 'Unknown') + ' · ' + (l.product || 'Enquiry'), time: l.createdAt, id: l.id });
@@ -1447,10 +1448,11 @@
   }
 
   function renderOverviewExtras() {
+    const leadRecords = (leads || []).filter(l => !isCareerEnquiry(l));
     const catCanvas = $('#ov-loan-categories-chart');
     if (catCanvas && typeof drawDonut === 'function') {
       const cats = { Home:0, Car:0, Personal:0, Business:0 };
-      (leads||[]).forEach(l => {
+      leadRecords.forEach(l => {
         const p = String(l.product||'').toLowerCase();
         if (p.includes('home')) cats.Home++;
         else if (p.includes('car') || p.includes('vehicle')) cats.Car++;
@@ -1473,12 +1475,12 @@
     if (lendersHost) {
       const pList = Array.isArray(partners) ? partners : [];
       const counts = {};
-      (leads||[]).forEach(l => { const k=String(l.lender||l.bank||'').trim(); if(k) counts[k]=(counts[k]||0)+1; });
+      leadRecords.forEach(l => { const k=String(l.lender||l.bank||'').trim(); if(k) counts[k]=(counts[k]||0)+1; });
       let rows = pList.map(p => ({ name: p.name||'Lender', logo: p.logo||'', count: counts[p.name]||0 }));
       if (!rows.length) rows = Object.keys(counts).map(k=>({name:k,logo:'',count:counts[k]}));
       rows.sort((a,b)=>b.count-a.count);
       const max = Math.max(...rows.map(r=>r.count), 1);
-      const total = (leads||[]).length || 1;
+      const total = leadRecords.length || 1;
       lendersHost.innerHTML = rows.length ? rows.slice(0,6).map(r=>{
         const pct = Math.round((r.count/total)*100);
         const w = Math.round((r.count/max)*100);
@@ -1488,26 +1490,12 @@
     }
     const recentHost = $('#ov-recent-enquiries');
     if (recentHost) {
-      const recent = (leads||[]).slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,5);
+      const recent = leadRecords.slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,5);
       const badgeCls = (l) => ({New:'b-blue',Contacted:'b-amber',Approved:'b-green',Rejected:'b-red'}[leadStatus(l)]||'b-gray');
       recentHost.innerHTML = recent.length ? recent.map(l =>
         '<tr><td data-label="Customer"><b style="color:var(--navy)">'+esc(l.name||'—')+'</b></td><td data-label="Loan type">'+esc(l.product||l.loanType||'—')+'</td><td data-label="Date">'+esc(timeAgo(l.createdAt))+'</td><td data-label="Status"><span class="badge '+badgeCls(l)+'">'+esc(leadStatus(l))+'</span></td></tr>'
       ).join('') : '<tr><td colspan="4" class="table-empty">No enquiries yet.</td></tr>';
     }
-    renderPriorityBoard();
-  }
-
-  function renderPriorityBoard() {
-    const setText = (id, val) => { const el = $('#' + id); if (el) el.textContent = String(val); };
-    const isoToday = ASDateFormat && ASDateFormat.todayISO ? ASDateFormat.todayISO() : '';
-    const open = (leads || []).filter(l => ['New', 'Contacted', 'In Progress'].includes(leadStatus(l))).length;
-    const pending = (leads || []).filter(l => !l.followUpCompletedAt && l.followUpDate && String(l.followUpDate).slice(0, 10));
-    const overdue = isoToday ? pending.filter(l => String(l.followUpDate).slice(0, 10) < isoToday).length : 0;
-    const today = isoToday ? pending.filter(l => String(l.followUpDate).slice(0, 10) === isoToday).length : 0;
-    setText('ov-priority-enquiries', open);
-    setText('ov-priority-overdue', overdue);
-    setText('ov-priority-today', today);
-    setText('ov-priority-updated', isoToday ? ('As of ' + fmtShort(isoToday)) : 'Live');
   }
 
     async function renderOverview() {
@@ -3697,7 +3685,22 @@
     }
     return notificationState(n) === filter;
   }
-  function reminderBucket(n) { return String((n && n.meta && n.meta.bucket) || ''); }
+  // Only show alerts whose linked record still exists in the current data.
+  // Stale alerts for deleted enquiries/records are kept in the store but hidden.
+  function notificationTargetPresent(n) {
+    const type = String((n && n.targetType) || '');
+    const id = String((n && n.targetId) || '');
+    if (!type || !id) return true;
+    const has = (arr) => (Array.isArray(arr) ? arr : []).some(x => String(x && x.id) === id);
+    if (type === 'enquiry' || type === 'lead') return has(leads);
+    if (type === 'application') return has(applications);
+    if (type === 'customer') return has(customers);
+    if (type === 'task') return has(tasks);
+    return true;
+  }
+  function presentNotifications() {
+    return (Array.isArray(notifications) ? notifications : []).filter(notificationTargetPresent);
+  }
   function notificationPagerHtml() {
     const pages = Math.max(1, Math.ceil(notificationTotal / notificationPageSize));
     if (pages <= 1) return '';
@@ -3707,107 +3710,63 @@
       prev + '<span>Page ' + notificationPage + ' of ' + pages + ' · ' + notificationTotal + ' notifications</span>' + next +
     '</div>';
   }
+  function notificationTypeInfo(n) {
+    const type = String((n && n.type) || '');
+    if (type === 'enquiry.new') return { label: 'New enquiry', icon: 'user', cls: 'type-enquiry' };
+    if (type === 'followup.reminder') return { label: 'Follow-up', icon: 'clock', cls: 'type-followup' };
+    if (type === 'lead.sla') return { label: 'SLA reminder', icon: 'alert', cls: 'type-sla' };
+    return { label: 'Alert', icon: 'bell', cls: 'type-system' };
+  }
+  function notificationRowHtml(n) {
+    const unread = matchesNotificationState(n, 'unread');
+    const state = notificationState(n);
+    const type = notificationTypeInfo(n);
+    const meta = n.meta || {};
+    const when = n.createdAt ? fmtShort(n.createdAt) : '';
+    const relative = n.createdAt ? timeAgo(n.createdAt) : '';
+    const canAcknowledge = n.type === 'followup.reminder' && !n.acknowledged && !n.dismissed && state !== 'completed' && state !== 'superseded';
+    const terminal = state === 'dismissed' || state === 'completed' || state === 'superseded';
+    const openLabel = n.targetType === 'lead' ? 'Open lead' : 'Open enquiry';
+    const readLabel = unread ? 'Mark as read' : 'Mark as unread';
+    const dismissLabel = n.type === 'followup.reminder' ? 'Dismiss reminder' : 'Delete notification';
+    const dismissIcon = n.type === 'followup.reminder' ? 'close' : 'trash';
+    return '<article class="notif-row state-' + esc(state) + ' ' + type.cls + (unread ? ' is-new' : '') + '">' +
+      '<span class="n-icon"><svg class="icon" aria-hidden="true"><use href="#i-' + type.icon + '"></use></svg></span>' +
+      '<div class="notif-row-main">' +
+        '<div class="notif-row-head"><div class="notif-row-title">' +
+          (unread ? '<span class="notif-unread-dot" aria-label="Unread"></span>' : '') +
+          '<b>' + esc(n.title || 'Notification') + '</b>' +
+          '<span class="badge notif-type-badge">' + esc(type.label) + '</span>' +
+        '</div><time' + (n.createdAt ? ' datetime="' + esc(n.createdAt) + '"' : '') + '>' + esc(when) + (relative ? ' ' + esc(relative) : '') + '</time></div>' +
+        '<p class="notif-message">' + esc(n.message || '') + '</p>' +
+        (meta.followUpDate ? '<div class="notif-meta"><span class="notif-chip">Follow-up ' + esc(fmtShort(meta.followUpDate)) + '</span></div>' : '') +
+        '<div class="notif-actions">' +
+          ((n.targetType === 'enquiry' || n.targetType === 'lead') && n.targetId ? '<button class="a-btn a-btn-primary a-btn-sm" data-action="open-notification" data-id="' + esc(n.id) + '">' + openLabel + '</button>' : '') +
+          (canAcknowledge ? '<button class="a-btn a-btn-light a-btn-sm" data-action="ack-notification" data-id="' + esc(n.id) + '">Acknowledge</button>' : '') +
+          (!terminal && !n.dismissed ? '<button class="a-btn a-btn-icon a-btn-ghost a-btn-sm" data-action="toggle-notification" data-id="' + esc(n.id) + '" aria-label="' + readLabel + '" title="' + readLabel + '"><svg class="icon" aria-hidden="true"><use href="#i-' + (unread ? 'check' : 'eye') + '"></use></svg></button>' : '') +
+          (!terminal && !n.dismissed ? '<button class="a-btn a-btn-icon a-btn-ghost a-btn-sm danger" data-action="delete-notification" data-id="' + esc(n.id) + '" aria-label="' + dismissLabel + '" title="' + dismissLabel + '"><svg class="icon" aria-hidden="true"><use href="#i-' + dismissIcon + '"></use></svg></button>' : '') +
+        '</div>' +
+      '</div></article>';
+  }
   function renderNotifications() {
     const host = $('#notifications-list');
-    const all = Array.isArray(notifications) ? notifications.slice().sort((a,b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)) : [];
-    const visible = all; // keep acknowledged/dismissed in history, distinguished in UI
-    const feed = all.filter(n => matchesNotificationState(n, notificationStateFilter));
-    const pendingReminders = all.filter(isPendingReminder);
-    let counts = { overdue:0, today:0, upcoming:0, pending: pendingReminders.length };
-    pendingReminders.forEach(n => { const b = reminderBucket(n); if (counts[b] !== undefined) counts[b]++; });
-    if (notificationCounts && Number.isFinite(Number(notificationCounts.pending))) {
-      counts = {
-        overdue: Number(notificationCounts.overdue) || 0,
-        today: Number(notificationCounts.today) || 0,
-        upcoming: Number(notificationCounts.upcoming) || 0,
-        pending: Number(notificationCounts.pending) || 0
-      };
-    }
-    const localStateCounts = {
-      all: all.length,
-      pending: all.filter(n => notificationState(n) === 'pending').length,
-      unread: all.filter(n => matchesNotificationState(n, 'unread')).length,
-      acknowledged: all.filter(n => notificationState(n) === 'acknowledged').length,
-      dismissed: all.filter(n => notificationState(n) === 'dismissed').length,
-      completed: all.filter(n => notificationState(n) === 'completed').length,
-      superseded: all.filter(n => notificationState(n) === 'superseded').length
-    };
-    // Counts describe the whole server history, not just the current page.
-    // Fall back to local counts only when a server response is unavailable.
-    const stateCounts = Object.assign({}, localStateCounts, notificationStateCounts || {});
-    const panel = $('#notifications-list');
-    if (panel) panel.setAttribute('aria-labelledby', 'notif-tab-' + notificationStateFilter);
-    $$('.notif-state-tab').forEach(tab => {
-      const active = tab.dataset.notifState === notificationStateFilter;
-      tab.classList.toggle('active', active);
-      tab.setAttribute('aria-selected', active ? 'true' : 'false');
-      const countEl = $('#notif-tab-count-' + tab.dataset.notifState);
-      if (countEl) countEl.textContent = String(stateCounts[tab.dataset.notifState] || 0);
-    });
-    const navNotif = $('#nav-notif-count');
-    if (navNotif) {
-      navNotif.textContent = String(counts.pending || 0);
-      navNotif.style.display = counts.pending ? '' : 'none';
-    }
-
+    const feed = presentNotifications()
+      .slice()
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
     if (!host) return;
     if (notificationsError) {
       host.innerHTML = '<div class="feed-state error-state"><svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg><h3>Could not load notifications</h3><p>' + esc(notificationsError) + '</p><button class="a-btn a-btn-light a-btn-sm" data-action="refresh-notifications">Retry</button></div>';
       return;
     }
     if (notificationsLoading) {
-      host.innerHTML = '<div class="feed-state loading-state"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><h3>Loading notifications</h3><p>Fetching the latest notification history\u2026</p></div>';
+      host.innerHTML = '<div class="feed-state loading-state"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><h3>Loading notifications</h3><p>Fetching the latest notifications\u2026</p></div>';
       return;
     }
-    const summary = '<div class="fu-stats" style="margin-bottom:14px">' +
-      '<div class="mini-stat"><b>' + counts.overdue + '</b><span>Overdue</span></div>' +
-      '<div class="mini-stat"><b>' + counts.today + '</b><span>Today</span></div>' +
-      '<div class="mini-stat"><b>' + counts.upcoming + '</b><span>Upcoming (7 days)</span></div>' +
-      '<div class="mini-stat"><b>' + counts.pending + '</b><span>Pending reminders</span></div>' +
-    '</div>';
     if (!feed.length) {
-      const emptyTitle = notificationStateFilter === 'all' ? 'No notifications' : 'No ' + notificationStateFilter + ' notifications';
-      const emptyCopy = notificationStateFilter === 'all'
-        ? 'Follow-up reminders and alerts will appear here.'
-        : 'Nothing matches this state on the current page. Acknowledged and dismissed history is kept.';
-      host.innerHTML = summary + '<div class="feed-state"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><h3>' + esc(emptyTitle) + '</h3><p>' + esc(emptyCopy) + '</p></div>';
+      host.innerHTML = '<div class="feed-state"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><h3>No notifications</h3><p>Follow-up reminders and enquiry alerts will appear here.</p></div>';
       return;
     }
-    host.innerHTML = summary + feed.map(n => {
-      const unread = !n.read;
-      const pending = isPendingReminder(n);
-      const state = notificationState(n);
-      const when = n.createdAt ? (fmtShort(n.createdAt) + ' \u00b7 ' + timeAgo(n.createdAt)) : '';
-      const meta = n.meta || {};
-      const fuDate = meta.followUpDate ? fmtShort(meta.followUpDate) : '';
-      const bucket = reminderBucket(n);
-      const bucketLabel = bucket === 'overdue' ? 'Overdue' : bucket === 'today' ? 'Today' : bucket === 'upcoming' ? 'Upcoming' : '';
-      const bucketClass = bucket === 'overdue' ? 'badge-rejected' : bucket === 'today' ? 'badge-medium' : bucket === 'upcoming' ? 'badge-contacted' : 'badge-low';
-      const stateLabels = { pending: 'Pending', acknowledged: 'Acknowledged', dismissed: 'Dismissed', completed: 'Completed', superseded: 'Superseded', unread: 'Unread', read: 'Read' };
-      const stateLabel = stateLabels[state] || '';
-      const metaLine = [
-        n.targetId ? 'Ref: ' + esc(n.targetId) : '',
-        fuDate ? 'Follow-up: ' + esc(fuDate) : '',
-        meta.enquiryStatus ? 'Status: ' + esc(meta.enquiryStatus) : ''
-      ].filter(Boolean).join(' \u00b7 ');
-      const canAcknowledge = n.type === 'followup.reminder' && !n.acknowledged && !n.dismissed && state !== 'completed' && state !== 'superseded';
-      const isNew = state === 'pending' || (state === 'unread' && !n.read);
-      return '<div class="notif-row state-' + esc(state) + (isNew ? ' is-new' : '') + '">' +
-        '<span class="n-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bell"></use></svg></span>' +
-        '<div>' +
-          '<div class="notif-row-head"><div><b>' + esc(n.title || 'Notification') + '</b>' +
-            '<div class="notif-badges">' + (bucketLabel ? '<span class="badge ' + bucketClass + '">' + esc(bucketLabel) + '</span>' : '') + (stateLabel ? '<span class="badge badge-state-' + esc(state) + '">' + esc(stateLabel) + '</span>' : '') + '</div>' +
-          '</div><time>' + esc(when) + '</time></div>' +
-          '<p class="notif-message">' + esc(n.message || '') + '</p>' +
-          (metaLine ? '<div class="notif-meta">' + metaLine + '</div>' : '') +
-          '<div class="notif-actions">' +
-            ((n.targetType === 'enquiry' || n.targetType === 'lead') && n.targetId ? '<button class="a-btn a-btn-light a-btn-sm" data-action="open-notification" data-id="' + esc(n.id) + '">Open enquiry</button>' : '') +
-            (canAcknowledge ? '<button class="a-btn a-btn-light a-btn-sm" data-action="ack-notification" data-id="' + esc(n.id) + '">Acknowledge</button>' : '') +
-            (!n.dismissed ? '<button class="a-btn a-btn-light a-btn-sm" data-action="toggle-notification" data-id="' + esc(n.id) + '">' + (unread ? 'Mark read' : 'Mark unread') + '</button>' : '') +
-            (!n.dismissed ? '<button class="a-btn a-btn-ghost a-btn-sm danger" data-action="delete-notification" data-id="' + esc(n.id) + '">Dismiss</button>' : '') +
-          '</div>' +
-        '</div></div>';
-    }).join('') + notificationPagerHtml();
+    host.innerHTML = '<div class="notif-list">' + feed.map(notificationRowHtml).join('') + '</div>' + notificationPagerHtml();
   }
 
   /* ---------------------------------------------------------------- reports */
@@ -4496,25 +4455,9 @@
     });
     const clearNotifsBtn = $('#clear-notifs-btn');
     if (clearNotifsBtn) clearNotifsBtn.addEventListener('click', () => {
-      notificationStateFilter = 'all';
       syncNotifications(1);
-      toast('Notification history reloaded.');
+      toast('Notifications reloaded.');
     });
-    $$('.notif-state-tab').forEach(tab => tab.addEventListener('click', () => {
-      notificationStateFilter = tab.dataset.notifState || 'all';
-      renderNotifications();
-      syncNotifications(1);
-    }));
-    const notifTabs = $$('.notif-state-tab');
-    notifTabs.forEach((tab, i) => tab.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
-      e.preventDefault();
-      const next = e.key === 'Home' ? 0
-        : e.key === 'End' ? notifTabs.length - 1
-        : (i + (e.key === 'ArrowRight' ? 1 : -1) + notifTabs.length) % notifTabs.length;
-      notifTabs[next].focus();
-      notifTabs[next].click();
-    }));
 
     // exports
     $('#export-leads-btn').addEventListener('click', exportLeads);
