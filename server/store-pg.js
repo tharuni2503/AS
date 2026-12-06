@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const SECTIONS = ['testimonials', 'gallery', 'posts', 'lenders'];
+const SECTIONS = ['testimonials', 'gallery', 'posts', 'jobs', 'lenders'];
 const ADMIN_COLLECTIONS = ['leads', 'applications', 'products', 'partners', 'tasks', 'customers', 'documents', 'notifications'];
 const MAX_ENQUIRIES = 2000;
 const MAX_AUDIT = 2000;
@@ -96,7 +96,7 @@ async function migrate() {
 }
 
 function emptyContent() {
-  return { testimonials: [], gallery: [], posts: [], lenders: [], images: {} };
+  return { testimonials: [], gallery: [], posts: [], jobs: [], lenders: [], images: {}, notice: [] };
 }
 
 function emptyAdmin() {
@@ -154,6 +154,10 @@ async function content() {
   res.rows.forEach((row) => {
     if (row.key === 'images' && row.value && typeof row.value === 'object' && !Array.isArray(row.value)) {
       out.images = row.value;
+    } else if (row.key === 'notice' && Array.isArray(row.value)) {
+      out.notice = row.value;
+    } else if (row.key === 'notice' && row.value && typeof row.value === 'object') {
+      out.notice = [Object.assign({ enabled:false,title:'',message:'',image:'',buttonText:'',buttonHref:'',showOnce:true }, row.value)];
     } else if (SECTIONS.includes(row.key) && Array.isArray(row.value)) {
       out[row.key] = row.value;
     }
@@ -162,7 +166,7 @@ async function content() {
 }
 
 async function setSection(section, value) {
-  if (!SECTIONS.includes(section) && section !== 'images') {
+  if (!SECTIONS.includes(section) && section !== 'images' && section !== 'notice') {
     throw new Error('Unknown content section: ' + section);
   }
   await getPool().query(
@@ -708,12 +712,16 @@ async function stats() {
     auditCount = (ar.rows[0] && ar.rows[0].n) || 0;
   } catch (e) { /* table may not exist yet */ }
   const publishedTestimonials = c.testimonials.filter((item) => item && item.published).length;
+  const jobs = Array.isArray(c.jobs) ? c.jobs : [];
+  const publishedJobs = jobs.filter((item) => item && item.published && item.active !== false).length;
   const row = eq.rows[0] || { total: 0, unread: 0 };
   return {
     testimonials: c.testimonials.length,
     publishedTestimonials,
     gallery: c.gallery.length,
     posts: c.posts.length,
+    jobs: jobs.length,
+    publishedJobs,
     images: Object.keys(c.images || {}).length,
     enquiries: row.total || 0,
     unreadEnquiries: row.unread || 0,

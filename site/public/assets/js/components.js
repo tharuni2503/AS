@@ -17,7 +17,7 @@ const NAV = [
     label: 'Loan products', href: 'loans.html', key: 'loans',
     menu: [
       { label: 'All loan products', href: 'loans.html' },
-      ...PRODUCTS.slice(0, 4).map((product) => ({
+      ...PRODUCTS.map((product) => ({
         label: product.shortTitle, href: `loan-detail.html?product=${product.slug}`
       }))
     ]
@@ -42,6 +42,7 @@ const NAV = [
     ]
   },
   { label: 'About', href: 'about.html', key: 'about' },
+  { label: 'Careers', href: 'careers.html', key: 'careers' },
   { label: 'Contact', href: 'contact.html', key: 'contact' },
   { label: 'Admin', href: 'admin.html', key: 'admin' }
 ];
@@ -158,7 +159,7 @@ function footer() {
           <li><a href="calculators.html">Calculators</a></li><li><a href="guides.html">Guides &amp; insights</a></li><li><a href="exploded.html">How it connects</a></li>
         </ul></details>
         <details class="site-footer__group" open><summary><h3>Company</h3></summary><ul>
-          <li><a href="about.html">About us</a></li><li><a href="contact.html">Contact</a></li>
+          <li><a href="about.html">About us</a></li><li><a href="careers.html">Careers</a></li><li><a href="contact.html">Contact</a></li>
           <li><a href="admin.html">Admin</a></li>
           <li><a href="privacy-policy.html">Privacy policy</a></li><li><a href="terms-of-use.html">Terms of use</a></li>
         </ul></details>

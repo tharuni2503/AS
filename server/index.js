@@ -651,8 +651,12 @@ app.get('/api/content', asyncRoute(async (req, res) => {
   const testimonials = Array.isArray(content.testimonials) ? content.testimonials : [];
   const gallery = Array.isArray(content.gallery) ? content.gallery : [];
   const posts = Array.isArray(content.posts) ? content.posts : [];
+  const jobs = Array.isArray(content.jobs) ? content.jobs : [];
   const images = content.images && typeof content.images === 'object' && !Array.isArray(content.images) ? content.images : {};
+  const noticeRaw = content.notice;
+  const notice = Array.isArray(noticeRaw) ? noticeRaw : (noticeRaw && typeof noticeRaw === 'object' ? [noticeRaw] : []);
   const publicLenders = admin ? lenders : lenders.filter((item) => item && item.active !== false && item.published !== false);
+  const publicJobs = admin ? jobs : jobs.filter((item) => item && item.published && item.active !== false);
 
   res.json({
     scope: admin ? 'admin' : 'public',
@@ -663,6 +667,7 @@ app.get('/api/content', asyncRoute(async (req, res) => {
       testimonials: testimonials.filter((item) => item && item.published).length,
       gallery: gallery.length,
       posts: posts.filter((item) => item && item.published).length,
+      jobs: publicJobs.length,
       lenders: publicLenders.length,
       products: visibleProducts.length,
       images: Object.keys(images).length
@@ -671,14 +676,17 @@ app.get('/api/content', asyncRoute(async (req, res) => {
       draftCounts: {
         testimonials: testimonials.filter((item) => item && !item.published).length,
         posts: posts.filter((item) => item && !item.published).length,
+        jobs: jobs.filter((item) => item && (!item.published || item.active === false)).length,
         products: allProducts.filter((item) => item && (item.visible === false || item.published === false)).length
       }
     } : {}),
     testimonials: admin ? testimonials : testimonials.filter((item) => item && item.published),
     gallery,
     posts: admin ? posts : posts.filter((item) => item && item.published),
+    jobs: publicJobs,
     lenders: publicLenders,
     images,
+    notice,
     products: admin ? allProducts : visibleProducts
   });
 }));

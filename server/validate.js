@@ -99,6 +99,27 @@ function post(item, index) {
   };
 }
 
+function job(item, index) {
+  if (!item || typeof item !== 'object') throw new HttpError(400, 'Invalid job entry.');
+  const title = text(item.title, 140, { required: true, label: 'job title' });
+  return {
+    id: text(item.id, 40) || 'JOB-' + (index + 1),
+    title,
+    department: text(item.department, 80),
+    type: text(item.type, 60) || 'Full-time',
+    location: text(item.location, 120) || 'Hyderabad, Telangana',
+    experience: text(item.experience, 80),
+    summary: text(item.summary, 500),
+    responsibilities: lenderStrings(item.responsibilities, 10, 200, 'job responsibilities'),
+    requirements: lenderStrings(item.requirements, 10, 200, 'job requirements'),
+    applyEmail: text(item.applyEmail, 254),
+    applyPhone: text(item.applyPhone, 40),
+    active: lenderFlag(item.active),
+    published: lenderFlag(item.published),
+    order: Math.max(0, Math.min(10000, Math.floor(Number(item.order) || (index + 1))))
+  };
+}
+
 function lenderFlag(value) {
   return !(value === false || value === 'false' || value === 0 || value === '0');
 }
@@ -178,6 +199,28 @@ function images(value) {
   return out;
 }
 
+function noticeItem(item, index) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new HttpError(400, 'Invalid notice entry.');
+  const img = text(item.image || item.src, MAX_DATA_SRC + 32);
+  return {
+    id: text(item.id, 40) || 'NTC-' + (index + 1),
+    enabled: Boolean(item.enabled),
+    title: text(item.title, 140),
+    message: text(item.message, 1000),
+    image: img ? source(img) : '',
+    buttonText: text(item.buttonText, 60),
+    buttonHref: text(item.buttonHref, 300),
+    showOnce: item.showOnce !== false,
+    order: Math.max(0, Math.min(10000, Math.floor(Number(item.order) || (index + 1))))
+  };
+}
+
+function notice(value) {
+  // Backward compat: accept single object
+  if (value && typeof value === 'object' && !Array.isArray(value)) return [noticeItem(value, 0)];
+  return list(value, 20, 'notices').map(noticeItem);
+}
+
 function content(section, payload) {
   switch (section) {
     case 'testimonials':
@@ -186,10 +229,14 @@ function content(section, payload) {
       return list(payload, 40, 'posters').map(galleryItem);
     case 'posts':
       return list(payload, 60, 'posts').map(post);
+    case 'jobs':
+      return list(payload, 60, 'jobs').map(job);
     case 'lenders':
       return list(payload, MAX_LENDERS, 'lenders').map(lender);
     case 'images':
       return images(payload);
+    case 'notice':
+      return notice(payload);
     default:
       throw new HttpError(404, 'Unknown content section.');
   }
@@ -211,7 +258,9 @@ function enquiry(payload) {
   const email = text(payload.email, 120);
   if (email && !EMAIL.test(email)) throw new HttpError(400, 'Please enter a valid email address.');
 
-  const product = text(payload.product, 80, { required: true, label: 'loan type' });
+  const enquiryType = text(payload.enquiryType || payload.type, 20).toLowerCase() === 'career' ? 'career' : 'loan';
+  const product = text(payload.product, 80, { required: enquiryType !== 'career', label: enquiryType === 'career' ? 'role' : 'loan type' });
+  const position = text(payload.position || payload.role, 120);
   const amount = text(payload.amount, 40);
   // Keep human-readable choices from the contact form (for example "Not sure yet"
   // and "₹5 – 10 Lakh") valid while still excluding markup and unsafe characters.
@@ -227,16 +276,18 @@ function enquiry(payload) {
   const submissionId = text(payload.submissionId, 80).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
 
   return {
+    enquiryType,
     name,
     phone,
     email,
-    product: product || 'General enquiry',
-    amount,
-    income: text(payload.income, 40),
-    employment: text(payload.employment, 60),
+    product: enquiryType === 'career' ? (product || position || 'Career application') : (product || 'General enquiry'),
+    position: enquiryType === 'career' ? (position || product) : '',
+    amount: enquiryType === 'career' ? '' : amount,
+    income: enquiryType === 'career' ? '' : text(payload.income, 40),
+    employment: enquiryType === 'career' ? '' : text(payload.employment, 60),
     city: text(payload.city, 60),
     message: text(payload.message, 2000),
-    source: text(payload.source, 60) || 'Website form',
+    source: text(payload.source, 60) || (enquiryType === 'career' ? 'Career page' : 'Website form'),
     consent: true,
     consentAt: new Date().toISOString(),
     submissionId
@@ -268,7 +319,7 @@ function enquiryPatch(payload) {
     if (email && !EMAIL.test(email)) throw new HttpError(400, 'Please enter a valid email address.');
     out.email = email;
   }
-  ['city', 'income', 'employment', 'source', 'note', 'priority', 'owner', 'status', 'submissionId'].forEach((key) => {
+  ['city', 'income', 'employment', 'source', 'note', 'priority', 'owner', 'assignedTo', 'status', 'submissionId'].forEach((key) => {
     if (has(key)) out[key] = text(payload[key], key === 'message' ? 2000 : (key === 'note' ? 1000 : 120), { label: key });
   });
   if (has('product')) out.product = text(payload.product, 80, { required: true, label: 'loan type' });

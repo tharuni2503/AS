@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="assets/css/pro-light.css">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261202-review-ui5">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261206-flex6">
   <link rel="stylesheet" href="assets/css/admin-premium.css">
   <link rel="stylesheet" href="assets/css/preloader.css" />
 </head>
@@ -187,6 +187,8 @@
         <button type="button" class="sidebar-link" data-view="content"><svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg> Client reviews</button>
         <button type="button" class="sidebar-link" data-view="partners"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg> Lenders &amp; partners</button>
         <button type="button" class="sidebar-link" data-view="products"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg> Loan products</button>
+        <button type="button" class="sidebar-link" id="sidebar-careers-link" data-view="careers"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Careers</button>
+        <button type="button" class="sidebar-link" id="sidebar-notice-link" data-view="notice"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg> Homepage popup</button>
 
         <div class="sidebar-label">System</div>
         <button type="button" class="sidebar-link" data-view="audit"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Activity &amp; Security</button>
@@ -410,7 +412,7 @@
             </div>
             <div class="table-wrap">
               <table class="a-table responsive-cards enquiry-table">
-                <thead><tr><th scope="col" class="select-col"><span class="sr-only">Select</span></th><th scope="col">Full name</th><th scope="col">Mobile number</th><th scope="col">Email address</th><th scope="col">Product of interest</th><th scope="col">Loan amount</th><th scope="col">Employment profile</th><th scope="col">City</th><th scope="col">Anything else we should know?</th><th scope="col">Consent</th><th scope="col">Source</th><th scope="col">Submission ID</th><th scope="col">Received</th><th scope="col">Status</th><th scope="col">Priority</th><th scope="col">Next follow-up</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
+                <thead><tr><th scope="col" class="select-col"><span class="sr-only">Select</span></th><th scope="col">Applicant</th><th scope="col">Product</th><th scope="col">Contact</th><th scope="col">Assigned to</th><th scope="col">Next follow-up</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
                 <tbody id="leads-body"></tbody>
               </table>
             </div>
@@ -590,6 +592,73 @@
                 </div>
               </div>
               <div class="content-list published-list" id="testimonials-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CAREERS -->
+        <section class="view" id="view-careers">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">Website</p>
+              <h2>Careers</h2>
+              <p class="muted" id="careers-admin-subtitle">Manage job openings and review career applications from the website.</p>
+            </div>
+            <div class="page-head-actions">
+              <button type="button" class="a-btn a-btn-light" id="jobs-admin-refresh">Refresh</button>
+              <button type="button" class="a-btn a-btn-primary" id="careers-admin-add-btn">+ Add job opening</button>
+            </div>
+          </div>
+
+          <div class="card" id="jobs-admin-panel" style="margin-bottom:18px">
+            <div class="card-head">
+              <div>
+                <h3>Job openings</h3>
+                <p class="muted" id="jobs-admin-summary">Manage career vacancies shown on the careers page.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="jobs-admin-list" style="display:grid;gap:12px"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Job applications</h3>
+                <p class="muted">Recent career enquiries submitted from the website.</p>
+              </div>
+              <span class="muted" id="jobs-admin-apps-summary"></span>
+            </div>
+            <div class="card-body">
+              <div id="jobs-admin-apps" style="display:grid;gap:10px"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- NOTICE -->
+        <section class="view" id="view-notice">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">Website</p>
+              <h2>Homepage popups</h2>
+              <p class="muted">Manage homepage popup images/content. Customers can close them.</p>
+            </div>
+            <div class="page-head-actions">
+              <button type="button" class="a-btn a-btn-light" id="notice-admin-refresh">Refresh</button>
+              <button type="button" class="a-btn a-btn-primary" id="notice-admin-add">+ Add popup</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Popups</h3>
+                <p class="muted" id="notice-admin-status">Add, edit, enable/disable, or delete popups.</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="notice-admin-list" style="display:grid;gap:12px"></div>
             </div>
           </div>
         </section>
@@ -834,7 +903,7 @@
   <script src="assets/js/admin-calculators.js" defer></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/date-format.js"></script>
-  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261202-review-ui3"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script>
+  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261206-careers32"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script><script src="assets/js/admin-careers.js?v=20261206-careers23"></script><script src="assets/js/admin-notice.js?v=20261206-notice8"></script>
 </body>
 </html>
 

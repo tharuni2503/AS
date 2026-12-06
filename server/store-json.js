@@ -17,14 +17,14 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const TMP_FILE = path.join(DATA_DIR, 'db.tmp.json');
 const BACKUP_FILE = path.join(DATA_DIR, 'db.backup.json');
 
-const SECTIONS = ['testimonials', 'gallery', 'posts', 'lenders'];
+const SECTIONS = ['testimonials', 'gallery', 'posts', 'jobs', 'lenders'];
 const ADMIN_COLLECTIONS = ['leads', 'applications', 'products', 'partners', 'tasks', 'customers', 'documents', 'notifications'];
 const MAX_ENQUIRIES = 2000;
 const MAX_AUDIT = 2000;
 const MAX_ANALYTICS_EVENTS = 5000;
 
 function emptyContent() {
-  return { testimonials: [], gallery: [], posts: [], lenders: [], images: {} };
+  return { testimonials: [], gallery: [], posts: [], jobs: [], lenders: [], images: {}, notice: [] };
 }
 
 function emptyAdmin() {
@@ -62,6 +62,11 @@ function normalise(parsed) {
   });
   if (source.images && typeof source.images === 'object' && !Array.isArray(source.images)) {
     content.images = source.images;
+  }
+  if (Array.isArray(source.notice)) {
+    content.notice = source.notice;
+  } else if (source.notice && typeof source.notice === 'object') {
+    content.notice = [Object.assign({ enabled:false,title:'',message:'',image:'',buttonText:'',buttonHref:'',showOnce:true }, source.notice)];
   }
 
   ADMIN_COLLECTIONS.forEach((key) => {
@@ -135,7 +140,7 @@ async function content() {
 }
 
 async function setSection(section, value) {
-  if (!SECTIONS.includes(section) && section !== 'images') {
+  if (!SECTIONS.includes(section) && section !== 'images' && section !== 'notice') {
     throw new Error('Unknown content section: ' + section);
   }
   db.content[section] = value;
@@ -436,12 +441,16 @@ async function getAnalytics() {
 }
 
 async function stats() {
+  if (!Array.isArray(db.content.jobs)) db.content.jobs = [];
   const publishedTestimonials = db.content.testimonials.filter((item) => item && item.published).length;
+  const publishedJobs = db.content.jobs.filter((item) => item && item.published && item.active !== false).length;
   return {
     testimonials: db.content.testimonials.length,
     publishedTestimonials,
     gallery: db.content.gallery.length,
     posts: db.content.posts.length,
+    jobs: db.content.jobs.length,
+    publishedJobs,
     images: Object.keys(db.content.images).length,
     enquiries: db.enquiries.length,
     unreadEnquiries: db.enquiries.filter((item) => item && !item.handled).length,

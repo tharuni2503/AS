@@ -469,10 +469,18 @@ function enquiryFieldMessage(control) {
       const amount = cleanEnquiryValue(value, rules.amount.maxLength);
       return amount && !rules.amount.pattern.test(amount) ? rules.amount.message : '';
     }
+    case 'position': {
+      const position = cleanEnquiryValue(value, 120);
+      if (control.required && position.length < 2) return 'Please enter the role you are applying for.';
+      return '';
+    }
     case 'consent':
       return isChecked ? '' : rules.consent.message;
-    default:
+    default: {
+      const v = cleanEnquiryValue(value, 200);
+      if (control.required && !v) return 'This field is required.';
       return '';
+    }
   }
 }
 
@@ -549,17 +557,22 @@ function initForms() {
 
       const rules = FORM.validation;
       const get = (name) => (form.elements[name] ? form.elements[name].value : '');
+      const enquiryType = cleanEnquiryValue(get('enquiryType'), 20).toLowerCase() === 'career' ? 'career' : 'loan';
       const payload = {
+        enquiryType,
         name: cleanEnquiryValue(get('name'), rules.name.maxLength),
         phone: String(get('phone') || '').replace(rules.phone.digitsOnlyPattern, '').slice(0, rules.phone.maxLength),
         email: cleanEnquiryValue(get('email'), rules.email.maxLength),
-        product: cleanEnquiryValue(get('product'), rules.product.maxLength) || rules.product.fallback,
+        product: enquiryType === 'career'
+          ? (cleanEnquiryValue(get('position'), 120) || cleanEnquiryValue(get('product'), rules.product.maxLength) || 'Career application')
+          : (cleanEnquiryValue(get('product'), rules.product.maxLength) || rules.product.fallback),
+        position: cleanEnquiryValue(get('position'), 120),
         amount: cleanEnquiryValue(get('amount'), rules.amount.maxLength) || 'Not sure yet',
         employment: cleanEnquiryValue(get('employment'), rules.employment.maxLength),
         city: cleanEnquiryValue(get('city'), rules.city.maxLength) || 'Hyderabad',
         message: cleanEnquiryValue(get('message'), rules.message.maxLength),
         consent: true,
-        source: 'Premium website',
+        source: enquiryType === 'career' ? 'Careers page' : 'Premium website',
         website: '',
         turnstileToken: token,
         submissionId: 'SUB-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 10).toUpperCase()

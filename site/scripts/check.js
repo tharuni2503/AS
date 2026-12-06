@@ -189,7 +189,7 @@ function checkAdmin() {
   assert.match(backendJs, /localStorage\.removeItem\(TOKEN_KEY\)/, 'Legacy token cleanup missing');
   assert.ok(!/(demo@example|admin123|password123|test@test)/i.test(`${html}\n${client}`), 'Demo credential found in admin files');
 
-  ['Full name', 'Mobile number', 'Email address', 'Product of interest', 'Loan amount', 'Employment profile', 'City', 'Anything else we should know?', 'Consent', 'Source', 'Submission ID', 'Received'].forEach((label) => {
+  ['Applicant', 'Product', 'Contact', 'Assigned to', 'Next follow-up', 'Priority', 'Status'].forEach((label) => {
     assert.ok(html.includes(`>${label}<`), `Enquiry list is missing the ${label} column`);
     assert.ok(js.includes(label), `Enquiry details are missing the ${label} field`);
   });

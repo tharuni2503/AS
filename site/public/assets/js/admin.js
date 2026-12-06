@@ -477,7 +477,8 @@
       employment: e.employment || '',
       status: status,
       priority: e.priority || 'Medium',
-      owner: e.owner || 'Admin',
+      assignedTo: e.assignedTo || e.owner || '',
+      owner: e.assignedTo || e.owner || 'Admin',
       message: e.message || '',
       followUpDate: toISODate(e.followUpDate),
       lastContactedAt: toISODate(e.lastContactedAt),
@@ -1120,7 +1121,8 @@
     // Published reviews and card images are server-owned when the API is
     // reachable. Load them before the admin can change selection state.
     loadServerContentState();
-    setView('overview', true);
+    const initialView = VIEW_TITLES[location.hash.replace('#', '')] ? location.hash.replace('#', '') : 'overview';
+    setView(initialView, true);
     loadSessions();
     if (currentUser && (currentUser.role === 'super_admin' || currentUser.role === 'admin')) { loadUsers(); }
     document.dispatchEvent(new Event('as:auth-ready'));
@@ -1215,7 +1217,7 @@
     overview: 'Dashboard', leads: 'Enquiries', followups: 'Follow-ups',
     notifications: 'Notifications', analytics: 'Weekly report',
     content: 'Reviews & testimonials', partners: 'Lenders & partners',
-    products: 'Loan products',
+    products: 'Loan products', careers: 'Careers', notice: 'Homepage popup',
     audit: 'Activity & Security', settings: 'Settings'
   };
 
@@ -1310,13 +1312,14 @@
     return Number.isFinite(pending) ? Math.max(0, pending) : null;
   }
   function updateCounts() {
-    const open = leads.filter(l => ['New', 'Contacted'].includes(leadStatus(l))).length;
+    const leadRecordsAll = leads.filter(l => !isCareerEnquiry(l));
+    const open = leadRecordsAll.filter(l => ['New', 'Contacted'].includes(leadStatus(l))).length;
     const el = $('#nav-lead-count');
     if (el) el.textContent = open;
     const todayISO = window.ASDateFormat && typeof window.ASDateFormat.todayISO === 'function'
       ? window.ASDateFormat.todayISO()
       : new Date().toISOString().slice(0, 10);
-    const fuDue = leads.filter(l => !l.followUpCompletedAt && l.followUpDate && String(l.followUpDate).slice(0,10) <= todayISO).length;
+    const fuDue = leadRecordsAll.filter(l => !l.followUpCompletedAt && l.followUpDate && String(l.followUpDate).slice(0,10) <= todayISO).length;
     const fuEl = $('#nav-followup-count'); if (fuEl) fuEl.textContent = String(fuDue);
     const visibleNotifs = Array.isArray(notifications) ? notifications.filter(n => n && !n.dismissed) : [];
     const localPending = visibleNotifs.filter(isPendingReminder).length;
@@ -1812,7 +1815,7 @@
     const body = $('#recovery-body');
     if (!body) return;
     const now = Date.now();
-    const items = leads.filter(l => ['New','Contacted'].includes(leadStatus(l))).map(l => {
+    const items = leads.filter(l => !isCareerEnquiry(l) && ['New','Contacted'].includes(leadStatus(l))).map(l => {
       const ageHrs = (now - new Date(l.createdAt||0).getTime())/36e5;
       const reason = hasLeadStatus(l, 'New') ? (ageHrs>24?'New lead not contacted >24h':'New lead awaiting contact') : (ageHrs>72?'Contacted but no progress >72h':'Contacted follow-up');
       return { l, ageHrs, reason };
@@ -1874,11 +1877,17 @@
     return 'scheduled';
   }
 
+  function isCareerEnquiry(l) {
+    return String((l && (l.enquiryType || l.type)) || '').toLowerCase() === 'career'
+      || String((l && l.source) || '').toLowerCase().indexOf('career') !== -1;
+  }
+
   function filteredLeads() {
     const terms = searchTerms(filters.leadSearch);
     const followUpFilter = filters.leadFollowUp || 'all';
     const todayISO = followUpFilter === 'all' ? '' : appTodayISO();
     return leads.filter(l => {
+      if (isCareerEnquiry(l)) return false;
       if (terms.length && !matchesTerms([l.name, l.phone, l.email, l.id, l.product, l.city, l.source].join(' '), terms)) return false;
       if (filters.leadProduct && l.product !== filters.leadProduct) return false;
       if (filters.leadStatus && !hasLeadStatus(l, filters.leadStatus)) return false;
@@ -1946,7 +1955,7 @@
     // Fallback: compute from local leads
     const todayISO = appTodayISO();
     const end7 = shiftISO(todayISO, 7); const end30 = shiftISO(todayISO, 30); const tomorrow = shiftISO(todayISO, 1);
-    const all = leads.filter(l => l.followUpDate || l.followUpCompletedAt);
+    const all = leads.filter(l => !isCareerEnquiry(l) && (l.followUpDate || l.followUpCompletedAt));
     followupCounts = { today:0, upcoming:0, overdue:0, completed:0, total:0 };
     all.forEach(l => {
       const completed = !!l.followUpCompletedAt;
@@ -2023,39 +2032,33 @@
     const start = (leadPage - 1) * PAGE_SIZE;
     const pageItems = list.slice(start, start + PAGE_SIZE);
 
+    const leadRecords = leads.filter(l => !isCareerEnquiry(l));
     $('#leads-count-label').textContent = list.length;
-    $('#leads-open').textContent = leads.filter(l => ['New', 'Contacted', 'In Progress'].includes(leadStatus(l))).length;
-    $('#leads-converted').textContent = leads.filter(l => hasLeadStatus(l, 'Approved')).length;
-    $('#leads-value').textContent = compact(leads.reduce((s, l) => s + amountToNumber(l.amount), 0));
+    const navLead = $('#nav-lead-count'); if (navLead) navLead.textContent = leads.filter(l => !isCareerEnquiry(l)).length;
+    $('#leads-open').textContent = leadRecords.filter(l => ['New', 'Contacted', 'In Progress'].includes(leadStatus(l))).length;
+    $('#leads-converted').textContent = leadRecords.filter(l => hasLeadStatus(l, 'Approved')).length;
+    $('#leads-value').textContent = compact(leadRecords.reduce((s, l) => s + amountToNumber(l.amount), 0));
 
     $('#leads-body').innerHTML = pageItems.length ? pageItems.map(l => {
       const waPhone = esc(String(l.phone || '').replace(/\D/g, '').replace(/^0/, '91').slice(-12));
       const detailId = 'lead-details-' + esc(String(l.id).replace(/[^A-Za-z0-9_-]/g, ''));
+      const emailCell = l.email ? '<a href="mailto:' + esc(String(l.email).trim()) + '" style="color:#1d3e69;text-decoration:underline;text-underline-offset:2px">' + esc(l.email) + '</a>' : '<span class="muted">-</span>';
       return '<tr class="lead-row" data-lead-row="' + esc(l.id) + '">' +
       '<td data-label="Select" class="lead-cell-select"><input type="checkbox" class="lead-select" data-lead-select="' + esc(l.id) + '" aria-label="Select enquiry ' + esc(l.name || l.id) + '"' + (selectedLeadIds.has(String(l.id)) ? ' checked' : '') + '></td>' +
-      '<td data-label="Full name" class="lead-cell-primary"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.id) + '</span></span></div></td>' +
-      '<td data-label="Mobile number" class="lead-cell-primary"><a class="lead-phone-link" href="tel:' + esc(String(l.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(l.phone) + '</a></td>' +
-      '<td data-label="Email address" class="lead-detail-cell">' + esc(l.email || '—') + '</td>' +
-      '<td data-label="Product of interest" class="lead-cell-primary"><span class="lead-product-chip">' + esc(l.product) + '</span></td>' +
-      '<td class="num lead-detail-cell" data-label="Loan amount">' + esc(displayAmount(l)) + '</td>' +
-      '<td data-label="Employment profile" class="lead-detail-cell">' + esc(l.employment || '—') + '</td>' +
-      '<td data-label="City" class="lead-detail-cell">' + esc(l.city || 'Hyderabad') + '</td>' +
-      '<td data-label="Anything else we should know?" class="lead-detail-cell"><span class="lead-message" title="' + esc(l.message || '') + '">' + esc(l.message || '—') + '</span></td>' +
-      '<td data-label="Consent" class="lead-detail-cell">' + (l.consent ? 'Recorded' : 'Not recorded') + '</td>' +
-      '<td data-label="Source" class="lead-detail-cell">' + esc(l.source || 'Website form') + '</td>' +
-      '<td data-label="Submission ID" class="lead-detail-cell">' + esc(l.submissionId || l.id) + '</td>' +
-      '<td data-label="Received" class="lead-detail-cell" title="' + esc(fmtDateTimeIST(l.createdAt)) + '">' + esc(fmtShort(l.createdAt)) + '</td>' +
-      '<td data-label="Status" class="lead-detail-cell"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></td>' +
-      '<td data-label="Priority" class="lead-detail-cell"><span class="badge badge-' + String(l.priority || 'medium').toLowerCase() + '">' + esc(l.priority || 'Medium') + '</span></td>' +
-      '<td data-label="Next follow-up" class="lead-detail-cell">' + (l.followUpDate ? esc(fmtShort(l.followUpDate)) : '—') + '</td>' +
+      '<td data-label="Applicant"><div class="cust"><span class="cust-avatar">' + initials(l.name) + '</span><span><b>' + esc(l.name) + '</b><span>' + esc(l.city || 'Hyderabad') + '</span></span></div></td>' +
+      '<td data-label="Product"><span class="lead-product-chip">' + esc(l.product || '-') + '</span>' + (displayAmount(l) && displayAmount(l) !== '—' ? '<div class="muted" style="margin-top:4px;font-size:11px">' + esc(displayAmount(l)) + '</div>' : '') + '</td>' +
+      '<td data-label="Contact"><a class="lead-phone-link" href="tel:' + esc(String(l.phone || '').replace(/[^\d+]/g, '')) + '">' + esc(l.phone || '-') + '</a>' + (l.email ? '<div class="muted" style="margin-top:4px;font-size:11px;line-height:1.4;word-break:break-word"><a href="mailto:' + esc(String(l.email).trim()) + '" style="color:#1d3e69;text-decoration:underline;text-underline-offset:2px">' + esc(l.email) + '</a></div>' : '') + '</td>' +
+      '<td data-label="Assigned to">' + esc((l.assignedTo || l.owner || '').trim() || 'Unassigned') + '</td>' +
+      '<td data-label="Next follow-up">' + (l.followUpDate ? esc(fmtShort(l.followUpDate)) : '<span class="muted">-</span>') + '</td>' +
+      '<td data-label="Priority"><span class="badge badge-' + String(l.priority || 'medium').toLowerCase() + '">' + esc(l.priority || 'Medium') + '</span></td>' +
+      '<td data-label="Status"><span class="' + statusBadgeClass(leadStatus(l)) + '">' + esc(leadStatus(l)) + '</span></td>' +
       '<td data-label="Actions" class="lead-cell-actions"><div class="row-actions lead-row-actions">' +
-        '<button class="a-btn a-btn-light a-btn-sm lead-details-toggle" data-action="toggle-lead-details" data-id="' + esc(l.id) + '" aria-expanded="false" aria-controls="' + detailId + '" title="Show more details" aria-label="Show more details for ' + esc(l.name || l.id) + '"><span class="lead-details-toggle__text">More</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>' +
         '<button class="a-btn-icon" data-action="view-lead" data-id="' + esc(l.id) + '" title="View details" aria-label="View details for ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>' +
         '<a class="a-btn-icon" href="https://wa.me/' + waPhone + '" target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label="Message ' + esc(l.name || l.id) + ' on WhatsApp"><svg class="icon" aria-hidden="true"><use href="#i-whatsapp"></use></svg></a>' +
         '<button class="a-btn-icon" data-action="edit-lead" data-id="' + esc(l.id) + '" title="Edit" aria-label="Edit enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
         '<button class="a-btn-icon danger" data-action="delete-lead" data-id="' + esc(l.id) + '" title="Delete" aria-label="Delete enquiry ' + esc(l.name || l.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
-      '</div><div class="lead-details-sr" id="' + detailId + '" aria-hidden="true"></div></td></tr>';
-    }).join('') : '<tr><td colspan="17" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No leads match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
+      '</div></td></tr>';
+    }).join('') : '<tr><td colspan="9" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><br>No leads match these filters.<br><button class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-filters">Clear filters</button></td></tr>';
 
     renderPagination('#leads-pagination', list.length, leadPage, (p) => { leadPage = p; renderLeads(); }, PAGE_SIZE);
     updateLeadSelectionUI();
@@ -2128,26 +2131,37 @@
       title: lead ? 'Edit lead' : 'Add a new lead',
       sub: lead ? 'Update the enquiry details for ' + lead.id : 'Log an enquiry taken over the phone, WhatsApp or in person.',
       body:
-        '<div class="form-section-title">Contact &amp; location</div>' +
-        '<div class="form-row"><div class="a-field"><label>Full name <span class="req">*</span></label><input name="name" required value="' + esc(lead ? lead.name : '') + '" placeholder="e.g. Ramesh Kumar"></div>' +
-        '<div class="a-field"><label>Mobile number <span class="req">*</span></label><input name="phone" type="tel" inputmode="numeric" required value="' + esc(lead ? lead.phone : '') + '" placeholder="10-digit number"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Email address</label><input name="email" type="email" value="' + esc(lead ? lead.email : '') + '" placeholder="name@example.com"></div>' +
-        '<div class="a-field"><label>City</label><input name="city" value="' + esc(lead ? lead.city : 'Hyderabad') + '"></div></div>' +
-        '<div class="form-section-title">Enquiry details</div>' +
-        '<div class="form-row"><div class="a-field"><label>Product of interest</label><select name="product">' + productOpts + '</select></div>' +
-        '<div class="a-field"><label>Loan amount</label><input name="amount" inputmode="numeric" value="' + esc(lead ? (lead.amountLabel || lead.amount || '') : '') + '" placeholder="e.g. 2500000 or Not sure yet"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Employment profile</label><select name="employment">' + employmentOpts + '</select></div>' +
-        '<div class="a-field"><label>Monthly income</label><input name="income" value="' + esc(lead ? lead.income : '') + '" placeholder="If shared"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Source</label><select name="source">' + sourceOpts + '</select></div>' +
-        '<div class="a-field"><label>Submission ID</label><input name="submissionId" value="' + esc(lead ? (lead.submissionId || lead.id) : '') + '" readonly></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Anything else we should know?</label><textarea name="message" placeholder="Purpose, timeline, existing loans — only what you are comfortable sharing.">' + esc(lead ? lead.message : '') + '</textarea></div></div>' +
-        '<div class="form-row"><div class="a-field"><label class="check-line"><input type="checkbox" name="consent"' + (lead && lead.consent ? ' checked' : '') + '> Consent recorded</label><span class="hint">Tick when the customer has agreed to be contacted.</span></div>' +
-        '<div class="a-field"><label>Received</label><input name="receivedAt" value="' + esc(lead ? fmtDateTimeIST(lead.receivedAt || lead.createdAt) : '') + '" readonly></div></div>' +
-        '<div class="form-section-title">Pipeline</div>' +
-        '<div class="form-row three"><div class="a-field"><label>Status</label><select name="status">' + statusOpts + '</select></div>' +
-        '<div class="a-field"><label>Priority</label><select name="priority">' + priorityOpts + '</select></div>' +
-        '<div class="a-field"><label>Owner</label><input name="owner" value="' + esc(lead ? lead.owner : 'Admin') + '"></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Next follow-up</label><input name="followUpDate" type="date" value="' + esc(lead && lead.followUpDate ? toISODate(lead.followUpDate) : '') + '"></div><div class="a-field"><label>Last contacted</label><input name="lastContactedAt" type="date" value="' + esc(lead && lead.lastContactedAt ? toISODate(lead.lastContactedAt) : '') + '"></div></div>',
+        '<div class="form-section-title">Applicant (customer submitted)</div>' +
+        '<div class="form-row"><div class="a-field"><label>Full name</label><input name="name" value="' + esc(lead ? lead.name : '') + '" readonly></div>' +
+        '<div class="a-field"><label>Mobile number</label><input name="phone" value="' + esc(lead ? lead.phone : '') + '" readonly></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Email address</label><input name="email" type="email" value="' + esc(lead ? lead.email : '') + '" readonly></div>' +
+        '<div class="a-field"><label>City</label><input name="city" value="' + esc(lead ? lead.city : '') + '" readonly></div></div>' +
+        '<div class="form-section-title">Enquiry (customer submitted)</div>' +
+        '<div class="form-row"><div class="a-field"><label>Product</label><input name="product" value="' + esc(lead ? (lead.product || '') : '') + '" readonly></div>' +
+        '<div class="a-field"><label>Loan amount</label><input name="amount" value="' + esc(lead ? (lead.amountLabel || lead.amount || '') : '') + '" readonly></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Message</label><textarea name="message" readonly>' + esc(lead ? lead.message : '') + '</textarea></div></div>' +
+        '<input type="hidden" name="employment" value="' + esc(lead ? (lead.employment || '') : '') + '">' +
+        '<input type="hidden" name="income" value="' + esc(lead ? (lead.income || '') : '') + '">' +
+        '<input type="hidden" name="source" value="' + esc(lead ? (lead.source || 'Website form') : 'Website form') + '">' +
+        '<input type="hidden" name="submissionId" value="' + esc(lead ? (lead.submissionId || lead.id || '') : '') + '">' +
+        '<input type="hidden" name="consent" value="' + (lead && lead.consent ? 'on' : '') + '">' +
+        '<input type="hidden" name="receivedAt" value="' + esc(lead ? fmtDateTimeIST(lead.receivedAt || lead.createdAt) : '') + '">' +
+        '<div class="form-section-title">Follow-up &amp; status</div>' +
+        '<div class="form-row"><div class="a-field"><label>Status</label><select name="status">' + statusOpts + '</select></div>' +
+        '<div class="a-field"><label>Assigned to</label><input name="assignedTo" value="' + esc(lead ? (lead.assignedTo || lead.owner || '') : '') + '" placeholder="Staff / team member name"></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Priority</label><select name="priority">' + priorityOpts + '</select></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Next follow-up</label><input name="followUpDate" type="date" value="' + esc(lead && lead.followUpDate ? toISODate(lead.followUpDate) : '') + '"></div>' +
+        '<div class="a-field"><label>Last contacted</label><input name="lastContactedAt" type="date" value="' + esc(lead && lead.lastContactedAt ? toISODate(lead.lastContactedAt) : '') + '"></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Internal note</label><input name="notesText" value="' + esc(lead && lead.notes && lead.notes[0] && lead.notes[0].text ? lead.notes[0].text : '') + '" placeholder="Short note for team"></div></div>' +
+        '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:#334155">More details (read-only)</summary>' +
+          '<div style="margin-top:12px;display:grid;gap:12px">' +
+            '<div class="form-row"><div class="a-field"><label>Employment profile</label><input value="' + esc(lead ? (lead.employment || '-') : '-') + '" readonly></div>' +
+            '<div class="a-field"><label>Monthly income</label><input value="' + esc(lead ? (lead.income || '-') : '-') + '" readonly></div></div>' +
+            '<div class="form-row"><div class="a-field"><label>Source</label><input value="' + esc(lead ? (lead.source || 'Website form') : 'Website form') + '" readonly></div>' +
+            '<div class="a-field"><label>Received</label><input value="' + esc(lead ? fmtDateTimeIST(lead.receivedAt || lead.createdAt) : '') + '" readonly></div></div>' +
+            '<div class="form-row"><div class="a-field"><label>Consent</label><input value="' + (lead && lead.consent ? 'Recorded' : 'Not recorded') + '" readonly></div></div>' +
+          '</div>' +
+        '</details>',
       submitLabel: lead ? 'Save changes' : 'Add lead',
       onSubmit: async (data) => {
         const name = String(data.get('name') || '').trim();
@@ -2167,13 +2181,15 @@
           employment: data.get('employment'),
           submissionId: String(data.get('submissionId') || '').trim(),
           receivedAt: String(data.get('receivedAt') || '').trim(),
-          consent: data.has('consent'),
+          consent: String(data.get('consent') || '') === 'on' || data.has('consent'),
           status: data.get('status'),
           priority: data.get('priority'),
-          owner: String(data.get('owner') || 'Admin'),
+          assignedTo: String(data.get('assignedTo') || '').trim(),
+          owner: String(data.get('assignedTo') || data.get('owner') || '').trim() || 'Admin',
           followUpDate: String(data.get('followUpDate') || '').trim(),
           lastContactedAt: String(data.get('lastContactedAt') || '').trim(),
-          message: String(data.get('message') || '')
+          message: String(data.get('message') || ''),
+          notesText: String(data.get('notesText') || '').trim()
         };
         if (payload.followUpDate && !/^\d{4}-\d{2}-\d{2}$/.test(payload.followUpDate)) {
           toast('Follow-up date must be in YYYY-MM-DD format.', 'error');
@@ -2200,7 +2216,8 @@
           consent: payload.consent,
           status: payload.status,
           priority: payload.priority,
-          owner: payload.owner,
+          assignedTo: payload.assignedTo,
+          owner: payload.assignedTo || payload.owner || 'Admin',
           followUpDate: payload.followUpDate,
           lastContactedAt: payload.lastContactedAt,
           message: payload.message
@@ -2211,6 +2228,8 @@
             lead.timeline = Array.isArray(lead.timeline) ? lead.timeline.slice() : [];
             if (prevStatus !== payload.status) addTimeline(lead, 'status_changed', 'Status: ' + prevStatus + ' → ' + payload.status);
             if ((lead.followUpDate || '') !== (payload.followUpDate || '')) addTimeline(lead, 'follow_up_updated', payload.followUpDate ? ('Next follow-up: ' + payload.followUpDate) : 'Follow-up cleared');
+            if ((lead.assignedTo || '') !== (payload.assignedTo || '')) addTimeline(lead, 'assigned', payload.assignedTo ? ('Assigned to: ' + payload.assignedTo) : 'Assignment cleared');
+            if (payload.notesText) { lead.notes = Array.isArray(lead.notes) ? lead.notes : []; if (!lead.notes[0] || lead.notes[0].text !== payload.notesText) lead.notes.unshift({ at: nowIso, by: (payload.assignedTo || payload.owner || 'Admin'), text: payload.notesText }); if (lead.notes.length > 20) lead.notes.length = 20; patch.notes = lead.notes; }
             if ((lead.message || '') !== (payload.message || '') && payload.message) addTimeline(lead, 'note_updated', payload.message);
             if (lead._server) {
               await persistLeadPatch(lead, patch);
@@ -2223,7 +2242,7 @@
             }
             toast('Lead updated.');
           } else {
-            const itemBase = Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: [], timeline: [] }, patch);
+            const itemBase = Object.assign({ id: uid('ASL-'), createdAt: nowIso, notes: payload.notesText ? [{ at: nowIso, by: (payload.owner || 'Admin'), text: payload.notesText }] : [], timeline: [] }, patch);
             addTimeline(itemBase, 'created', 'Lead created');
             if (LeadAPI.ready()) {
               const res = await LeadAPI.create(itemBase);
@@ -2368,7 +2387,12 @@
       '</div>' +
       '<form class="note-add" id="note-form"><input type="text" id="note-input" placeholder="Add a note…" autocomplete="off"><button class="a-btn-icon" type="submit" aria-label="Save note" style="background:var(--navy);color:#fff"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg></button></form></div>' +
       '<div class="drawer-section"><h3>Activity timeline</h3><div id="drawer-activity-timeline">' + (function(){ try { return renderActivityTimeline(lead); } catch(e){ return '<div class="note-item" style="color:var(--red)">Could not load activity timeline.</div>'; } })() + '</div></div>' +
-      '<div class="drawer-section"><h3>Meta</h3><div class="detail-grid-2"><div class="detail-box"><small>Priority</small><b>' + esc(lead.priority || 'Medium') + '</b></div><div class="detail-box"><small>Owner</small><b>' + esc(lead.owner || 'Admin') + '</b></div></div></div>';
+      '<div class="drawer-section"><h3>Meta</h3><div class="detail-grid-2">' +
+        '<div class="detail-box"><small>Priority</small><b>' + esc(lead.priority || 'Medium') + '</b></div>' +
+        '<div class="detail-box"><small>Assigned to</small><b>' + esc(lead.assignedTo || lead.owner || 'Unassigned') + '</b></div>' +
+        '<div class="detail-box"><small>Next follow-up</small><b>' + esc(lead.followUpDate ? fmtShort(lead.followUpDate) : '-') + '</b></div>' +
+        '<div class="detail-box"><small>Last contacted</small><b>' + esc(lead.lastContactedAt ? fmtShort(lead.lastContactedAt) : '-') + '</b></div>' +
+      '</div></div>';
 
     $('#drawer-foot').innerHTML =
       '<button class="a-btn a-btn-light" id="drawer-edit" aria-label="Edit lead"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +

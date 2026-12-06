@@ -1163,6 +1163,82 @@ Email: asfinancialservicesandsolution@gmail.com`
 export const GALLERY = [];
 export const POSTS = [];
 
+// JOBS — default sample vacancies shown on the careers page. Admin can replace/manage these from the admin panel.
+export const JOBS = [
+  {
+    id: 'JOB-1',
+    title: 'Loan Advisor (Customer Support)',
+    department: 'Sales & Advisory',
+    type: 'Full-time',
+    location: 'Hyderabad, Telangana',
+    experience: '0-2 years',
+    summary: 'Help customers understand loan options, collect basic details, and guide them to the right next step.',
+    responsibilities: [
+      'Handle inbound/outbound customer enquiries',
+      'Explain loan options and required documents clearly',
+      'Coordinate with lenders and internal team for follow-ups'
+    ],
+    requirements: [
+      'Good communication in Telugu/English/Hindi (preferred)',
+      'Basic knowledge of loans or willingness to learn',
+      'Comfortable with phone and WhatsApp follow-ups'
+    ],
+    applyEmail: 'asfinancialservicesandsolution@gmail.com',
+    applyPhone: '+91 91827 03079',
+    active: true,
+    published: true,
+    order: 1
+  },
+  {
+    id: 'JOB-2',
+    title: 'Business Development Executive',
+    department: 'Business Development',
+    type: 'Full-time',
+    location: 'Hyderabad, Telangana',
+    experience: '1-3 years',
+    summary: 'Build referral partnerships and connect customers with suitable loan solutions through trusted outreach.',
+    responsibilities: [
+      'Develop referral partner relationships',
+      'Identify customers with home/business/personal loan needs',
+      'Maintain follow-up records and support conversions'
+    ],
+    requirements: [
+      'Field or sales experience preferred',
+      'Strong local network is a plus',
+      'Professional and customer-friendly communication'
+    ],
+    applyEmail: 'asfinancialservicesandsolution@gmail.com',
+    applyPhone: '+91 91827 03079',
+    active: true,
+    published: true,
+    order: 2
+  },
+  {
+    id: 'JOB-3',
+    title: 'Documentation & Operations Coordinator',
+    department: 'Operations',
+    type: 'Full-time',
+    location: 'Medipalli, Hyderabad',
+    experience: '0-2 years',
+    summary: 'Support loan application processing with document checks, coordination, and status follow-ups.',
+    responsibilities: [
+      'Collect and verify customer documents',
+      'Coordinate application status with lenders/partners',
+      'Maintain accurate records and timely updates'
+    ],
+    requirements: [
+      'Basic computer and documentation skills',
+      'Attention to detail and organised work style',
+      'Prior loan/finance office experience is a plus'
+    ],
+    applyEmail: 'asfinancialservicesandsolution@gmail.com',
+    applyPhone: '+91 91827 03079',
+    active: true,
+    published: true,
+    order: 3
+  }
+];
+
 // IMAGES — local business photographs sourced from the existing live site at
 // https://as-financial.vercel.app. Filenames map to PRODUCTS/GUIDES slugs.
 export const IMAGES = {
