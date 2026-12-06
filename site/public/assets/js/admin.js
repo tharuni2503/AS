@@ -1310,9 +1310,9 @@
   }
   function updateCounts() {
     const leadRecordsAll = leads.filter(l => !isCareerEnquiry(l));
-    const open = leadRecordsAll.filter(l => ['New', 'Contacted'].includes(leadStatus(l))).length;
+    const open = leadRecordsAll.filter(l => ['New', 'Contacted', 'In Progress'].includes(leadStatus(l))).length;
     const el = $('#nav-lead-count');
-    if (el) el.textContent = open;
+    if (el) el.textContent = String(leadRecordsAll.length);
     const todayISO = window.ASDateFormat && typeof window.ASDateFormat.todayISO === 'function'
       ? window.ASDateFormat.todayISO()
       : new Date().toISOString().slice(0, 10);
@@ -1362,7 +1362,7 @@
     const now = Date.now();
     const inLast30 = (d) => { const t = new Date(d || 0).getTime(); return t >= now - 30 * 864e5; };
     const inPrev30 = (d) => { const t = new Date(d || 0).getTime(); return t >= now - 60 * 864e5 && t < now - 30 * 864e5; };
-    const openStatuses = ['New', 'Contacted'];
+    const openStatuses = ['New', 'Contacted', 'In Progress'];
     // Enquiry KPIs count loan enquiries only; career applications are separate.
     const leadRecords = leads.filter(l => !isCareerEnquiry(l));
     const openLeads = leadRecords.filter(l => openStatuses.includes(leadStatus(l))).length;
@@ -1370,6 +1370,8 @@
     const acceptedLeads = acceptedLeadItems.length;
     const declinedLeads = leadRecords.filter(l => hasLeadStatus(l, 'Rejected')).length;
     const newLeads = leadRecords.filter(l => hasLeadStatus(l, 'New')).length;
+    const contactedLeads = leadRecords.filter(l => hasLeadStatus(l, 'Contacted')).length;
+    const inProgressLeads = leadRecords.filter(l => hasLeadStatus(l, 'In Progress')).length;
     const pipelineValue = leadRecords.reduce((sum, l) => sum + (typeof amountToNumber === 'function' ? amountToNumber(l.amount) : 0), 0);
     setText('ov-open-leads', openLeads);
     setText('ov-accepted-leads', acceptedLeads);
@@ -1416,7 +1418,8 @@
       const total = Math.max(leadRecords.length, 1);
       const rows = [
         { label: 'New', count: newLeads, color: '#2b6cb0' },
-        { label: 'Contacted', count: leadRecords.filter(l => hasLeadStatus(l, 'Contacted')).length, color: '#c9a227' },
+        { label: 'Contacted', count: contactedLeads, color: '#c9a227' },
+        { label: 'In Progress', count: inProgressLeads, color: '#0f7b8a' },
         { label: 'Approved', count: acceptedLeads, color: '#137a5b' },
         { label: 'Rejected', count: declinedLeads, color: '#b3423a' }
       ];
@@ -2021,8 +2024,8 @@
     const pageItems = list.slice(start, start + PAGE_SIZE);
 
     const leadRecords = leads.filter(l => !isCareerEnquiry(l));
-    $('#leads-count-label').textContent = list.length;
-    const navLead = $('#nav-lead-count'); if (navLead) navLead.textContent = leads.filter(l => !isCareerEnquiry(l)).length;
+    $('#leads-count-label').textContent = String(list.length);
+    const navLead = $('#nav-lead-count'); if (navLead) navLead.textContent = String(leadRecords.length);
     $('#leads-open').textContent = leadRecords.filter(l => ['New', 'Contacted', 'In Progress'].includes(leadStatus(l))).length;
     $('#leads-converted').textContent = leadRecords.filter(l => hasLeadStatus(l, 'Approved')).length;
     $('#leads-value').textContent = compact(leadRecords.reduce((s, l) => s + amountToNumber(l.amount), 0));
