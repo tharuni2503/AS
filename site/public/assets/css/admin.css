@@ -1029,8 +1029,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .a-table.responsive-cards td.table-empty::before, .table.responsive-cards td.table-empty::before, .data-table.responsive-cards td.table-empty::before { content: none; }
   .a-table.responsive-cards .num, .table.responsive-cards .num, .data-table.responsive-cards .num { white-space: normal; }
   .a-table.responsive-cards .row-actions, .table.responsive-cards .row-actions, .data-table.responsive-cards .row-actions { justify-content: flex-end; width: 100%; }
-  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; overflow: visible; }
-  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon { width: 36px; height: 36px; min-width: 36px; flex: 0 0 36px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--navy); }
+  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: flex-end; width: 100%; overflow: visible; }
+  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon { width: 34px; height: 34px; min-width: 34px; flex: 0 0 34px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--navy); }
   .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon .icon { width: 16px; height: 16px; display: block; }
   .a-table.responsive-cards td .cust { justify-content: flex-end; text-align: right; }
   .a-table.responsive-cards td .cust > span:last-child { align-items: flex-end; }
