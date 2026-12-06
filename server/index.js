@@ -917,7 +917,16 @@ app.get('/api/enquiries', requireSession, requireRole('advisor', 'staff', 'admin
 
 app.patch('/api/enquiries/:id', requireSession, requireRole('advisor', 'staff', 'admin', 'super_admin'), requireCsrf, asyncRoute(async (req, res) => {
   const id = String(req.params.id);
-  const current = await store.findEnquiry ? await store.findEnquiry(id) : null;
+  let current = await store.findEnquiry ? await store.findEnquiry(id) : null;
+  let leadCollectionFallback = false;
+  let adminData = null;
+  let adminLeads = null;
+  if (!current && store.adminData) {
+    adminData = await store.adminData();
+    adminLeads = Array.isArray(adminData && adminData.leads) ? adminData.leads : [];
+    current = adminLeads.find(l => l && String(l.id) === id) || null;
+    if (current) leadCollectionFallback = true;
+  }
   if (!current) {
     res.status(404).json({ error: 'Enquiry not found.' });
     return;
@@ -972,7 +981,35 @@ app.patch('/api/enquiries/:id', requireSession, requireRole('advisor', 'staff', 
     }
   }
 
-  const updated = await store.updateEnquiry(id, patch);
+  let updated = null;
+  if (leadCollectionFallback) {
+    const items = Array.isArray(adminLeads) ? adminLeads.slice() : [];
+    const idx = items.findIndex(l => l && String(l.id) === id);
+    if (idx < 0) { res.status(404).json({ error: 'Enquiry not found.' }); return; }
+    const next = Object.assign({}, items[idx], patch || {});
+    // normalize notes if internalNote was added
+    if (patch && patch.internalNote) {
+      const notes = Array.isArray(next.internalNotes) ? next.internalNotes.slice() : [];
+      notes.push(patch.internalNote);
+      if (notes.length > 100) notes.splice(0, notes.length - 100);
+      next.internalNotes = notes;
+      delete next.internalNote;
+    }
+    // apply follow-up activity entry
+    if (patch && patch.followUpActivityEntry) {
+      const acts = Array.isArray(next.followUpActivity) ? next.followUpActivity.slice() : [];
+      acts.push(patch.followUpActivityEntry);
+      if (acts.length > 200) acts.splice(0, acts.length - 200);
+      next.followUpActivity = acts;
+      delete next.followUpActivityEntry;
+    }
+    next.updatedAt = new Date().toISOString();
+    items[idx] = next;
+    await store.setAdminCollection('leads', items);
+    updated = next;
+  } else {
+    updated = await store.updateEnquiry(id, patch);
+  }
   if (!updated) {
     res.status(404).json({ error: 'Enquiry not found.' });
     return;
@@ -1022,11 +1059,35 @@ function followUpBucket(e, today) {
   return 'scheduled';
 }
 
-app.get('/api/follow-ups/summary', requireSession, requireRole('advisor', 'staff', 'admin', 'super_admin'), asyncRoute(async (req, res) => {
+async function loadFollowUpSource(store) {
   const enquiries = await store.listEnquiries();
+  let adminLeads = [];
+  try {
+    const admin = store.adminData ? await store.adminData() : null;
+    adminLeads = Array.isArray(admin && admin.leads) ? admin.leads : [];
+  } catch (e) { adminLeads = []; }
+  const seen = new Set();
+  const merged = [];
+  const push = (item) => {
+    if (!item) return;
+    const id = String(item.id || '');
+    if (id && seen.has(id)) return;
+    if (id) seen.add(id);
+    const type = String(item.enquiryType || item.type || '').toLowerCase();
+    const source = String(item.source || '').toLowerCase();
+    if (type === 'career' || source.indexOf('career') !== -1) return;
+    merged.push(item);
+  };
+  (Array.isArray(enquiries) ? enquiries : []).forEach(push);
+  adminLeads.forEach(push);
+  return merged;
+}
+
+app.get('/api/follow-ups/summary', requireSession, requireRole('advisor', 'staff', 'admin', 'super_admin'), asyncRoute(async (req, res) => {
+  const items = await loadFollowUpSource(store);
   const today = kolkataDateISO(new Date());
   const counts = { today: 0, upcoming: 0, overdue: 0, completed: 0, total: 0 };
-  (Array.isArray(enquiries) ? enquiries : []).forEach(e => {
+  (Array.isArray(items) ? items : []).forEach(e => {
     const b = followUpBucket(e, today);
     if (b === 'today') counts.today++;
     else if (b === 'upcoming') counts.upcoming++;
@@ -1053,38 +1114,31 @@ app.get('/api/follow-ups', requireSession, requireRole('advisor', 'staff', 'admi
   const pageSize = Math.max(1, Math.min(100, Number(req.query.pageSize) || 20));
 
   const opts = { today, q, status, bucket, from: isDate(from) ? from : '', to: isDate(to) ? to : '', page, pageSize };
-  let result;
-  try {
-    if (typeof store.queryFollowUps === 'function') result = await store.queryFollowUps(opts);
-  } catch (e) {
-    if (!(e && e.code === '42703')) throw e;
-    result = null;
-  }
 
-  if (!result) {
-    const all = await store.listEnquiries();
-    let items = (Array.isArray(all) ? all : []).map(e => Object.assign({}, e, { followUpBucket: followUpBucket(e, today) })).filter(e => e.followUpBucket !== 'none');
-    if (bucket !== 'all') items = items.filter(e => e.followUpBucket === (bucket === 'upcoming' ? 'upcoming' : bucket));
-    if (status) items = items.filter(e => String(e.status || '') === status);
-    if (opts.from) items = items.filter(e => String(e.followUpDate || '').slice(0, 10) >= opts.from);
-    if (opts.to) items = items.filter(e => String(e.followUpDate || '').slice(0, 10) <= opts.to);
-    if (q) items = items.filter(e => [e.id, e.name, e.phone, e.email, e.product, e.status].filter(Boolean).join(' ').toLowerCase().includes(q));
-    items.sort((a, b) => { const ad = String(a.followUpDate || '9999-99-99'); const bd = String(b.followUpDate || '9999-99-99'); if (ad < bd) return -1; if (ad > bd) return 1; return String(b.receivedAt || '').localeCompare(String(a.receivedAt || '')); });
-    const total = items.length;
-    const offset = (page - 1) * pageSize;
-    result = { items: items.slice(offset, offset + pageSize), total, page, pageSize };
-  }
+  // Always use merged in-memory source so admin-lead follow-ups are included (data size is small).
+  const all = await loadFollowUpSource(store);
+  let items = (Array.isArray(all) ? all : []).map(e => Object.assign({}, e, { followUpBucket: followUpBucket(e, today) })).filter(e => e.followUpBucket !== 'none');
+  if (bucket === 'tomorrow') items = items.filter(e => !e.followUpCompletedAt && String(e.followUpDate || '').slice(0, 10) === addDaysISO(today, 1));
+  else if (bucket === 'next7' || bucket === 'upcoming') items = items.filter(e => !e.followUpCompletedAt && String(e.followUpDate || '').slice(0, 10) > today && String(e.followUpDate || '').slice(0, 10) <= addDaysISO(today, 7));
+  else if (bucket === 'next30') items = items.filter(e => !e.followUpCompletedAt && String(e.followUpDate || '').slice(0, 10) > today && String(e.followUpDate || '').slice(0, 10) <= addDaysISO(today, 30));
+  else if (bucket && bucket !== 'all') items = items.filter(e => e.followUpBucket === bucket);
+  if (status) items = items.filter(e => String(e.status || '') === status);
+  if (opts.from) items = items.filter(e => String(e.followUpDate || '').slice(0, 10) >= opts.from);
+  if (opts.to) items = items.filter(e => String(e.followUpDate || '').slice(0, 10) <= opts.to);
+  if (q) items = items.filter(e => [e.id, e.name, e.phone, e.email, e.product, e.status].filter(Boolean).join(' ').toLowerCase().includes(q));
+  items.sort((a, b) => { const ad = String(a.followUpDate || '9999-99-99'); const bd = String(b.followUpDate || '9999-99-99'); if (ad < bd) return -1; if (ad > bd) return 1; return String(b.receivedAt || b.createdAt || '').localeCompare(String(a.receivedAt || a.createdAt || '')); });
+  const total = items.length;
+  const offset = (page - 1) * pageSize;
+  const result = { items: items.slice(offset, offset + pageSize), total, page, pageSize };
 
-  const countsSource = await store.listEnquiries();
   const counts = { today: 0, upcoming: 0, overdue: 0, completed: 0, total: 0 };
-  (Array.isArray(countsSource) ? countsSource : []).forEach(e => {
+  (Array.isArray(all) ? all : []).forEach(e => {
     const b = followUpBucket(e, today);
     if (counts[b] !== undefined) counts[b]++;
     if (b !== 'none') counts.total++;
   });
 
-  const items = (result.items || []).map(e => Object.assign({}, e, { followUpBucket: followUpBucket(e, today) }));
-  res.json({ ok: true, today, counts, items, total: result.total || 0, page: result.page || page, pageSize: result.pageSize || pageSize });
+  res.json({ ok: true, today, counts, items: result.items || [], total: result.total || 0, page: result.page || page, pageSize: result.pageSize || pageSize });
 }));
 
 app.get('/api/admin/store', requireSession, requireRole('staff', 'admin', 'super_admin'), asyncRoute(async (req, res) => {
