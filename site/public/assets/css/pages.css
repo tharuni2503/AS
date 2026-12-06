@@ -3337,3 +3337,17 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .career-apply-note{margin-top:28px;background:#fff;border:1px solid rgba(29,62,105,.10);border-radius:24px;padding:28px 32px;display:flex;justify-content:space-between;gap:24px;align-items:center;box-shadow:0 10px 30px rgba(29,62,105,.04)}
 @media (max-width: 980px){.career-apply-note{flex-direction:column;align-items:flex-start}}
 @media (max-width: 640px){.career-apply-note{padding:22px}.career-apply-note .btn{width:100%}}
+
+/* Careers hero */
+.page-hero__grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);gap:clamp(28px,4vw,56px);align-items:center}
+.page-hero__grid .page-title{font-size:clamp(2.6rem,5vw,4.8rem)}
+.page-hero__grid .page-lead{max-width:640px;margin:20px 0 0;color:var(--muted);font-size:clamp(1rem,1.3vw,1.12rem);line-height:1.8}
+.page-hero__grid .hero__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:28px}
+.page-hero__card{background:linear-gradient(135deg,#1d3e69 0%,#16355d 100%);border-radius:26px;padding:clamp(24px,3vw,36px);color:#fff;box-shadow:0 22px 54px rgba(29,62,105,.22)}
+.page-hero__card .eyebrow{color:var(--gold-soft)}
+.page-hero__card .eyebrow::before{background:rgba(255,255,255,.4)}
+.page-hero__card .list-check{display:grid;gap:10px}
+.page-hero__card .list-check__item{display:flex;align-items:flex-start;gap:10px;color:rgba(255,255,255,.9);font-size:.9rem;line-height:1.6}
+.page-hero__card .list-check__icon{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;background:rgba(232,217,185,.18);color:#e8d9b9;font-size:.68rem;font-weight:800}
+@media (max-width: 980px){.page-hero__grid{grid-template-columns:1fr}.page-hero__card{max-width:680px}}
+@media (max-width: 640px){.page-hero__card{padding:22px;border-radius:20px}.page-hero__grid .hero__actions .btn{width:100%;justify-content:center}}
