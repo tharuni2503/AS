@@ -977,6 +977,7 @@ body.menu-open .mobile-nav {
   min-height: 50px;
   padding: 8px 10px;
   border-radius: 10px;
+  border-bottom: 1px solid var(--line);
   color: var(--navy);
   font-family: var(--serif);
   font-size: clamp(1.35rem, 6vw, 2.4rem);

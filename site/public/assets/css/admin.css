@@ -902,10 +902,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 }
 @media (max-width: 1024px) {
   .admin-topbar { left: 0; }
-  .admin-main { margin-left: 0; padding-top: var(--topbar); }
+  .admin-main { margin-left: 0; }
   .admin-sidebar { width: min(86vw, 320px); transform: translateX(-100%); transition: transform .25s ease; }
   .admin-sidebar.open { transform: none; }
-  .admin-main { margin-left: 0; }
   .admin-burger { display: inline-flex !important; }
   .sidebar-close { display: inline-flex; }
   .topbar-search { width: min(280px, 34vw); }
@@ -969,6 +968,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .toolbar .search-box, .toolbar select, .filters select, .toolbar .a-btn, .filters .a-btn, #followup-bucket-filter, #followup-status-filter { width: 100%; max-width: none; flex: 0 0 auto; }
   .toolbar .search-box input, .toolbar select, .search-field input, .filters select, .followup-date-range input[type="date"] { font-size: 16px; }
   .select-all-control { width: 100%; justify-content: flex-start; }
+  #view-leads .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+  #view-leads .toolbar .select-all-control { grid-column: 1 / -1; order: 0; }
+  #view-leads .toolbar .search-box { grid-column: 1 / -1; max-width: none; }
+  #view-leads .toolbar select { width: 100%; min-width: 0; }
+  #view-leads .toolbar #clear-lead-filters { grid-column: 1 / -1; width: 100%; }
   .bulk-bar { flex-direction: column; align-items: stretch; }
   .bulk-actions .a-btn { flex: 1; justify-content: center; }
   .toolbar .spacer { display: none; }
