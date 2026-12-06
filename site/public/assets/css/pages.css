@@ -1276,6 +1276,10 @@ html.motion-ready .journey .step.is-active {
   align-items: start;
 }
 
+.calc-shell > * {
+  min-width: 0;
+}
+
 .calc-panel {
   padding: clamp(24px, 3vw, 38px);
   border: 1px solid var(--line);

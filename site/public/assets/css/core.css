@@ -89,6 +89,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+main,
+.site-footer,
+.page-hero,
+.cta-band,
+.section {
+  overflow-x: clip;
+}
+
 body.menu-open,
 body.assistant-open {
   overflow: hidden;
@@ -2382,6 +2390,15 @@ html.motion-ready [data-reveal='left'] {
 
 html.motion-ready [data-reveal='right'] {
   transform: translateX(32px);
+}
+
+@media (max-width: 680px) {
+  html.motion-ready [data-reveal='left'] {
+    transform: translateX(-16px);
+  }
+  html.motion-ready [data-reveal='right'] {
+    transform: translateX(16px);
+  }
 }
 
 html.motion-ready [data-reveal='scale'] {

@@ -531,8 +531,18 @@ function initForms() {
       });
     });
 
+    let submitting = false;
+    let activeSubmissionId = '';
+    const ensureSubmissionId = () => {
+      if (!activeSubmissionId) {
+        activeSubmissionId = 'SUB-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+      }
+      return activeSubmissionId;
+    };
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (submitting) return;
       const data = new FormData(form);
       if (data.get('website')) return; // honeypot: discard silently, report nothing
 
@@ -575,11 +585,13 @@ function initForms() {
         source: enquiryType === 'career' ? 'Careers page' : 'Premium website',
         website: '',
         turnstileToken: token,
-        submissionId: 'SUB-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 10).toUpperCase()
+        // Stable per attempt: a retry after a network error reuses the same ID so the server can dedupe it.
+        submissionId: ensureSubmissionId()
       };
 
+      submitting = true;
       if (button) button.disabled = true;
-      setStatus('Sending your enquiry…');
+      setStatus('Sending your enquiry...');
       try {
         const response = await fetch('/api/enquiries', {
           method: 'POST',
@@ -593,10 +605,19 @@ function initForms() {
         form.reset();
         clearErrors();
         resetTurnstile(form);
-        setStatus(`Thank you. Your enquiry has been recorded (${result.id}). An advisor will contact you during ${BUSINESS.hours}.`, 'success');
+        const wasDuplicate = !!result.duplicate;
+        activeSubmissionId = ''; // new fill gets a fresh ID
+        setStatus(
+          wasDuplicate
+            ? `We already received this enquiry (${result.id}). An advisor will contact you during ${BUSINESS.hours}.`
+            : `Thank you. Your enquiry has been recorded (${result.id}). An advisor will contact you during ${BUSINESS.hours}.`,
+          'success'
+        );
       } catch (error) {
-        setStatus(`${error.message || 'Our enquiry service is unavailable.'} Please call ${BUSINESS.phoneDisplay} or message us on WhatsApp — we have not recorded this submission.`, 'error');
+        // Keep activeSubmissionId so a retry of the same form does not create a duplicate.
+        setStatus(`${error.message || 'Our enquiry service is unavailable.'} Please call ${BUSINESS.phoneDisplay} or message us on WhatsApp - we have not recorded this submission.`, 'error');
       } finally {
+        submitting = false;
         if (button) button.disabled = false;
       }
     });
