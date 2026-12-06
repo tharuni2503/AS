@@ -177,6 +177,20 @@ async function setSection(section, value) {
   return value;
 }
 
+function pgDateToISO(v) {
+  if (!v) return '';
+  if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return '';
+    return v.toISOString().slice(0, 10);
+  }
+  const s = String(v).trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const t = new Date(s);
+  if (!Number.isNaN(t.getTime())) return t.toISOString().slice(0, 10);
+  return s;
+}
+
 function rowToEnquiry(row) {
   const payload = row.payload && typeof row.payload === 'object' ? row.payload : {};
   return Object.assign({}, payload, {
@@ -184,7 +198,7 @@ function rowToEnquiry(row) {
     receivedAt: row.received_at instanceof Date ? row.received_at.toISOString() : row.received_at,
     handled: Boolean(row.handled),
     status: row.status || payload.status || (row.handled ? 'Contacted' : 'New'),
-    followUpDate: row.follow_up_date ? String(row.follow_up_date).slice(0, 10) : (payload.followUpDate || ''),
+    followUpDate: pgDateToISO(row.follow_up_date) || payload.followUpDate || '',
     followUpCompletedAt: row.follow_up_completed_at instanceof Date ? row.follow_up_completed_at.toISOString() : (row.follow_up_completed_at || payload.followUpCompletedAt || ''),
     followUpActivity: Array.isArray(row.follow_up_activity) ? row.follow_up_activity : (Array.isArray(payload.followUpActivity) ? payload.followUpActivity : []),
     consent: typeof row.consent === 'boolean' ? row.consent : Boolean(payload.consent),
