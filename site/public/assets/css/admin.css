@@ -567,11 +567,22 @@ table.table, .data-table { min-width: 560px; }
 .search-field input { width: 100%; min-height: 44px; padding: 10px 12px 10px 32px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
 .filters select { min-height: 44px; padding: 9px 28px 9px 10px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
 .followup-date-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.followup-date-range input[type="date"] { min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--navy); font: inherit; }
-.followup-date-sep { color: var(--muted); font-size: .75rem; font-weight: 700; }
+.followup-date-range input[type="date"] { min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--navy); font: inherit; width: 100%; }
+.followup-date-sep { color: var(--muted); font-size: .72rem; font-weight: 700; flex: 0 0 auto; }
 .followup-quick-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 16px 0; }
 .followup-quick-filters .a-btn.active { border-color: var(--navy); background: var(--navy); color: #fff; }
-.followup-filters { gap: 8px; }
+.followup-filters { gap: 14px; display: block; }
+.followup-filters__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.followup-filters__eyebrow { margin: 0; font-size: .82rem; font-weight: 800; color: var(--navy); letter-spacing: .01em; }
+.followup-filters__sub { margin: 4px 0 0; font-size: .74rem; color: var(--muted); }
+.followup-clear-btn { margin-left: auto; white-space: nowrap; }
+.followup-filters__grid { display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(2, minmax(160px, .8fr)) minmax(260px, 1.2fr); gap: 12px; align-items: end; }
+.followup-field { display: grid; gap: 6px; min-width: 0; }
+.followup-field__label { font-size: .68rem; font-weight: 700; color: #5a6a7d; text-transform: uppercase; letter-spacing: .06em; }
+.followup-field select, .followup-field .search-field input { width: 100%; min-height: 44px; }
+.followup-field .search-field { width: 100%; min-width: 0; max-width: none; }
+.followup-field--range .followup-date-range { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.followup-field--range .followup-date-range input[type="date"] { min-width: 0; }
 #followup-bucket-filter, #followup-status-filter { width: auto; min-width: 160px; max-width: 190px; flex: 0 0 auto; }
 .fu-quick.active { border-color: var(--navy); background: var(--navy); color: #fff; }
 .followup-results-bar { padding: 10px 16px; color: var(--muted); font-size: .78rem; font-weight: 600; }
@@ -941,6 +952,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .notif-menu { width: min(92vw, 320px); }
   .a-toast-host { right: 12px; bottom: 12px; left: 12px; width: auto; }
 }
+@media (max-width: 1100px) {
+  .followup-filters__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 640px) {
   .kpi-grid { grid-template-columns: 1fr; gap: 10px; }
   .weekly-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -960,8 +974,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .toolbar .spacer { display: none; }
   .stage-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px 0; }
   .stage-tab { flex: none; }
+  .followup-filters__grid { grid-template-columns: 1fr; }
+  .followup-field--range .followup-date-range { grid-template-columns: 1fr auto 1fr; }
   .followup-date-range { width: 100%; }
-  .followup-date-range input[type="date"] { flex: 1 1 140px; }
+  .followup-date-range input[type="date"] { flex: unset; }
   .followup-quick-filters .a-btn { flex: 1 1 calc(50% - 8px); justify-content: center; }
   .form-row, .form-row.one, .form-row.three { grid-template-columns: 1fr; }
   .modal-foot { flex-direction: column-reverse; align-items: stretch; }
