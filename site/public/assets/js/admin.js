@@ -2031,7 +2031,13 @@
     $('#leads-value').textContent = compact(leadRecords.reduce((s, l) => s + amountToNumber(l.amount), 0));
 
     $('#leads-body').innerHTML = pageItems.length ? pageItems.map(l => {
-      const waPhone = esc(String(l.phone || '').replace(/\D/g, '').replace(/^0/, '91').slice(-12));
+      const waPhone = esc((() => {
+        const d = String(l.phone || '').replace(/\D/g, '');
+        if (d.length === 10) return '91' + d;
+        if (d.length === 11 && d.startsWith('0')) return '91' + d.slice(1);
+        if (d.length === 12 && d.startsWith('91')) return d;
+        return d.slice(-15);
+      })());
       const detailId = 'lead-details-' + esc(String(l.id).replace(/[^A-Za-z0-9_-]/g, ''));
       const emailCell = l.email ? '<a href="mailto:' + esc(String(l.email).trim()) + '" style="color:#1d3e69;text-decoration:underline;text-underline-offset:2px">' + esc(l.email) + '</a>' : '<span class="muted">-</span>';
       return '<tr class="lead-row" data-lead-row="' + esc(l.id) + '">' +
