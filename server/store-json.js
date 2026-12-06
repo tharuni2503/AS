@@ -149,6 +149,12 @@ async function setSection(section, value) {
 }
 
 async function addEnquiry(enquiry) {
+  const id = String(enquiry && enquiry.id || '');
+  if (id && db.enquiries.some((e) => e && String(e.id) === id)) {
+    const err = new Error('Duplicate enquiry ID');
+    err.code = 'DUPLICATE_ID';
+    throw err;
+  }
   db.enquiries.unshift(enquiry);
   if (db.enquiries.length > MAX_ENQUIRIES) db.enquiries.length = MAX_ENQUIRIES;
   await save();

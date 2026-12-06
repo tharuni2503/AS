@@ -748,14 +748,21 @@ app.post('/api/enquiries', asyncRoute(async (req, res) => {
 
   // Server-side duplicate guard: submissionId match, or same phone+product within 30 minutes.
   // This prevents accidental double-submits/retries from creating duplicate leads.
+  let recent = [];
   try {
-    const recent = await store.listEnquiries();
+    const listed = await store.listEnquiries();
+    recent = Array.isArray(listed) ? listed : [];
+  } catch (e) {
+    console.warn('[enquiry] duplicate check failed:', e && e.message ? e.message : e);
+    recent = [];
+  }
+  try {
     const now = Date.now();
     const incomingSubmission = String(data.submissionId || '').trim();
     const incomingPhone = String(data.phone || '').replace(/\D/g, '');
     const incomingProduct = String(data.product || '').trim().toLowerCase();
     const incomingType = String(data.enquiryType || data.type || 'loan').trim().toLowerCase();
-    const dup = (Array.isArray(recent) ? recent : []).find((e) => {
+    const dup = recent.find((e) => {
       if (!e) return false;
       const existingSubmission = String(e.submissionId || (e.payload && e.payload.submissionId) || '').trim();
       if (incomingSubmission && existingSubmission && incomingSubmission === existingSubmission) return true;
@@ -779,9 +786,15 @@ app.post('/api/enquiries', asyncRoute(async (req, res) => {
     console.warn('[enquiry] duplicate check failed:', e && e.message ? e.message : e);
   }
 
+  let enquiryId = 'ENQ-' + Date.now().toString(36).toUpperCase();
+  const existingIds = new Set((Array.isArray(recent) ? recent : []).map((e) => String(e && e.id || '')));
+  while (existingIds.has(enquiryId)) {
+    enquiryId = 'ENQ-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  }
+
   const enquiry = Object.assign(
     {
-      id: 'ENQ-' + Date.now().toString(36).toUpperCase(),
+      id: enquiryId,
       receivedAt: new Date().toISOString(),
       handled: false,
       status: 'New',
@@ -793,6 +806,12 @@ app.post('/api/enquiries', asyncRoute(async (req, res) => {
     },
     data
   );
+
+  const existingById = typeof store.findEnquiry === 'function' ? await store.findEnquiry(enquiry.id) : null;
+  if (existingById) {
+    res.status(409).json({ error: 'Duplicate enquiry ID. Please try again.' });
+    return;
+  }
 
   await store.addEnquiry(enquiry);
   markNotificationDataDirty('enquiry-created');
@@ -1775,9 +1794,18 @@ app.post('/api/admin/:collection', requireSession, requireRole('staff', 'admin',
   const now = new Date().toISOString();
   const prefixes = { leads: 'LEAD', products: 'PRD', partners: 'PRT', tasks: 'TSK', customers: 'CUS', documents: 'DOC', notifications: 'NTF' };
   let item = Object.assign({}, body);
-  if (!item.id) item.id = makeItemId(prefixes[collection] || 'ITM');
-  if (items.some((x) => x && String(x.id) === String(item.id))) {
+  const suppliedId = String(item.id || '').trim();
+  if (!suppliedId) {
     item.id = makeItemId(prefixes[collection] || 'ITM');
+    if (items.some((x) => x && String(x.id) === String(item.id))) {
+      item.id = makeItemId(prefixes[collection] || 'ITM');
+    }
+  } else {
+    item.id = suppliedId;
+    if (items.some((x) => x && String(x.id) === String(item.id))) {
+      res.status(409).json({ error: 'Duplicate ID. This record already exists.' });
+      return;
+    }
   }
   if (!item.createdAt) item.createdAt = now;
   item.updatedAt = now;

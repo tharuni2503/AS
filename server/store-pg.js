@@ -234,23 +234,31 @@ async function addEnquiry(enquiry) {
     enquiry.followUpCompletedAt || null,
     JSON.stringify(Array.isArray(enquiry.followUpActivity) ? enquiry.followUpActivity : [])
   ]);
+  let inserted = null;
   try {
-    await getPool().query(
+    inserted = await getPool().query(
       `INSERT INTO enquiries
         (id, received_at, handled, name, phone, email, product, amount, income, employment, city, source, message, note, payload, status, follow_up_date, consent, consent_at, submission_id, internal_notes, follow_up_completed_at, follow_up_activity, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18,$19,$20,$21::jsonb,$22,$23::jsonb,NOW())
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id`,
       extArgs
     );
   } catch (e) {
     if (!(e && e.code === '42703')) throw e;
-    await getPool().query(
+    inserted = await getPool().query(
       `INSERT INTO enquiries
         (id, received_at, handled, name, phone, email, product, amount, income, employment, city, source, message, note, payload, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,NOW())
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id`,
       baseArgs
     );
+  }
+  if (!inserted || !inserted.rows || !inserted.rows[0]) {
+    const err = new Error('Duplicate enquiry ID');
+    err.code = 'DUPLICATE_ID';
+    throw err;
   }
   await getPool().query(
     `DELETE FROM enquiries WHERE id IN (
