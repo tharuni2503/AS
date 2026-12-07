@@ -209,10 +209,13 @@
   import { LENDERS } from './assets/js/content.js';
   const mount = document.getElementById('partnerLenderLogos');
   if (mount) {
-    const items = (LENDERS || []).filter(l => l && l.logo && l.logo.src).slice(0, 18);
-    const row = items.map((l) => `<div class="logo-marquee__item" title="${String(l.name || '').replace(/"/g, '&quot;')}"><img src="${l.logo.src}" alt="${String(l.name || 'Lender').replace(/"/g, '&quot;')} logo" loading="lazy" decoding="async" width="120" height="48"></div>`).join('');
+    const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 18);
+    const row = items.map((l) => {
+      const src = typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src) || '';
+      const name = String(l.name || 'Lender').replace(/"/g, '&quot;');
+      return `<div class="logo-marquee__item" title="${name}"><img src="${src}" alt="${name} logo" loading="lazy" decoding="async" width="120" height="48"></div>`;
+    }).join('');
     mount.innerHTML = row + row;
-    mount.style.animation = 'logo-scroll 28s linear infinite';
   }
   const modal = document.getElementById('partnerEnrollModal');
   const openBtn = document.getElementById('openPartnerEnroll');
