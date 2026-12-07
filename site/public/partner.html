@@ -65,7 +65,8 @@
     .enroll-modal.is-open{display:flex;}
     .enroll-modal__panel{position:relative;width:min(100%,440px);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 20px;border-radius:20px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.2);border:1px solid var(--line);}
     .enroll-modal__close{position:absolute;top:12px;right:12px;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font-size:1.2rem;line-height:1;cursor:pointer;}
-    @media (max-width: 1100px){.p-hero__grid,.p-split__grid{grid-template-columns:1fr;}.p-fast__grid{grid-template-columns:repeat(2,minmax(0,1fr));}.p-cta__band{flex-direction:column;align-items:flex-start;}.p-hero__grid{gap:28px;}}
+    @media (max-width: 1100px){.p-hero__grid,.p-split__grid{grid-template-columns:1fr;}.p-fast__grid{grid-template-columns:repeat(2,minmax(0,1fr));}.p-cta__band{flex-direction:column;align-items:flex-start;}.p-hero__grid{gap:28px;}.p-hero__card{margin-top:0;}}
+    @media (max-width: 760px){.p-hero__grid,.p-split__grid,.p-fast__grid{grid-template-columns:1fr;}.p-cta__band{padding:24px 20px;}.p-cta__actions{width:100%;}.p-cta__actions .btn{width:100%;justify-content:center;}}
     @media (max-width: 640px){.p-hero{padding:calc(var(--topbar-h,0px) + var(--header-h,88px) + 16px) 0 28px;}.p-hero__title{font-size:clamp(2rem,9vw,3rem);line-height:1.02;}.p-hero__actions{margin-top:24px;}.p-hero__actions .btn{width:100%;justify-content:center;}.p-fast__grid{grid-template-columns:1fr;}.p-hero__card,.p-cta__band{padding:24px 20px;}.p-split__img,.p-split__img img{min-height:260px;}.enroll-modal__panel{padding:20px 16px;}.enroll-modal__panel [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}.p-fast,.p-split,.p-logos{padding-top:44px;padding-bottom:44px;}.p-cta{padding-bottom:44px;}.logo-marquee__item{min-width:130px;min-height:72px;padding:12px 14px;}}
   </style>
 </head>
@@ -146,7 +147,7 @@
 
   <section class="p-cta" style="padding:0 0 8px;background:var(--paper);">
     <div class="wrap">
-      <div class="p-cta__band" data-reveal style="padding:28px 30px;">
+      <div class="p-cta__band" data-reveal>
         <div>
           <p class="eyebrow eyebrow--light">Start referring</p>
           <h2 style="font-size:clamp(1.8rem,3.5vw,2.8rem);">Help your customers <em>get the right loan.</em></h2>
