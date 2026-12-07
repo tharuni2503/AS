@@ -381,8 +381,10 @@
       const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 18);
       mount.innerHTML = items.map((l) => {
         const src = typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src) || '';
-        const name = String(l.name || 'Lender').replace(/"/g, '&quot;');
-        return `<div class="home-lender-grid__item" title="${name}"><img src="${src}" alt="${name} logo" loading="lazy" decoding="async" width="120" height="48"></div>`;
+        const name = String(l.name || 'Lender');
+        const safeName = name.replace(/"/g, '&quot;');
+        const slug = encodeURIComponent(String(l.slug || ''));
+        return `<a class="home-lender-grid__item" href="lender-detail.html?lender=${slug}" title="${safeName}" aria-label="View ${safeName}"><img src="${src}" alt="${safeName} logo" loading="lazy" decoding="async" width="120" height="48"></a>`;
       }).join('');
     }
   </script>
