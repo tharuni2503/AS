@@ -1325,11 +1325,12 @@ html.motion-ready .journey .step.is-active {
   align-items: baseline;
   justify-content: flex-end;
   gap: 2px;
-  font-family: var(--serif);
-  font-size: 1.45rem;
-  font-weight: 600;
+  font-family: var(--sans, 'Manrope', sans-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
   color: var(--navy);
   min-width: 140px;
+  font-variant-numeric: tabular-nums;
 }
 
 .control__value input {
@@ -1339,11 +1340,12 @@ html.motion-ready .journey .step.is-active {
   border: 0;
   border-bottom: 1px dashed var(--line-strong);
   background: transparent;
-  font-family: var(--serif);
-  font-size: 1.45rem;
-  font-weight: 600;
+  font-family: var(--sans, 'Manrope', sans-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
   color: var(--navy);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .control__value input:focus {
