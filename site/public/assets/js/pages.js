@@ -188,7 +188,17 @@ function renderGuidePage() {
 
 function renderLenderPage() {
   const slug = new URLSearchParams(window.location.search).get('lender') || '';
-  const lender = LENDERS.find((item) => item.slug === slug) || LENDERS[0];
+  const found = LENDERS.find((item) => item.slug === slug);
+  const lender = found || LENDERS[0];
+  if (slug && !found) {
+    const title = document.getElementById('lenderTitle');
+    if (title) title.textContent = 'Lender not found';
+    const lead = document.getElementById('lenderLead');
+    if (lead) lead.innerHTML = 'The requested lender profile could not be found. <a class="text-link" href="lenders.html">View lender directory</a>.';
+    const crumb = document.getElementById('lenderCrumb');
+    if (crumb) crumb.textContent = 'Not found';
+    return;
+  }
   const path = `/lender-detail.html?lender=${lender.slug}`;
   const category = categoryLabel(lender);
   setSeo({
@@ -258,7 +268,11 @@ function renderCalculatorPage() {
     emi: 'EMI Calculator',
     affordability: 'Loan Affordability Calculator',
     'down-payment': 'Down Payment Calculator',
-    'balance-transfer': 'Balance Transfer Calculator'
+    'balance-transfer': 'Balance Transfer Calculator',
+    prepayment: 'Prepayment Calculator',
+    tenure: 'Tenure Calculator',
+    'buy-vs-rent': 'Buy vs Rent Calculator',
+    'home-loan-tax-saving': 'Home Loan Tax Saving Calculator'
   };
   setSeo({
     title: `${names[tool]} | AS Financial Calculators`,

@@ -68,6 +68,7 @@
     @media (max-width: 760px){.p-hero__grid,.p-split__grid,.p-fast__grid{grid-template-columns:1fr;}.p-cta__band{padding:24px 20px;}.p-cta__actions{width:100%;}.p-cta__actions .btn{width:100%;justify-content:center;}}
     @media (max-width: 640px){.p-hero{padding:calc(var(--topbar-h,0px) + var(--header-h,88px) + 16px) 0 28px;}.p-hero__title{font-size:clamp(2rem,9vw,3rem);line-height:1.02;}.p-hero__actions{margin-top:24px;}.p-hero__actions .btn{width:100%;justify-content:center;}.p-fast__grid{grid-template-columns:1fr;}.p-hero__card,.p-cta__band{padding:24px 20px;}.p-split__img,.p-split__img img{min-height:260px;}.enroll-modal__panel{padding:20px 16px;}.enroll-modal__panel [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}.p-fast,.p-split,.p-logos{padding-top:44px;padding-bottom:44px;}.p-cta{padding-bottom:44px;}.logo-marquee__item{min-width:130px;min-height:72px;padding:12px 14px;}}
   </style>
+  <script src="assets/js/boot.js"></script>
 </head>
 <body data-page="builder">
 <div id="asSplash" role="status" aria-live="polite" aria-label="Loading AS Financial Services & Solutions">
@@ -208,56 +209,6 @@
 
 <div id="siteFooterMount"></div>
 <div id="enquiryModalMount"></div>
-<script type="module">
-  import { LENDERS } from './assets/js/content.js';
-  const mount = document.getElementById('builderLenderLogos');
-  if (mount) {
-    const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 18);
-    const row = items.map((l) => { const src = typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src) || ''; const name = String(l.name || 'Lender').replace(/"/g, '&quot;'); return `<div class="logo-marquee__item" title="${name}"><img src="${src}" alt="${name} logo" loading="lazy" decoding="async" width="120" height="48"></div>`; }).join('');
-    mount.innerHTML = row + row;
-  }
-  const modal = document.getElementById('builderEnrollModal');
-  const openBtn = document.getElementById('openBuilderEnroll');
-  const closeBtn = document.getElementById('closeBuilderEnroll');
-  const openers = [openBtn, ...document.querySelectorAll('[data-open-builder-enroll]')].filter(Boolean);
-  const openModal = () => { if (!modal) return; modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; };
-  const closeModal = () => { if (!modal) return; modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow=''; };
-  openers.forEach((b) => b.addEventListener('click', openModal));
-  if (closeBtn) closeBtn.addEventListener('click', closeModal);
-  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
-  const form = document.getElementById('builderEnrollForm');
-  const status = document.getElementById('builderEnrollStatus');
-  if (form) {
-    let submissionId = '';
-    const newSubmissionId = () => 'BLDR-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
-    submissionId = newSubmissionId();
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(form);
-      const name = String(fd.get('name') || '').trim();
-      const phone = String(fd.get('phone') || '').trim();
-      const city = String(fd.get('city') || '').trim();
-      const product = String(fd.get('product') || '').trim();
-      const message = String(fd.get('message') || '').trim();
-      const consent = fd.get('consent') === 'on';
-      if (!name || name.length < 2) { status.textContent = 'Please enter your full name.'; return; }
-      if (!/^[6-9]\d{9}$/.test(phone.replace(/\D/g, ''))) { status.textContent = 'Please enter a valid 10-digit mobile number.'; return; }
-      if (!product) { status.textContent = 'Please select a partner type.'; return; }
-      if (!consent) { status.textContent = 'Please accept the consent to continue.'; return; }
-      const btn = form.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
-      status.textContent = 'Submitting...';
-      try {
-        const res = await fetch('/api/enquiries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enquiryType: 'partner', name, phone, email: '', city, product, message, consent: true, source: 'Builder partner enrollment', submissionId }) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Could not submit right now.');
-        status.textContent = data.duplicate ? 'We already received your request. Our team will contact you soon.' : 'Thank you! Your partnership request has been received. Our team will contact you soon.';
-        form.reset(); submissionId = newSubmissionId();
-      } catch (err) { status.textContent = err && err.message ? err.message : 'Could not submit right now. Please call or WhatsApp us.'; }
-      finally { if (btn) btn.disabled = false; }
-    });
-  }
-</script>
+<script src="assets/js/builder-inline.js"></script>
 </body>
 </html>

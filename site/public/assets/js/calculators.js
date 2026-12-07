@@ -1,7 +1,7 @@
 // Four fully functional calculators. All maths lives in finance.js and is
 // covered by scripts/check.js. Results are explicitly indicative.
 
-import { emi, affordability, downPayment, balanceTransfer, formatINR, formatCompactINR } from './finance.js';
+import { emi, affordability, downPayment, balanceTransfer, prepayment, tenureFromEmi, buyVsRent, homeLoanTaxSaving, formatINR, formatCompactINR } from './finance.js';
 
 const DISCLAIMER = 'Indicative only — not an offer, quote or approval. Actual rates, fees, eligibility and terms depend on lender policy and your profile.';
 
@@ -101,6 +101,113 @@ const TOOLS = {
       note: 'Processing, foreclosure and other charges are not included. Confirm all costs with the lender before deciding.'
     })
   }
+,
+  prepayment: {
+    title: 'Prepayment Calculator',
+    intro: 'Estimate how an extra monthly payment can reduce tenure and total interest.',
+    controls: [
+      { key: 'amount', label: 'Loan amount', min: 100000, max: 50000000, step: 50000, value: 4000000, prefix: '\u20B9', format: formatCompactINR },
+      { key: 'rate', label: 'Interest rate (p.a.)', min: 0, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
+      { key: 'years', label: 'Remaining tenure', min: 1, max: 30, step: 1, value: 20, suffix: 'yr' },
+      { key: 'extra', label: 'Extra monthly payment', min: 0, max: 500000, step: 1000, value: 5000, prefix: '\u20B9', format: formatCompactINR }
+    ],
+    compute: (v) => prepayment(v.amount, v.rate, v.years, v.extra),
+    render: (r) => ({
+      label: 'Indicative interest saved',
+      value: r.interestSaved,
+      sub: r.notAmortizing ? 'The entered payment may not reduce the balance under these assumptions.' : 'Estimated saving from paying ' + formatINR(r.extraMonthly) + ' extra each month.',
+      bar: [{ label: 'New total interest', value: Math.max(r.newInterest, 0), cls: 'principal' }, { label: 'Interest saved', value: Math.max(r.interestSaved, 0), cls: 'interest' }],
+      rows: [
+        ['Original EMI', formatINR(r.originalEmi)],
+        ['New monthly payment', formatINR(r.originalEmi + r.extraMonthly)],
+        ['Original tenure', Math.round(r.originalMonths / 12) + ' yr (' + r.originalMonths + ' mo)'],
+        ['New tenure', Math.round(r.newMonths / 12) + ' yr (' + r.newMonths + ' mo)'],
+        ['Time saved', Math.floor(r.monthsSaved / 12) + ' yr ' + (r.monthsSaved % 12) + ' mo']
+      ],
+      alert: r.extraMonthly === 0 ? 'Add an extra monthly amount to see the prepayment impact.' : (r.notAmortizing ? 'The payment is too low to amortize this loan at the selected rate.' : ''),
+      note: 'Prepayment rules, charges and eligibility depend on lender policy and loan type.'
+    })
+  },
+  tenure: {
+    title: 'Tenure Calculator',
+    intro: 'Estimate how long a loan may take to repay at a chosen EMI.',
+    controls: [
+      { key: 'amount', label: 'Loan amount', min: 100000, max: 50000000, step: 50000, value: 4000000, prefix: '\u20B9', format: formatCompactINR },
+      { key: 'rate', label: 'Interest rate (p.a.)', min: 0, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
+      { key: 'emiAmount', label: 'Monthly EMI', min: 1000, max: 1000000, step: 500, value: 35000, prefix: '\u20B9', format: formatCompactINR }
+    ],
+    compute: (v) => tenureFromEmi(v.amount, v.rate, v.emiAmount),
+    render: (r) => ({
+      label: 'Estimated tenure',
+      value: r.months,
+      sub: r.feasible ? (Math.floor(r.months / 12) + ' years ' + (r.months % 12) + ' months at ' + formatINR(r.emi) + '/month.') : (r.reason || 'Enter a valid EMI.'),
+      bar: [{ label: 'Principal', value: Math.max(r.principal, 1), cls: 'principal' }, { label: 'Interest', value: Math.max(r.totalInterest, 0), cls: 'interest' }],
+      rows: [
+        ['Loan amount', formatINR(r.principal)],
+        ['Monthly EMI', formatINR(r.emi)],
+        ['Interest rate', r.annualRate + '% p.a.'],
+        ['Total interest', r.feasible ? formatINR(r.totalInterest) : '\u2014'],
+        ['Total payable', r.feasible ? formatINR(r.totalPayable) : '\u2014']
+      ],
+      alert: r.feasible ? '' : (r.reason || 'EMI is too low for this loan.'),
+      note: 'Actual tenure may vary based on lender rounding, rate changes and charges.'
+    })
+  },
+  'buy-vs-rent': {
+    title: 'Buy vs Rent Calculator',
+    intro: 'Compare indicative buying and renting costs over a chosen horizon. This is not financial advice.',
+    controls: [
+      { key: 'property', label: 'Property value', min: 500000, max: 50000000, step: 100000, value: 8000000, prefix: '\u20B9', format: formatCompactINR },
+      { key: 'down', label: 'Down payment', min: 0, max: 50000000, step: 100000, value: 2000000, prefix: '\u20B9', format: formatCompactINR },
+      { key: 'rate', label: 'Loan interest rate', min: 0, max: 20, step: 0.05, value: 8.5, suffix: '%', decimals: 2 },
+      { key: 'years', label: 'Loan tenure', min: 1, max: 30, step: 1, value: 20, suffix: 'yr' },
+      { key: 'rent', label: 'Monthly rent', min: 1000, max: 500000, step: 1000, value: 25000, prefix: '\u20B9', format: formatCompactINR },
+      { key: 'rentGrowth', label: 'Rent increase / year', min: 0, max: 15, step: 0.5, value: 5, suffix: '%', decimals: 1 },
+      { key: 'appreciation', label: 'Property appreciation / year', min: -10, max: 20, step: 0.5, value: 5, suffix: '%', decimals: 1 },
+      { key: 'horizon', label: 'Comparison horizon', min: 1, max: 30, step: 1, value: 10, suffix: 'yr' }
+    ],
+    compute: (v) => buyVsRent({ propertyValue: v.property, downPaymentAmount: v.down, annualRate: v.rate, years: v.years, monthlyRent: v.rent, rentGrowthPct: v.rentGrowth, appreciationPct: v.appreciation, horizonYears: v.horizon }),
+    render: (r) => ({
+      label: r.difference >= 0 ? 'Indicative buying advantage' : 'Indicative renting advantage',
+      value: Math.abs(r.difference),
+      sub: 'Over ' + r.horizonYears + ' years, based on the assumptions you selected.',
+      bar: [{ label: 'Buying net cost', value: Math.max(Math.abs(r.buyingNetCost), 1), cls: 'principal' }, { label: 'Renting net cost', value: Math.max(Math.abs(r.rentingNetCost), 1), cls: 'interest' }],
+      rows: [
+        ['Estimated EMI', formatINR(r.monthlyEmi)],
+        ['Total rent paid', formatINR(r.totalRent)],
+        ['Total EMI paid', formatINR(r.totalEmiPaid)],
+        ['Outstanding after horizon', formatINR(r.outstandingAfterHorizon)],
+        ['Estimated property value', formatINR(r.futurePropertyValue)]
+      ],
+      alert: 'Assumptions drive this result. Taxes, maintenance, insurance, vacancy, transaction costs and investment returns are not fully modelled.',
+      note: 'Indicative comparison only. It is not financial, tax or investment advice.'
+    })
+  },
+  'home-loan-tax-saving': {
+    title: 'Home Loan Tax Saving Calculator',
+    intro: 'Estimate potential home-loan tax deduction amounts using simple old-regime assumptions.',
+    controls: [
+      { key: 'interest', label: 'Annual interest paid', min: 0, max: 2000000, step: 5000, value: 300000, prefix: '\u20B9', format: formatCompactINR },
+      { key: 'principal', label: 'Annual principal repaid', min: 0, max: 1000000, step: 5000, value: 150000, prefix: '\u20B9', format: formatCompactINR },
+      { key: 'occupancy', label: 'Property type', type: 'select', value: 'self', options: [{ value: 'self', label: 'Self-occupied' }, { value: 'letout', label: 'Let-out / other' }] }
+    ],
+    compute: (v) => homeLoanTaxSaving({ annualInterest: v.interest, annualPrincipal: v.principal, isSelfOccupied: String(v.occupancy) !== 'letout' }),
+    render: (r) => ({
+      label: 'Indicative total deduction',
+      value: r.totalDeduction,
+      sub: 'Estimated potential deduction under selected assumptions.',
+      bar: [{ label: 'Interest deduction', value: Math.max(r.eligibleInterest, 0), cls: 'principal' }, { label: 'Principal deduction', value: Math.max(r.eligiblePrincipal, 0), cls: 'interest' }],
+      rows: [
+        ['Annual interest paid', formatINR(r.annualInterest)],
+        ['Eligible interest (Sec 24b)', formatINR(r.eligibleInterest)],
+        ['Annual principal repaid', formatINR(r.annualPrincipal)],
+        ['Eligible principal (80C, indicative)', formatINR(r.eligiblePrincipal)],
+        ['Property type', r.isSelfOccupied ? 'Self-occupied' : 'Let-out / other']
+      ],
+      alert: 'Indicative only. Section 80C is a shared overall cap. Actual eligibility depends on tax regime, property use, possession/construction status and applicable law.',
+      note: 'Not tax advice. Confirm with a qualified tax advisor before making decisions.'
+    })
+  }
 };
 
 const animating = new WeakMap();
@@ -131,6 +238,15 @@ function setAnimatedNumber(el, value, formatter) {
 
 function controlMarkup(control) {
   const id = `calc-${control.key}`;
+  if (control.type === 'select') {
+    const opts = (control.options || []).map((o) => `<option value="${o.value}" ${String(o.value) === String(control.value) ? 'selected' : ''}>${o.label}</option>`).join('');
+    return `<div class="control" data-key="${control.key}">
+    <div class="control__head">
+      <label for="${id}">${control.label}</label>
+      <div class="control__value"><select id="${id}" aria-label="${control.label}" style="min-width:160px;padding:8px 10px;border:1px solid var(--line,#d9e1ea);background:#fff;font:inherit;color:inherit;">${opts}</select></div>
+    </div>
+  </div>`;
+  }
   const decimals = control.decimals || 0;
   const formatted = Number(control.value).toFixed(decimals);
   const minLabel = control.format ? control.format(control.min) : `${control.prefix || ''}${control.min}${control.suffix || ''}`;
@@ -189,6 +305,13 @@ export function initCalculators() {
 
   config.controls.forEach((control) => {
     const wrap = controlsMount.querySelector(`[data-key="${control.key}"]`);
+    if (control.type === 'select') {
+      const select = wrap.querySelector('select');
+      if (select) {
+        select.addEventListener('change', () => { state[control.key] = select.value; render(); });
+      }
+      return;
+    }
     const range = wrap.querySelector('input[type="range"]');
     const number = wrap.querySelector('input[type="number"]');
     ranges.set(control.key, range);

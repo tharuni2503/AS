@@ -46,6 +46,7 @@ const validate = require('./validate');
 const mailer = require('./mailer');
 const whatsapp = require('./whatsapp');
 const { trimNotificationHistory } = require('./notification-history');
+const { safeFetchText, assertSafeUrl } = require('./url-safety');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = fsSync.existsSync(path.join(ROOT, 'site', 'public')) ? path.join(ROOT, 'site', 'public') : ROOT;
@@ -169,7 +170,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
-  if (/^\/admin(?:\.html)?(?:\/|$)/i.test(req.path || '')) {
+  if (/^\/(?:admin|exploded)(?:\.html)?(?:\/|$)/i.test(req.path || '')) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
   res.setHeader('Content-Security-Policy', [
@@ -181,7 +182,7 @@ app.use((req, res, next) => {
     "img-src 'self' data: https: blob:",
     "font-src 'self' data: https://fonts.gstatic.com https://fonts.googleapis.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com",
+    "script-src 'self' https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com",
     "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://challenges.cloudflare.com https://www.google-analytics.com https://region1.google-analytics.com",
     "frame-src 'self' https://challenges.cloudflare.com https://www.google.com https://maps.google.com",
   ].join('; '));
@@ -1356,13 +1357,26 @@ app.get('/api/admin/analytics', requireSession, requireRole('staff', 'admin', 's
 
 app.get('/api/admin/import-article', requireSession, requireRole('staff', 'admin', 'super_admin'), asyncRoute(async (req, res) => {
   const rawUrl = validate.text(req.query.url, 1000);
-  let u;
-  try { u = new URL(rawUrl); } catch (e) { res.status(400).json({ error: 'Invalid URL.' }); return; }
-  if (!['http:', 'https:'].includes(u.protocol)) { res.status(400).json({ error: 'Only http/https URLs are allowed.' }); return; }
-  const ctrl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(10000) : undefined;
-  const r = await fetch(u.toString(), { signal: ctrl, headers: { 'Accept': 'text/html,application/xhtml+xml', 'User-Agent': 'ASFinancialAdmin/1.0' } });
-  if (!r.ok) { res.status(502).json({ error: 'Could not fetch URL (' + r.status + ').' }); return; }
-  const html = (await r.text()).slice(0, 300000);
+  let safe;
+  try {
+    safe = await assertSafeUrl(rawUrl);
+  } catch (e) {
+    res.status(e && e.status ? e.status : 400).json({ error: (e && e.message) || 'Invalid URL.' });
+    return;
+  }
+  let html = '';
+  try {
+    html = await safeFetchText(safe.url.toString(), {
+      timeoutMs: 10000,
+      maxBytes: 300000,
+      maxRedirects: 3,
+      headers: { 'Accept': 'text/html,application/xhtml+xml', 'User-Agent': 'ASFinancialAdmin/1.0' }
+    });
+  } catch (e) {
+    const status = e && e.status ? e.status : 502;
+    res.status(status).json({ error: (e && e.message) || 'Could not fetch URL.' });
+    return;
+  }
   const pick = (re) => { const m = html.match(re); return m ? String(m[1] || '').replace(/\s+/g, ' ').trim() : ''; };
   const title = pick(/<title[^>]*>([\s\S]*?)<\/title>/i)
     || pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i)
@@ -1371,7 +1385,7 @@ app.get('/api/admin/import-article', requireSession, requireRole('staff', 'admin
     || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']description["']/i)
     || pick(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i)
     || pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:description["']/i);
-  res.json({ ok: true, article: { title: title.slice(0, 180), excerpt: desc.slice(0, 300), url: u.toString() } });
+  res.json({ ok: true, article: { title: title.slice(0, 180), excerpt: desc.slice(0, 300), url: safe.url.toString() } });
 }));
 
 let _reminderLock = Promise.resolve();
@@ -2578,6 +2592,36 @@ app.use((req, res, next) => {
     return;
   }
   next();
+});
+
+// Proper 404 for invalid detail slugs (preserves valid pages and ?-less defaults).
+app.get(['/loan-detail.html', '/lender-detail.html', '/guide.html'], async (req, res, next) => {
+  try {
+    const slug = String((req.query.product || req.query.lender || req.query.guide || '')).trim();
+    if (!slug) return next();
+    const { pathToFileURL } = require('node:url');
+    const contentPath = path.join(ROOT, 'site', 'public', 'assets', 'js', 'content.js');
+    const mod = await import(pathToFileURL(contentPath).href);
+    let ok = false;
+    if (req.path === '/loan-detail.html') ok = Array.isArray(mod.PRODUCTS) && mod.PRODUCTS.some((p) => p && p.slug === slug);
+    else if (req.path === '/lender-detail.html') ok = Array.isArray(mod.LENDERS) && mod.LENDERS.some((l) => l && l.slug === slug);
+    else if (req.path === '/guide.html') {
+      ok = Array.isArray(mod.GUIDES) && mod.GUIDES.some((g) => g && g.slug === slug);
+      if (!ok && store && store.getContent) {
+        const c = await store.getContent();
+        const guides = Array.isArray(c && c.posts) ? c.posts : [];
+        ok = guides.some((g) => g && g.slug === slug);
+      }
+    }
+    if (!ok) {
+      return res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html'), (error) => {
+        if (error) res.status(404).type('text/plain').send('Not found');
+      });
+    }
+    return next();
+  } catch (_e) {
+    return next();
+  }
 });
 
 // Clean URLs: /loans -> loans.html

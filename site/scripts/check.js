@@ -15,7 +15,8 @@ import {
 import { buildLenderFallback } from '../public/assets/js/lender-view.js';
 import {
   emi, affordability, downPayment, balanceTransfer,
-  amortizationSchedule, formatINR, formatCompactINR
+  amortizationSchedule, formatINR, formatCompactINR,
+  prepayment, tenureFromEmi, buyVsRent, homeLoanTaxSaving
 } from '../public/assets/js/finance.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,6 +82,52 @@ function checkMaths() {
   assert.equal(schedule.length, 12);
   near(schedule.at(-1).balance, 0, 0.001);
   near(schedule.reduce((sum, row) => sum + row.principal, 0), 1000000, 0.001);
+
+  // Negative rate is clamped to 0 (P3 safety).
+  const negRate = emi(120000, -5, 12);
+  near(negRate.annualRate, 0, 0.0001);
+  near(negRate.monthly, 10000);
+  near(negRate.totalInterest, 0);
+
+  // Tenure calculator: EMI for 10L/10%/12m is 87915.89 so tenure should be 12 months.
+  const tenure = tenureFromEmi(1000000, 10, 87915.89);
+  assert.equal(tenure.feasible, true);
+  assert.equal(tenure.months, 12);
+
+  const tenureZero = tenureFromEmi(120000, 0, 10000);
+  assert.equal(tenureZero.feasible, true);
+  assert.equal(tenureZero.months, 12);
+
+  const tenureBad = tenureFromEmi(1000000, 10, 1000);
+  assert.equal(tenureBad.feasible, false);
+  assert.equal(tenureBad.months, 0);
+
+  // Prepayment: extra payment should reduce tenure and interest.
+  const prep = prepayment(1000000, 10, 2, 5000);
+  assert.ok(prep.monthsSaved > 0, 'Prepayment should save months');
+  assert.ok(prep.interestSaved > 0, 'Prepayment should save interest');
+  assert.ok(prep.newMonths < prep.originalMonths);
+  near(prep.originalMonths, 24, 0.001);
+
+  const prepZero = prepayment(1000000, 10, 2, 0);
+  assert.equal(prepZero.monthsSaved, 0);
+  near(prepZero.newInterest, prepZero.originalInterest, 0.01);
+
+  // Buy vs Rent: returns finite indicative comparison, no guaranteed recommendation.
+  const bvr = buyVsRent({ propertyValue: 5000000, downPaymentAmount: 1000000, annualRate: 9, years: 20, monthlyRent: 25000, rentGrowthPct: 5, appreciationPct: 5, horizonYears: 10 });
+  assert.ok(Number.isFinite(bvr.buyingNetCost));
+  assert.ok(Number.isFinite(bvr.rentingNetCost));
+  assert.ok(Number.isFinite(bvr.futurePropertyValue));
+  assert.equal(bvr.horizonYears, 10);
+
+  // Home loan tax saving: indicative caps only, no guarantee.
+  const tax = homeLoanTaxSaving({ annualInterest: 350000, annualPrincipal: 200000, isSelfOccupied: true });
+  assert.equal(tax.eligibleInterest, 200000);
+  assert.equal(tax.eligiblePrincipal, 150000);
+  assert.equal(tax.totalDeduction, 350000);
+
+  const taxZero = homeLoanTaxSaving({ annualInterest: -1, annualPrincipal: -1, isSelfOccupied: true });
+  assert.equal(taxZero.totalDeduction, 0);
 
   assert.equal(formatINR(1234567), '₹12,34,567');
   assert.equal(formatCompactINR(1234567), '₹12.3 L');
@@ -288,7 +335,8 @@ function checkStaticFallbacks() {
     };
   }
   const loanDetail = read('loan-detail.html');
-  assert.ok(loanDetail.includes(JSON.stringify(loanFallback).replace(/</g, '\\u003c')), 'Loan detail static fallback map is stale');
+  const loanDetailScript = read('assets/js/loan-detail-inline.js');
+  assert.ok((loanDetail + loanDetailScript).includes(JSON.stringify(loanFallback).replace(/</g, '\\u003c')), 'Loan detail static fallback map is stale');
 
   const fallback = {};
   for (const guide of GUIDES) {
@@ -308,11 +356,13 @@ function checkStaticFallbacks() {
     };
   }
   const guide = read('guide.html');
-  assert.ok(guide.includes(JSON.stringify(fallback).replace(/</g, '\\u003c')), 'Guide static fallback map is stale');
+  const guideScript = read('assets/js/guide-inline.js');
+  assert.ok((guide + guideScript).includes(JSON.stringify(fallback).replace(/</g, '\\u003c')), 'Guide static fallback map is stale');
 
   const lenderDetail = read('lender-detail.html');
+  const lenderDetailScript = read('assets/js/lender-detail-inline.js');
   assert.ok(
-    lenderDetail.includes(JSON.stringify(buildLenderFallback()).replace(/</g, '\\u003c')),
+    (lenderDetail + lenderDetailScript).includes(JSON.stringify(buildLenderFallback()).replace(/</g, '\\u003c')),
     'Lender detail static fallback map is stale'
   );
 }

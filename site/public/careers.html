@@ -206,10 +206,6 @@
 
   <div id="siteFooterMount"></div>
   <div id="actionBarMount"></div>
-  <script type="module">
-    import { initCareersPage } from './assets/js/careers-page.js';
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCareersPage);
-    else initCareersPage();
-  </script>
+  <script type="module" src="assets/js/careers-boot.js"></script>
 </body>
 </html>
