@@ -1,5 +1,5 @@
 /* =========================================================================
-   Page-specific compositions — all original to this build.
+   Page-specific compositions ï¿½ all original to this build.
    ========================================================================= */
 
 /* ---------- Home: cinematic light-theme scroll scenes ---------- */
@@ -3369,10 +3369,3 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .home-lender-grid__item img{max-width:110px;max-height:52px;object-fit:contain;}
 @media (max-width:1100px){.home-lender-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media (max-width:640px){.home-lender-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}.home-lender-grid__item{min-height:86px;padding:12px 8px;border-radius:14px;}.home-lender-grid__item img{max-width:84px;max-height:40px;}}
-body[data-page='calculators'] .page-title,
-body[data-page='calculators'] .section-title,
-body[data-page='calculators'] h1, body[data-page='calculators'] h2, body[data-page='calculators'] h3,
-body.page--calculator .page-title,
-body.page--calculator .section-title,
-body.page--calculator h1, body.page--calculator h2, body.page--calculator h3,
-body.page--calculator .calc-hero__title { font-family: var(--sans, 'Manrope', sans-serif) !important; font-style: normal; letter-spacing: -0.01em; }
