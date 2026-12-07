@@ -3363,3 +3363,8 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .logo-marquee__item img{max-width:120px;max-height:42px;object-fit:contain;}
 @keyframes logo-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (max-width:640px){.logo-marquee__item{min-width:130px;min-height:72px;padding:12px 14px;}}
+.home-lender-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:stretch;}
+.home-lender-grid__item{display:flex;align-items:center;justify-content:center;min-height:84px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(20,36,58,.04);}
+.home-lender-grid__item img{max-width:120px;max-height:42px;object-fit:contain;}
+@media (max-width:1100px){.home-lender-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+@media (max-width:640px){.home-lender-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}.home-lender-grid__item{min-height:72px;padding:12px 10px;}}

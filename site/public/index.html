@@ -120,17 +120,6 @@
       <span class="hero__scroll" data-hero-fade style="--hero-delay:760ms" aria-hidden="true">Scroll to explore</span>
     </section>
 
-    <section class="section section--white" aria-labelledby="homePartnersTitle" style="padding-top:56px;padding-bottom:56px;">
-      <div class="wrap">
-        <div style="max-width:760px;">
-          <p class="eyebrow" data-reveal>Our lender network</p>
-          <h2 class="section-title" id="homePartnersTitle" data-reveal>Trusted bank &amp; NBFC <em>partnerships.</em></h2>
-          <p class="section-lead" data-reveal>Supporting your loan journey with a wide lender network.</p>
-        </div>
-        <div id="homeLenderStrip" class="logo-marquee" data-reveal style="margin-top:28px;"><div id="homeLenderTrack" class="logo-marquee__track"></div></div>
-      </div>
-    </section>
-
     <!-- Scene 2 - Brand statement -->
     <section class="section statement" data-scene data-statement aria-labelledby="statementTitle">
       <div class="wrap statement__grid">
@@ -186,7 +175,18 @@
       <div class="numbers__item"><strong class="numbers__value">1:1</strong><span class="numbers__label">Dedicated advisor</span></div>
     </div>
 
-<!-- Scene 4 — Lender network -->
+    <section class="section section--white" aria-labelledby="homePartnersTitle" style="padding-top:56px;padding-bottom:56px;">
+      <div class="wrap">
+        <div style="max-width:760px;">
+          <p class="eyebrow" data-reveal>Our lender network</p>
+          <h2 class="section-title" id="homePartnersTitle" data-reveal>Trusted bank &amp; NBFC <em>partnerships.</em></h2>
+          <p class="section-lead" data-reveal>Supporting your loan journey with a wide lender network.</p>
+        </div>
+        <div id="homeLenderGrid" class="home-lender-grid" data-reveal style="margin-top:28px;"></div>
+      </div>
+    </section>
+
+<!-- Scene 4 - Lender network -->
     <section class="section" data-scene data-directory aria-labelledby="lendersTitle">
       <div class="wrap">
         <div class="section-head">
@@ -374,11 +374,14 @@
   <div id="actionBarMount"></div>
   <script type="module">
     import { LENDERS } from './assets/js/content.js';
-    const mount = document.getElementById('homeLenderTrack');
+    const mount = document.getElementById('homeLenderGrid');
     if (mount) {
-      const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 18);
-      const row = items.map((l) => { const src = typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src) || ''; const name = String(l.name || 'Lender').replace(/"/g, '&quot;'); return `<div class="logo-marquee__item" title="${name}"><img src="${src}" alt="${name} logo" loading="lazy" decoding="async" width="120" height="48"></div>`; }).join('');
-      mount.innerHTML = row + row;
+      const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 12);
+      mount.innerHTML = items.map((l) => {
+        const src = typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src) || '';
+        const name = String(l.name || 'Lender').replace(/"/g, '&quot;');
+        return `<div class="home-lender-grid__item" title="${name}"><img src="${src}" alt="${name} logo" loading="lazy" decoding="async" width="120" height="48"></div>`;
+      }).join('');
     }
   </script>
 </body>
