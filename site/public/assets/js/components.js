@@ -41,7 +41,6 @@ const NAV = [
   },
   { label: 'About', href: 'about.html', key: 'about' },
   { label: 'Careers', href: 'careers.html', key: 'careers' },
-  { label: 'Contact', href: 'contact.html', key: 'contact' },
   { label: 'Admin', href: 'admin.html', key: 'admin' }
 ];
 
