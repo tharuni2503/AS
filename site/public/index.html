@@ -175,14 +175,16 @@
       <div class="numbers__item"><strong class="numbers__value">1:1</strong><span class="numbers__label">Dedicated advisor</span></div>
     </div>
 
-    <section class="section section--white" aria-labelledby="homePartnersTitle" style="padding-top:56px;padding-bottom:56px;">
+    <section class="section section--paper" aria-labelledby="homePartnersTitle" style="padding-top:56px;padding-bottom:56px;">
       <div class="wrap">
         <div style="max-width:760px;">
           <p class="eyebrow" data-reveal>Our lender network</p>
           <h2 class="section-title" id="homePartnersTitle" data-reveal>Trusted bank &amp; NBFC <em>partnerships.</em></h2>
           <p class="section-lead" data-reveal>Supporting your loan journey with a wide lender network.</p>
         </div>
-        <div id="homeLenderGrid" class="home-lender-grid" data-reveal style="margin-top:28px;"></div>
+        <div style="margin-top:28px;padding:28px 24px;background:#fff;border:1px solid var(--line);border-radius:28px;">
+          <div id="homeLenderGrid" class="home-lender-grid" data-reveal></div>
+        </div>
       </div>
     </section>
 
@@ -376,7 +378,7 @@
     import { LENDERS } from './assets/js/content.js';
     const mount = document.getElementById('homeLenderGrid');
     if (mount) {
-      const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 12);
+      const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 18);
       mount.innerHTML = items.map((l) => {
         const src = typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src) || '';
         const name = String(l.name || 'Lender').replace(/"/g, '&quot;');
