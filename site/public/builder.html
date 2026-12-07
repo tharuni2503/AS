@@ -19,9 +19,8 @@
   <style>
     .p-hero{padding:calc(var(--topbar-h,0px) + var(--header-h,88px) + 28px) 0 40px;background:linear-gradient(180deg,#f7f4ee 0%,#fff 100%);overflow:clip;}
     .p-hero__grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;}
-    .p-hero__title{margin:14px 0 18px;font-family:var(--serif);font-size:clamp(2.2rem,5.2vw,4.6rem);line-height:.98;letter-spacing:-.03em;color:var(--navy);max-width:760px;}
-    .p-hero__title em{color:var(--gold-deep);font-style:italic;}
-    .p-hero__lead{max-width:620px;color:#5f6f82;font-size:clamp(.96rem,1.6vw,1.05rem);line-height:1.85;margin:0;}
+    .p-hero__title{margin:14px 0 18px;max-width:760px;}
+    .p-hero__lead{max-width:620px;margin:0;}
     .p-hero__actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px;}
     .p-hero__card{margin-top:10px;background:linear-gradient(180deg,#1d3e69 0%, #142a45 100%);color:#fff;border-radius:28px;padding:32px 30px;box-shadow:0 24px 60px rgba(20,36,58,.16);}
     .p-hero__card h3{margin:8px 0 10px;font-family:var(--serif);font-size:2rem;line-height:1.1;color:#fff;}
@@ -87,8 +86,8 @@
     <div class="wrap p-hero__grid">
       <div data-reveal>
         <p class="eyebrow">Builder &amp; Channel Partner</p>
-        <h1 class="p-hero__title" id="builderHeroTitle">Home loan support for your <em>property buyers.</em></h1>
-        <p class="p-hero__lead">Partner with AS Financial Services &amp; Solutions to help your buyers get the right home loan guidance, lender options, and clear follow-up.</p>
+        <h1 class="page-title p-hero__title" id="builderHeroTitle">Home loan support for your <em>property buyers.</em></h1>
+        <p class="page-lead p-hero__lead">Partner with AS Financial Services &amp; Solutions to help your buyers get the right home loan guidance, lender options, and clear follow-up.</p>
         <div class="p-hero__actions">
           <button type="button" class="btn btn--gold" data-open-builder-enroll>Partner with us <span class="btn__arrow" aria-hidden="true">→</span></button>
           <a class="btn btn--outline" href="contact.html#enquiry">Get a call back</a>
