@@ -258,8 +258,9 @@ function enquiry(payload) {
   const email = text(payload.email, 120);
   if (email && !EMAIL.test(email)) throw new HttpError(400, 'Please enter a valid email address.');
 
-  const enquiryType = text(payload.enquiryType || payload.type, 20).toLowerCase() === 'career' ? 'career' : 'loan';
-  const product = text(payload.product, 80, { required: enquiryType !== 'career', label: enquiryType === 'career' ? 'role' : 'loan type' });
+  const rawType = text(payload.enquiryType || payload.type, 20).toLowerCase();
+  const enquiryType = rawType === 'career' ? 'career' : (rawType === 'partner' ? 'partner' : 'loan');
+  const product = text(payload.product, 80, { required: enquiryType === 'loan', label: enquiryType === 'career' ? 'role' : (enquiryType === 'partner' ? 'partner type' : 'loan type') });
   const position = text(payload.position || payload.role, 120);
   const amount = text(payload.amount, 40);
   // Keep human-readable choices from the contact form (for example "Not sure yet"
@@ -280,14 +281,16 @@ function enquiry(payload) {
     name,
     phone,
     email,
-    product: enquiryType === 'career' ? (product || position || 'Career application') : (product || 'General enquiry'),
-    position: enquiryType === 'career' ? (position || product) : '',
-    amount: enquiryType === 'career' ? '' : amount,
-    income: enquiryType === 'career' ? '' : text(payload.income, 40),
-    employment: enquiryType === 'career' ? '' : text(payload.employment, 60),
+    product: enquiryType === 'career'
+      ? (product || position || 'Career application')
+      : (enquiryType === 'partner' ? (product || 'Partner enrollment') : (product || 'General enquiry')),
+    position: enquiryType === 'career' ? (position || product) : (enquiryType === 'partner' ? (position || '') : ''),
+    amount: (enquiryType === 'career' || enquiryType === 'partner') ? '' : amount,
+    income: (enquiryType === 'career' || enquiryType === 'partner') ? '' : text(payload.income, 40),
+    employment: (enquiryType === 'career' || enquiryType === 'partner') ? '' : text(payload.employment, 60),
     city: text(payload.city, 60),
     message: text(payload.message, 2000),
-    source: text(payload.source, 60) || (enquiryType === 'career' ? 'Career page' : 'Website form'),
+    source: text(payload.source, 60) || (enquiryType === 'career' ? 'Career page' : (enquiryType === 'partner' ? 'Partner page' : 'Website form')),
     consent: true,
     consentAt: new Date().toISOString(),
     submissionId

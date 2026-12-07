@@ -1,5 +1,5 @@
 // Original shared chrome for the new site. Content comes from content.js only.
-import { BUSINESS, LENDERS, LENDER_CATEGORIES, PRODUCTS, GUIDES } from './content.js';
+import { BUSINESS, LENDERS, LENDER_CATEGORIES, PRODUCTS } from './content.js';
 
 const CALCULATOR_MENU = [
   { label: 'All calculators', href: 'calculators.html' },
@@ -33,12 +33,10 @@ const NAV = [
   },
   { label: 'Calculators', href: 'calculators.html', key: 'calculators', menu: CALCULATOR_MENU },
   {
-    label: 'Guides', href: 'guides.html', key: 'guides',
+    label: 'Partners', href: 'partner.html', key: 'partner', matchKeys: ['partner', 'builder'],
     menu: [
-      { label: 'All guides', href: 'guides.html' },
-      ...GUIDES.slice(0, 4).map((guide) => ({
-        label: guide.title, href: `guide.html?guide=${guide.slug}`
-      }))
+      { label: 'DSA / Referral Partner', href: 'partner.html' },
+      { label: 'Builder / Channel Partner', href: 'builder.html' }
     ]
   },
   { label: 'About', href: 'about.html', key: 'about' },
@@ -97,14 +95,16 @@ function header(page) {
   const links = NAV.map((item, index) => {
     const hasMenu = Boolean(item.menu?.length);
     const endClass = index >= NAV.length - 3 ? ' nav__menu--end' : '';
+    const isActive = page === item.key || (item.matchKeys || []).includes(page);
     return `<div class="nav__item${hasMenu ? ' nav__item--menu' : ''}">
-      <a class="nav__link" href="${item.href}"${page === item.key ? ' aria-current="page"' : ''}>${item.label}</a>
+      <a class="nav__link" href="${item.href}"${isActive ? ' aria-current="page"' : ''}>${item.label}</a>
       ${hasMenu ? `<button class="nav__toggle" type="button" aria-label="Open ${item.label} menu" aria-expanded="false" aria-controls="nav-menu-${item.key}">${CARET}</button>${menu(item.menu, `nav-menu-${item.key}`, `nav__menu${endClass}`)}` : ''}
     </div>`;
   }).join('');
 
   const mobile = NAV.map((item, index) => {
-    const current = page === item.key ? ' is-current' : '';
+    const isActive = page === item.key || (item.matchKeys || []).includes(page);
+    const current = isActive ? ' is-current' : '';
     const ariaCurrent = page === item.key ? ' aria-current="page"' : '';
     const number = `<span class="mobile-nav__index" aria-hidden="true">0${index + 1}</span>`;
     const label = `<span class="mobile-nav__label">${item.label}</span>`;
@@ -156,7 +156,7 @@ function footer() {
         </div>
         <details class="site-footer__group" open><summary><h3>Explore</h3></summary><ul>
           <li><a href="loans.html">Loan products</a></li><li><a href="lenders.html">Lender directory</a></li>
-          <li><a href="calculators.html">Calculators</a></li><li><a href="guides.html">Guides &amp; insights</a></li><li><a href="exploded.html">How it connects</a></li>
+          <li><a href="calculators.html">Calculators</a></li><li><a href="partner.html">Partner with us</a></li><li><a href="exploded.html">How it connects</a></li>
         </ul></details>
         <details class="site-footer__group" open><summary><h3>Company</h3></summary><ul>
           <li><a href="about.html">About us</a></li><li><a href="careers.html">Careers</a></li><li><a href="contact.html">Contact</a></li>
