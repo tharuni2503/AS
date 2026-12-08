@@ -2281,7 +2281,11 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
   const email = String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 254);
   const generic = { ok: true, message: 'If an account exists for that email, a password reset link has been sent.' };
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !store.findUserByEmail) { res.json(generic); return; }
-  if (await pwRateLimited('forgot-email:' + email, 3, 15 * 60 * 1000)) { res.json(generic); return; }
+  if (await pwRateLimited('forgot-email:' + email, 5, 15 * 60 * 1000)) {
+    console.warn('[auth] Password reset rate-limited for email');
+    res.json(generic);
+    return;
+  }
   const user = await store.findUserByEmail(email);
   if (!user || user.active === false) { res.json(generic); return; }
   const rt = auth.makeResetToken();

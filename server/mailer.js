@@ -29,7 +29,10 @@ function getTransport() {
   const options = {
     host: SMTP_HOST,
     port: SMTP_PORT,
-    secure: SMTP_SECURE
+    secure: SMTP_SECURE,
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000
   };
   if (SMTP_USER || SMTP_PASS) {
     options.auth = { user: SMTP_USER, pass: SMTP_PASS };
