@@ -2279,7 +2279,7 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
     return;
   }
   const email = String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 254);
-  const generic = { ok: true, message: 'If an account exists for that email, password reset instructions have been prepared.' };
+  const generic = { ok: true, message: 'If an account exists for that email, a 6-digit reset code has been sent.' };
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !store.findUserByEmail) { res.json(generic); return; }
   if (await pwRateLimited('forgot-email:' + email, 3, 15 * 60 * 1000)) { res.json(generic); return; }
   const user = await store.findUserByEmail(email);
