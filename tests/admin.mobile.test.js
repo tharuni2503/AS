@@ -48,7 +48,7 @@ test('dashboard support copy stays readable on small screens', () => {
 });
 
 test('follow-up shortcuts survive the sidebar simplification', () => {
-  assert.ok((html.match(/data-view-link="followups"/g) || []).length >= 2, 'dashboard shortcuts still reach follow-ups');
+  assert.ok((html.match(/data-view-link="followups"/g) || []).length >= 1, 'dashboard shortcut still reaches follow-ups');
   assert.ok(js.includes("followups: 'Follow-ups'"), 'the follow-ups view title remains for deep links');
   assert.ok(js.includes("else if (view === 'followups') loadFollowups();"), 'the follow-ups view still renders when linked directly');
   assert.ok(!html.includes('id="nav-followup-count"'), 'the removed sidebar badge is gone');

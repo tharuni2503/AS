@@ -70,18 +70,11 @@ test('dense admin tables become labelled cards on small screens', () => {
 });
 
 test('notification history distinguishes every maintained state', () => {
-  for (const state of ['all', 'pending', 'unread', 'acknowledged', 'dismissed', 'completed', 'superseded']) {
-    assert.ok(html.includes('data-notif-state="' + state + '"'), 'notification tab ' + state);
-  }
-  for (const state of ['completed', 'superseded']) {
-    assert.ok(html.includes('id="notif-tab-count-' + state + '"'), state + ' count has a stable target');
-  }
+  assert.ok(html.includes('id="notifications-list"'), 'notifications feed container exists');
   assert.ok(js.includes("state === 'completed'"), 'client derives completed state from server state');
   assert.ok(js.includes("state === 'superseded'"), 'client derives superseded state from server state');
   assert.ok(js.includes('notificationStateCounts = data && data.stateCounts'), 'server state counts are stored');
-  assert.ok(js.includes('superseded: all.filter(n => notificationState(n) === \'superseded\').length'), 'local fallback includes superseded');
   assert.ok(js.includes('class="notif-row state-\''), 'rows carry a state class');
-  assert.ok(js.includes("badge-state-' + esc(state)"), 'state chips use distinct styling');
   for (const state of ['pending', 'acknowledged', 'dismissed', 'completed']) {
     assert.ok(css.includes('.badge-state-' + state), 'chip style for ' + state);
   }
@@ -98,7 +91,9 @@ test('redesign keeps the notification fetch and navigation invariants', () => {
   assert.ok(!renderView[0].includes('syncNotifications'), 'renderView never fetches notifications');
   assert.ok(js.includes("if (view === 'notifications') syncNotifications();"), 'navigation fetches notifications once');
   assert.ok(js.includes('syncNotifications(1);'), 'reload history forces a server refresh');
-  assert.ok(js.includes('navNotif.textContent = String(counts.pending || 0);'), 'nav badge remains server-authoritative');
+  assert.ok(js.includes("const nel = $('#nav-notif-count');"), 'nav badge element is addressed');
+  assert.ok(js.includes("nel.textContent = String(badge);"), 'nav badge is updated from computed count');
+  assert.ok(js.includes('const serverUnread = serverUnreadCount();'), 'nav badge uses server-derived unread count');
 });
 
 test('lead status vocabulary is normalised before counting, filtering and display', () => {

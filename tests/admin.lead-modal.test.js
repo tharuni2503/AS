@@ -83,7 +83,7 @@ test('admin lead modal saves every edited field without throwing', async (t) => 
   assert.match(patchBlock[0], /product:\s*payload\.product/, 'product comes from the validated payload');
   assert.doesNotMatch(patchBlock[0], /\bname, phone, email, city, product\b/, 'no bare undeclared identifiers');
   assert.match(adminJs, /priority: e\.priority \|\| 'Medium'/, 'priority survives a server round-trip');
-  assert.match(adminJs, /owner: e\.owner \|\| 'Admin'/, 'owner survives a server round-trip');
+  assert.match(adminJs, /owner: e\.assignedTo \|\| e\.owner \|\| 'Admin'/, 'owner survives a server round-trip');
   assert.match(adminJs, /modal save failed/, 'unexpected save errors surface to the user');
   assert.match(adminJs, /const toISODate = /, 'date inputs normalise legacy display dates');
   assert.match(adminJs, /followUpDate: toISODate\(e\.followUpDate\)/, 'server follow-up dates reach the date input as ISO');

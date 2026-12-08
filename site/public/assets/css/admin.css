@@ -563,9 +563,6 @@ table.table, .data-table { min-width: 560px; }
   .toolbar select, .toolbar input[type="date"] { flex: 1 1 calc(50% - 8px); max-width: none; min-width: 0; }
   .toolbar .a-btn { flex: 0 0 auto; }
 }
-@media (max-width: 480px) {
-  .toolbar select, .toolbar input[type="date"] { flex: 1 1 100%; }
-}
 .select-all-control { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--navy); font-size: .78rem; font-weight: 700; cursor: pointer; }
 .select-all-control:hover { border-color: var(--gold); background: var(--gold-soft); }
 .select-all-control input, .a-table input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--gold-deep); cursor: pointer; }
@@ -1057,6 +1054,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .a-table.responsive-cards .lead-product-chip { font-size: .72rem; }
 }
 @media (max-width: 480px) {
+  .toolbar select, .toolbar input[type="date"] { flex: 1 1 100%; }
   .admin-topbar { min-height: 56px; gap: 8px; padding: 6px 10px; flex-wrap: nowrap; }
   .topbar-title h2 { font-size: .92rem; }
   .topbar-title span { display: none; }

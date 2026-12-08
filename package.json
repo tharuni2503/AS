@@ -13,7 +13,7 @@
     "migrate:pg:dry": "node server/migrate-json-to-pg.js --dry-run"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.12.0"
   },
   "dependencies": {
     "express": "^4.19.2",
