@@ -19,11 +19,11 @@ This checklist tracks code-ready vs environment/manual verification items. Do no
 
 ## Environment / ops (blocked without access)
 
-- [ ] Vercel Production + Preview env vars set (`DATABASE_URL`/pooler, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, mail/Turnstile/Google/WhatsApp as needed)
+- [ ] Render environment variables set in dashboard (`DATABASE_URL`/pooler, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, mail/Turnstile/Google/WhatsApp as needed; names only, never commit values)
 - [ ] Supabase backups/PITR enabled; restore drill completed with evidence
-- [ ] Durable upload storage configured (S3/Supabase Storage/Vercel Blob) before enabling production document uploads
-- [ ] Domain redirects/canonical host verified on Vercel
-- [ ] Previous Vercel deployment identified for rollback
+- [ ] Durable upload storage configured (S3/Supabase Storage/object storage) before enabling production document uploads
+- [ ] Domain redirects/canonical host verified on Render/custom domain
+- [ ] Previous Render deployment identified for rollback
 
 ## Deployed verification
 
@@ -41,7 +41,7 @@ This checklist tracks code-ready vs environment/manual verification items. Do no
 - [ ] Performance: hero/LCP, image dimensions/lazy/WebP/AVIF, unused CSS/JS review, Lighthouse mobile+desktop
 - [ ] SEO: unique meta/OG/schema per page, sitemap/robots/live canonicals, broken-link crawl
 - [ ] Security: dependency review, CSP tightening, RBAC matrix test, upload storage hardening
-- [ ] Rollback drill: redeploy previous Vercel build; confirm DB migration compatibility
+- [ ] Rollback drill: redeploy previous Render build; confirm DB migration compatibility
 
 ## Rollback
 

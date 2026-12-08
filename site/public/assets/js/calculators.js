@@ -287,7 +287,9 @@ export function initCalculators() {
   const resultMount = document.getElementById('calcResult');
   if (!controlsMount || !resultMount) return;
 
-  const requested = document.body.dataset.calc || new URLSearchParams(window.location.search).get('tool') || 'emi';
+  const ALIASES = { 'tax-saving': 'home-loan-tax-saving' };
+  const requestedRaw = document.body.dataset.calc || new URLSearchParams(window.location.search).get('tool') || 'emi';
+  const requested = ALIASES[requestedRaw] || requestedRaw;
   const tool = TOOLS[requested] ? requested : 'emi';
   document.body.dataset.calc = tool;
   const config = TOOLS[tool];

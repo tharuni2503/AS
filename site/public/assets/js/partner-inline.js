@@ -1,4 +1,4 @@
-import { LENDERS } from './assets/js/content.js';
+import { LENDERS } from './content.js';
   const mount = document.getElementById('partnerLenderLogos');
   if (mount) {
     const items = (LENDERS || []).filter(l => l && (typeof l.logo === 'string' ? l.logo : (l.logo && l.logo.src))).slice(0, 18);

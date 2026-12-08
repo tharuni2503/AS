@@ -500,6 +500,7 @@
   function syncServerEnquiries() {
     const api = window.ASBackend;
     if (!api || syncingEnquiries) return;
+    if (!currentUser) return;
     syncingEnquiries = true;
     api.request('api/enquiries')
       .then((data) => {
@@ -522,6 +523,7 @@
     if (local) return Promise.resolve(local);
     const api = window.ASBackend;
     if (!api || !api.request) return Promise.resolve(null);
+    if (!currentUser) return Promise.resolve(null);
     return api.request('api/enquiries?q=' + encodeURIComponent(key) + '&limit=50')
       .then((data) => {
         const list = Array.isArray(data) ? data
@@ -541,6 +543,7 @@
   function syncNotifications(page) {
     const api = window.ASBackend;
     if (!api || !api.request) return Promise.resolve();
+    if (!currentUser) return Promise.resolve();
     const requestedPage = Math.max(1, Number(page) || notificationPage || 1);
     // A filter change during an in-flight fetch must not be dropped; replay the
     // latest request after the current one settles so the feed matches the UI.

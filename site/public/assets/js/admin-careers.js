@@ -169,12 +169,21 @@
     '</tbody></table></div>';
   }
 
+  function sessionConfirmed() {
+    const app = document.getElementById('admin-app');
+    const login = document.getElementById('login-screen');
+    return !!(app && !app.classList.contains('hidden') && login && login.classList.contains('hidden'));
+  }
+
   function loadAll(force) {
     if (state.loaded && !force) { render(); renderApplications(); return Promise.resolve(); }
     return getCsrf().then(function () {
+      var enquiriesReq = sessionConfirmed()
+        ? req('api/enquiries').catch(function () { return { enquiries: [] }; })
+        : Promise.resolve({ enquiries: [] });
       return Promise.all([
         req('api/content?scope=admin'),
-        req('api/enquiries').catch(function () { return { enquiries: [] }; })
+        enquiriesReq
       ]);
     }).then(function (results) {
       var data = results[0] || {};
