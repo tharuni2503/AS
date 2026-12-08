@@ -30,6 +30,9 @@
     }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (payload) {
         if (!res.ok) {
+          if (res.status === 401) {
+            document.cookie = 'as_admin_hint=; Path=/; Max-Age=0; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+          }
           var err = new Error((payload && payload.error) || ('Request failed (' + res.status + ')'));
           err.status = res.status; throw err;
         }
