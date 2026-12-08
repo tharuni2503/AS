@@ -1170,13 +1170,16 @@
     tbody.innerHTML = users.map(u => {
       const status = u.active === false ? '<span class="badge">Inactive</span>' : '<span class="badge badge-active">Active</span>';
       const self = currentUser && String(currentUser.id || '') === String(u.id);
+      const isActive = u.active !== false;
+      const toggleLabel = isActive ? 'Deactivate' : 'Activate';
+      const toggleClass = isActive ? 'a-btn a-btn-light a-btn-sm' : 'a-btn a-btn-gold a-btn-sm';
       const actions = canManage
         ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-            '<button class="a-btn a-btn-light a-btn-sm" data-user-action="reset-token" data-id="' + esc(u.id) + '">Reset link</button>' +
-            (self ? '<span style="color:var(--muted);font-size:.72rem;align-self:center">You</span>' : '<button class="a-btn a-btn-ghost a-btn-sm danger" data-user-action="delete" data-id="' + esc(u.id) + '">Delete</button>') +
+            (self ? '<span style="color:var(--muted);font-size:.72rem;align-self:center">You</span>' : '<button class="' + toggleClass + '" data-user-action="toggle-active" data-id="' + esc(u.id) + '" data-next-active="' + (isActive ? '0' : '1') + '">' + toggleLabel + '</button>') +
+            (self ? '' : '<button class="a-btn a-btn-ghost a-btn-sm danger" data-user-action="delete" data-id="' + esc(u.id) + '">Delete</button>') +
           '</div>'
         : '<span style="color:var(--muted);font-size:.75rem">View only</span>';
-      return '<tr><td data-label="Name">' + esc(u.name || '—') + '</td><td data-label="Email">' + esc(u.email || '') + '</td><td data-label="Role">' + esc(roleLabel(u.role)) + '</td><td data-label="Status">' + status + '</td><td data-label="Actions">' + actions + '</td></tr>';
+      return '<tr><td data-label="Name">' + esc(u.name || '-') + '</td><td data-label="Email">' + esc(u.email || '') + '</td><td data-label="Role">' + esc(roleLabel(u.role)) + '</td><td data-label="Status">' + status + '</td><td data-label="Actions">' + actions + '</td></tr>';
     }).join('');
   }
 
@@ -4286,6 +4289,21 @@
           const url = res && res.resetUrl ? (location.origin + res.resetUrl) : '';
           showMsg(msg, 'Reset link generated' + (url ? ': ' + url : '.') + (res && res.expiresAt ? ' (expires ' + new Date(res.expiresAt).toLocaleString() + ')' : ''), 'ok');
         }).catch((err) => showMsg(msg, friendlyError(err, 'Could not generate a reset link.'), 'error'));
+      } else if (action === 'toggle-active') {
+        const nextActive = btn.getAttribute('data-next-active') === '1';
+        const row = btn.closest('tr');
+        const email = row ? (row.children[1] && row.children[1].textContent || 'this user') : 'this user';
+        const label = nextActive ? 'Activate user?' : 'Deactivate user?';
+        const bodyText = nextActive
+          ? email + ' will be able to sign in again.'
+          : email + ' will be signed out and will not be able to sign in until activated.';
+        confirmDialog(label, bodyText, () => {
+          showMsg(msg, (nextActive ? 'Activating ' : 'Deactivating ') + email + '…', 'info');
+          api.request('api/users/' + encodeURIComponent(id), { method: 'PATCH', body: { active: nextActive } }).then(() => {
+            showMsg(msg, 'User ' + (nextActive ? 'activated.' : 'deactivated.'), 'ok');
+            loadUsers();
+          }).catch((err) => showMsg(msg, friendlyError(err, 'Could not update this user.'), 'error'));
+        }, { label: nextActive ? 'Activate' : 'Deactivate', tone: nextActive ? 'primary' : 'danger' });
       }
     });
 

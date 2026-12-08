@@ -353,7 +353,7 @@ p { margin: 0; }
 .notif-item span { color: var(--muted); font-size: .7rem; }
 
 .demo-banner { margin: 14px 28px 0; padding: 10px 14px; border: 1px solid #eadbb4; border-radius: 12px; background: linear-gradient(180deg, #fffdf7, var(--gold-soft)); color: var(--navy); font-size: .78rem; font-weight: 600; line-height: 1.5; box-shadow: var(--shadow-sm); }
-.admin-content { flex: 1; width: 100%; max-width: 1560px; min-width: 0; margin: 0 auto; padding: calc(var(--topbar) + 28px) 30px 44px; }
+.admin-content { flex: 1; width: 100%; max-width: 1560px; min-width: 0; margin: 0 auto; padding: calc(var(--topbar) + 36px) 30px 44px; }
 .view { display: none; min-width: 0; animation: fadeUp .24s ease; }
 .view.active { display: block; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -934,7 +934,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .topbar-greeting { display: inline-block; }
   .topbar-title #topbar-date { display: none; }
   :root { --topbar: 64px; }
-  .admin-content { padding: 18px 14px 34px; }
+  .admin-content { padding: calc(var(--topbar) + 18px) 14px 34px; }
   .admin-topbar { min-height: var(--topbar); height: auto; flex-wrap: nowrap; padding: 9px 14px; }
   .topbar-title { flex: 1 1 160px; }
   .topbar-search { display: none; }
@@ -1023,11 +1023,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .a-table.responsive-cards td, .table.responsive-cards td, .data-table.responsive-cards td { display: block; width: 100%; min-width: 0; }
   .a-table.responsive-cards tr, .table.responsive-cards tr, .data-table.responsive-cards tr { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
   .a-table.responsive-cards tr:hover, .table.responsive-cards tr:hover, .data-table.responsive-cards tr:hover { background: #fff; }
-  .a-table.responsive-cards td, .table.responsive-cards td, .data-table.responsive-cards td { display: block; width: 100%; min-width: 0; padding: 8px 2px; border: 0; text-align: right; font-size: .78rem; overflow-wrap: anywhere; }
+  .a-table.responsive-cards td, .table.responsive-cards td, .data-table.responsive-cards td { display: grid; grid-template-columns: minmax(92px, 40%) 1fr; width: 100%; min-width: 0; padding: 8px 2px; border: 0; text-align: left; font-size: .78rem; overflow-wrap: anywhere; align-items: start; gap: 10px; }
   .a-table.responsive-cards td::before, .table.responsive-cards td::before, .data-table.responsive-cards td::before {
     content: attr(data-label);
-    float: left;
-    margin-right: 12px;
+    margin-right: 0;
     color: var(--muted);
     font-size: .66rem;
     font-weight: 800;
@@ -1036,16 +1035,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
     text-align: left;
     line-height: 1.6;
   }
-  .a-table.responsive-cards td::after, .table.responsive-cards td::after, .data-table.responsive-cards td::after { content: ""; display: block; clear: both; }
+  .a-table.responsive-cards td::after, .table.responsive-cards td::after, .data-table.responsive-cards td::after { content: none; }
   .a-table.responsive-cards td.table-empty, .table.responsive-cards td.table-empty, .data-table.responsive-cards td.table-empty { padding: 24px 8px; text-align: center; }
   .a-table.responsive-cards td.table-empty::before, .table.responsive-cards td.table-empty::before, .data-table.responsive-cards td.table-empty::before { content: none; }
   .a-table.responsive-cards .num, .table.responsive-cards .num, .data-table.responsive-cards .num { white-space: normal; }
-  .a-table.responsive-cards .row-actions, .table.responsive-cards .row-actions, .data-table.responsive-cards .row-actions { justify-content: flex-end; width: 100%; }
-  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions { display: inline-flex; flex-wrap: nowrap; gap: 10px; justify-content: flex-end; align-items: center; width: auto; overflow: visible; vertical-align: middle; }
+  .a-table.responsive-cards .row-actions, .table.responsive-cards .row-actions, .data-table.responsive-cards .row-actions { justify-content: flex-start; width: 100%; }
+  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions { display: inline-flex; flex-wrap: nowrap; gap: 10px; justify-content: flex-start; align-items: center; width: auto; overflow: visible; vertical-align: middle; }
   .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon { height: 40px; min-width: 40px; flex: 0 0 40px; max-width: 40px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--navy); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
   .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon .icon { width: 18px; height: 18px; display: block; }
-  .a-table.responsive-cards td .cust { justify-content: flex-end; text-align: right; }
-  .a-table.responsive-cards td .cust > span:last-child { align-items: flex-end; }
+  .a-table.responsive-cards td .cust { justify-content: flex-start; text-align: left; }
+  .a-table.responsive-cards td .cust > span:last-child { align-items: flex-start; }
   .a-table.responsive-cards td .badge, .a-table.responsive-cards td .lead-product-chip { display: inline-flex; }
   .a-table.responsive-cards td .lead-phone-link { display: inline-block; }
   .a-table.responsive-cards tr.lead-row .lead-detail-cell { display: none; }
@@ -1053,7 +1052,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .a-table.responsive-cards .lead-details-toggle { display: inline-flex; }
   .a-table.responsive-cards tr.lead-row.is-expanded .lead-details-toggle .icon { transform: rotate(180deg); }
   .a-table.responsive-cards .lead-cell-select { padding-top: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
-  .a-table.responsive-cards .lead-cell-actions { border-top: 1px solid var(--line-soft); margin-top: 4px; padding-top: 10px; }
+  .a-table.responsive-cards .lead-cell-actions { border-top: 1px solid var(--line-soft); margin-top: 4px; padding-top: 10px; text-align: left; align-items: center; }
   .a-table.responsive-cards .lead-phone-link { font-size: .84rem; }
   .a-table.responsive-cards .lead-product-chip { font-size: .72rem; }
 }
