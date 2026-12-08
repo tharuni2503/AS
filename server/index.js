@@ -2278,20 +2278,21 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
     res.status(429).json({ error: 'Too many requests. Please try again later.' });
     return;
   }
-  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 254);
   const generic = { ok: true, message: 'If an account exists for that email, password reset instructions have been prepared.' };
-  if (!email || !store.findUserByEmail) { res.json(generic); return; }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !store.findUserByEmail) { res.json(generic); return; }
+  if (await pwRateLimited('forgot-email:' + email, 3, 15 * 60 * 1000)) { res.json(generic); return; }
   const user = await store.findUserByEmail(email);
   if (!user || user.active === false) { res.json(generic); return; }
   const rt = auth.makeResetToken();
   user.resetToken = rt.tokenHash;
   user.resetExpiresAt = rt.expiresAt;
   await store.upsertUser(user);
-  const resetPath = '/admin.html?reset=' + encodeURIComponent(rt.token);
+  const resetPath = '/admin.html?reset=1';
   const resetUrl = (mailer && mailer.absoluteResetUrl) ? mailer.absoluteResetUrl(resetPath, req) : resetPath;
   let mailResult = { sent: false, configured: false };
   if (mailer && mailer.isConfigured && mailer.isConfigured()) {
-    mailResult = await mailer.sendPasswordReset({ to: user.email, name: user.name, resetUrl, expiresAt: rt.expiresAt }).catch(() => ({ sent: false, fallback: true, reason: 'send_exception' }));
+    mailResult = await mailer.sendPasswordReset({ to: user.email, name: user.name, resetUrl, otp: rt.token, expiresAt: rt.expiresAt }).catch(() => ({ sent: false, fallback: true, reason: 'send_exception' }));
     mailResult.configured = true;
   }
   const emailSent = !!mailResult.sent;
@@ -2305,8 +2306,8 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
   if (!IS_PRODUCTION) {
     res.json(Object.assign({}, generic, { devResetToken: rt.token, devResetUrl: resetPath, resetUrl, expiresAt: rt.expiresAt, emailSent, emailConfigured }));
   } else {
-    // In production do not expose tokens; delivery relies on configured email or admin-issued reset.
-    res.json(Object.assign({}, generic, { emailSent, emailConfigured }));
+    // In production do not expose tokens or internal mail configuration status.
+    res.json(generic);
   }
 }));
 
@@ -2320,7 +2321,7 @@ app.post('/api/reset-password', asyncRoute(async (req, res) => {
   const newPassword = String((req.body && req.body.newPassword) || '');
   const pwErr = validatePassword(newPassword);
   if (pwErr) { res.status(400).json({ error: pwErr }); return; }
-  if (!token || !store.findUserByResetToken) { res.status(400).json({ error: 'Invalid or expired reset link.' }); return; }
+  if (!token || token.length > 512 || !store.findUserByResetToken) { res.status(400).json({ error: 'Invalid or expired reset link.' }); return; }
   const user = await store.findUserByResetToken(token);
   if (!user || user.active === false) { res.status(400).json({ error: 'Invalid or expired reset link.' }); return; }
   const exp = user.resetExpiresAt ? Date.parse(user.resetExpiresAt) : 0;
@@ -2328,6 +2329,10 @@ app.post('/api/reset-password', asyncRoute(async (req, res) => {
     user.resetToken = null; user.resetExpiresAt = null;
     await store.upsertUser(user);
     res.status(400).json({ error: 'This reset link has expired. Please request a new one.' });
+    return;
+  }
+  if (auth.verifyPassword(user, newPassword)) {
+    res.status(400).json({ error: 'New password must be different from your current password.' });
     return;
   }
   auth.setPassword(user, newPassword);

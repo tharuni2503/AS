@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -17,57 +17,33 @@
   <link rel="stylesheet" href="assets/css/fallbacks.css" />
   <link rel="stylesheet" href="assets/css/preloader.css" />
   <style>
-    .p-hero{padding:calc(var(--topbar-h,0px) + var(--header-h,88px) + 28px) 0 40px;background:linear-gradient(180deg,#f7f4ee 0%,#fff 100%);overflow:clip;}
-    .p-hero__grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;}
-    .p-hero__title{margin:14px 0 18px;max-width:760px;}
-    .p-hero__lead{max-width:620px;margin:0;}
-    .p-hero__actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px;}
-    .p-hero__card{margin-top:10px;background:linear-gradient(180deg,#1d3e69 0%, #142a45 100%);color:#fff;border-radius:28px;padding:32px 30px;box-shadow:0 24px 60px rgba(20,36,58,.16);}
-    .p-hero__card h3{margin:8px 0 10px;font-family:var(--serif);font-size:2rem;line-height:1.1;color:#fff;}
-    .p-hero__card h3 em{color:#f0d78a;font-style:italic;}
-    .p-hero__card p{color:rgba(255,255,255,.76);line-height:1.75;margin:0;}
-    .p-steps{display:grid;gap:14px;margin:22px 0 24px;}
-    .p-step{display:flex;gap:12px;align-items:flex-start;}
-    .p-step__n{width:30px;height:30px;border-radius:9px;background:rgba(211,168,59,.18);color:#f0d78a;display:grid;place-items:center;font-size:.72rem;font-weight:800;flex:none;}
-    .p-step b{display:block;color:#fff;font-size:.88rem;margin-bottom:2px;}
-    .p-step span{color:rgba(255,255,255,.68);font-size:.8rem;line-height:1.6;}
-    .p-fast{padding:54px 0;background:#fff;}
-    .p-fast__grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;}
-    .p-fast__card{padding:24px 20px;border:1px solid var(--line);border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(20,36,58,.04);}
-    .p-fast__icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:16px;font-weight:800;font-size:.9rem;}
-    .p-fast__icon.gold{background:rgba(211,168,59,.14);color:var(--gold-deep);}
-    .p-fast__icon.navy{background:rgba(29,62,105,.08);color:var(--navy);}
-    .p-fast__card h3{margin:0 0 8px;font-size:1.05rem;color:var(--navy);}
-    .p-fast__card p{margin:0;color:var(--muted);line-height:1.75;font-size:.9rem;}
-    .p-split{padding:72px 0;background:var(--paper);}
-    .p-split__grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:34px;align-items:center;}
-    .p-split__img{border-radius:28px;overflow:hidden;min-height:420px;box-shadow:0 20px 50px rgba(20,36,58,.1);}
-    .p-split__img img{width:100%;height:100%;min-height:420px;object-fit:cover;display:block;}
-    .p-list{display:grid;gap:16px;margin-top:24px;}
-    .p-list__item{display:flex;gap:14px;align-items:flex-start;}
-    .p-list__n{width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--gold-deep);font-weight:800;font-size:.74rem;flex:none;}
-    .p-list__item h3{margin:0 0 4px;font-size:1rem;color:var(--navy);}
-    .p-list__item p{margin:0;color:var(--muted);line-height:1.7;font-size:.9rem;}
-    .p-logos{padding:56px 0;background:#fff;}
+    .partner-steps{display:grid;gap:14px;margin:22px 0 24px;}
+    .partner-step{display:flex;gap:12px;align-items:flex-start;}
+    .partner-step__n{width:30px;height:30px;border-radius:9px;background:rgba(211,168,59,.18);color:#f0d78a;display:grid;place-items:center;font-size:.72rem;font-weight:800;flex:none;}
+    .partner-step b{display:block;color:#fff;font-size:.88rem;margin-bottom:2px;}
+    .partner-step span{color:rgba(255,255,255,.72);font-size:.8rem;line-height:1.6;}
+    .partner-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:28px;}
+    .partner-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px 20px;box-shadow:0 8px 24px rgba(20,36,58,.04);}
+    .partner-card__n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(211,168,59,.14);color:var(--gold-deep);font-size:.74rem;font-weight:800;margin-bottom:14px;}
+    .partner-card h3{margin:0 0 8px;font-size:1.05rem;color:var(--navy);}
+    .partner-card p{margin:0;color:var(--muted);line-height:1.75;font-size:.92rem;}
+    .partner-points{display:grid;gap:18px;margin-top:24px;}
+    .partner-point{display:flex;gap:14px;align-items:flex-start;}
+    .partner-point__n{width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--gold-deep);font-weight:800;font-size:.74rem;flex:none;}
+    .partner-point h3{margin:0 0 4px;font-size:1rem;color:var(--navy);}
+    .partner-point p{margin:0;color:var(--muted);line-height:1.7;font-size:.92rem;}
     .logo-marquee{overflow:hidden;position:relative;}
     .logo-marquee__track{display:flex;gap:16px;width:max-content;animation:logo-scroll 28s linear infinite;}
     .logo-marquee:hover .logo-marquee__track{animation-play-state:paused;}
     .logo-marquee__item{display:flex;align-items:center;justify-content:center;min-width:150px;min-height:84px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(20,36,58,.04);flex:none;}
     .logo-marquee__item img{max-width:120px;max-height:42px;object-fit:contain;}
     @keyframes logo-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-    .p-cta{padding:0 0 72px;background:#fff;}
-    .p-cta__band{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:34px 32px;border-radius:28px;background:linear-gradient(135deg,#1d3e69 0%,#142a45 100%);color:#fff;}
-    .p-cta__band h2{margin:8px 0 10px;font-family:var(--serif);font-size:clamp(2rem,4vw,3.2rem);line-height:1.05;color:#fff;font-weight:600;}
-    .p-cta__band h2 em{color:#f0d78a;font-style:italic;}
-    .p-cta__band p{margin:0;color:rgba(255,255,255,.76);line-height:1.75;max-width:620px;}
-    .p-cta__actions{display:flex;flex-wrap:wrap;gap:12px;flex:none;}
     .enroll-modal{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(10,20,35,.52);backdrop-filter:blur(4px);}
     .enroll-modal.is-open{display:flex;}
     .enroll-modal__panel{position:relative;width:min(100%,440px);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 20px;border-radius:20px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.2);border:1px solid var(--line);}
     .enroll-modal__close{position:absolute;top:12px;right:12px;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font-size:1.2rem;line-height:1;cursor:pointer;}
-    @media (max-width: 1100px){.p-hero__grid,.p-split__grid{grid-template-columns:1fr;}.p-fast__grid{grid-template-columns:repeat(2,minmax(0,1fr));}.p-cta__band{flex-direction:column;align-items:flex-start;}.p-hero__grid{gap:28px;}.p-hero__card{margin-top:0;}}
-    @media (max-width: 760px){.p-hero__grid,.p-split__grid,.p-fast__grid{grid-template-columns:1fr;}.p-cta__band{padding:24px 20px;}.p-cta__actions{width:100%;}.p-cta__actions .btn{width:100%;justify-content:center;}}
-    @media (max-width: 640px){.p-hero{padding:calc(var(--topbar-h,0px) + var(--header-h,88px) + 16px) 0 28px;}.p-hero__title{font-size:clamp(2rem,9vw,3rem);line-height:1.02;}.p-hero__actions{margin-top:24px;}.p-hero__actions .btn{width:100%;justify-content:center;}.p-fast__grid{grid-template-columns:1fr;}.p-hero__card,.p-cta__band{padding:24px 20px;}.p-split__img,.p-split__img img{min-height:260px;}.enroll-modal__panel{padding:20px 16px;}.enroll-modal__panel [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}.p-fast,.p-split,.p-logos{padding-top:44px;padding-bottom:44px;}.p-cta{padding-bottom:44px;}.logo-marquee__item{min-width:130px;min-height:72px;padding:12px 14px;}}
+    @media (max-width:1100px){.partner-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    @media (max-width:640px){.partner-grid{grid-template-columns:1fr;}.enroll-modal__panel{padding:20px 16px;}.enroll-modal__panel [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important;}.logo-marquee__item{min-width:130px;min-height:72px;padding:12px 14px;}}
   </style>
   <script src="assets/js/boot.js"></script>
 </head>
@@ -85,86 +61,70 @@
 <div id="siteHeaderMount"></div>
 
 <main id="main">
-  <section class="p-hero" aria-labelledby="partnerHeroTitle">
-    <div class="wrap p-hero__grid">
+  <section class="page-hero" aria-labelledby="partnerHeroTitle">
+    <div class="wrap page-hero__grid">
       <div data-reveal>
         <p class="eyebrow">DSA / Referral Partner</p>
-        <h1 class="page-title p-hero__title" id="partnerHeroTitle">Refer customers. <em>We’ll handle the rest.</em></h1>
-        <p class="page-lead p-hero__lead">Partner with AS Financial Services &amp; Solutions and give your customers trusted loan guidance, lender options, and clear follow-up.</p>
-        <div class="p-hero__actions">
-          <button type="button" class="btn btn--gold" data-open-partner-enroll>Become a partner <span class="btn__arrow" aria-hidden="true">→</span></button>
+        <h1 class="page-title" id="partnerHeroTitle">Refer customers. <em>We'll handle the rest.</em></h1>
+        <p class="page-lead">Partner with AS Financial Services &amp; Solutions and give your customers trusted loan guidance, lender options, and clear follow-up.</p>
+        <div class="hero__actions">
+          <button type="button" class="btn btn--gold" data-open-partner-enroll>Become a partner <span class="btn__arrow" aria-hidden="true">&#8594;</span></button>
           <a class="btn btn--outline" href="contact.html#enquiry">Get a call back</a>
         </div>
       </div>
 
-      <aside class="p-hero__card" data-reveal="right">
-        <p class="eyebrow eyebrow--light">Partner program</p>
-        <h3>Start in <em>3 simple steps.</em></h3>
-        <div class="p-steps">
-          <div class="p-step"><span class="p-step__n">1</span><div><b>Register</b><span>Share your basic details.</span></div></div>
-          <div class="p-step"><span class="p-step__n">2</span><div><b>Refer customers</b><span>Send loan requirements with consent.</span></div></div>
-          <div class="p-step"><span class="p-step__n">3</span><div><b>We handle the rest</b><span>Loan options, lenders, and follow-up.</span></div></div>
+      <aside class="page-hero__card" data-reveal="right">
+        <p class="eyebrow">Partner program</p>
+        <h3 style="margin:8px 0 10px;font-family:var(--serif);font-size:2rem;line-height:1.1;color:#fff;">Start in <em style="color:#f0d78a;font-style:italic;">3 simple steps.</em></h3>
+        <div class="partner-steps">
+          <div class="partner-step"><span class="partner-step__n">1</span><div><b>Register</b><span>Share your basic details.</span></div></div>
+          <div class="partner-step"><span class="partner-step__n">2</span><div><b>Refer customers</b><span>Send loan requirements with consent.</span></div></div>
+          <div class="partner-step"><span class="partner-step__n">3</span><div><b>We handle the rest</b><span>Loan options, lenders, and follow-up.</span></div></div>
         </div>
-        <button type="button" class="btn btn--gold" id="openPartnerEnroll" style="width:100%;justify-content:center;">Register as a partner <span class="btn__arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="btn btn--gold" id="openPartnerEnroll" style="width:100%;justify-content:center;">Register as a partner <span class="btn__arrow" aria-hidden="true">&#8594;</span></button>
       </aside>
     </div>
   </section>
 
-  <section class="p-fast" aria-labelledby="fastTitle">
+  <section class="section section--paper" aria-labelledby="fastTitle">
     <div class="wrap">
-      <div class="section-head" style="margin-bottom:28px;">
+      <div class="section-head">
         <div class="section-head__copy">
           <p class="eyebrow" data-reveal>Why partner with us</p>
           <h2 class="section-title" id="fastTitle" data-reveal>Built to make referrals <em>easy.</em></h2>
         </div>
       </div>
-      <div class="p-fast__grid" data-reveal-group>
-        <article class="p-fast__card" data-reveal><div class="p-fast__icon gold">✓</div><h3>Clear process</h3><p>Simple referral flow with transparent communication.</p></article>
-        <article class="p-fast__card" data-reveal><div class="p-fast__icon navy">₹</div><h3>Right loan options</h3><p>Home loan, business loan, LAP, and more for your customers.</p></article>
-        <article class="p-fast__card" data-reveal><div class="p-fast__icon gold">🛡</div><h3>Trusted handling</h3><p>Customer details are handled with care and consent.</p></article>
-        <article class="p-fast__card" data-reveal><div class="p-fast__icon navy">☎</div><h3>Real support</h3><p>A local team that helps with follow-up and lender coordination.</p></article>
+      <div class="partner-grid" data-reveal-group>
+        <article class="partner-card" data-reveal><span class="partner-card__n">01</span><h3>Clear process</h3><p>Simple referral flow with transparent communication.</p></article>
+        <article class="partner-card" data-reveal><span class="partner-card__n">02</span><h3>Right loan options</h3><p>Home loan, business loan, LAP, and more for your customers.</p></article>
+        <article class="partner-card" data-reveal><span class="partner-card__n">03</span><h3>Trusted handling</h3><p>Customer details are handled with care and consent.</p></article>
+        <article class="partner-card" data-reveal><span class="partner-card__n">04</span><h3>Real support</h3><p>A local team that helps with follow-up and lender coordination.</p></article>
       </div>
     </div>
   </section>
 
-  <section class="p-split" aria-labelledby="supportTitle">
-    <div class="wrap p-split__grid">
-      <div class="p-split__img" data-reveal="scale"><picture><source type="image/webp" srcset="assets/img/original/family.webp" /><img src="assets/img/original/family.jpg" alt="Family discussing financial plans" loading="lazy" decoding="async" width="1200" height="800" /></picture></div>
+  <section class="section" aria-labelledby="supportTitle">
+    <div class="wrap why-split">
+      <div class="why-visual" data-reveal="scale"><picture><source type="image/webp" srcset="assets/img/original/family.webp" /><img src="assets/img/original/family.jpg" alt="Family discussing financial plans" loading="lazy" decoding="async" width="1200" height="800" /></picture></div>
       <div data-reveal="right">
         <p class="eyebrow">Always with you</p>
         <h2 class="section-title" id="supportTitle">A team your customers <em>can trust.</em></h2>
         <p class="section-lead">From first enquiry to lender follow-up, we keep it clear and responsive.</p>
-        <div class="p-list">
-          <div class="p-list__item"><span class="p-list__n">01</span><div><h3>Dedicated support</h3><p>Help with loan options, eligibility, and documents.</p></div></div>
-          <div class="p-list__item"><span class="p-list__n">02</span><div><h3>Customer-first guidance</h3><p>Every referral is handled with practical, honest advice.</p></div></div>
-          <div class="p-list__item"><span class="p-list__n">03</span><div><h3>Lender network access</h3><p>We connect customers with suitable banks and NBFCs.</p></div></div>
+        <div class="partner-points">
+          <div class="partner-point"><span class="partner-point__n">01</span><div><h3>Dedicated support</h3><p>Help with loan options, eligibility, and documents.</p></div></div>
+          <div class="partner-point"><span class="partner-point__n">02</span><div><h3>Customer-first guidance</h3><p>Every referral is handled with practical, honest advice.</p></div></div>
+          <div class="partner-point"><span class="partner-point__n">03</span><div><h3>Lender network access</h3><p>We connect customers with suitable banks and NBFCs.</p></div></div>
         </div>
         <div class="hero__actions" style="margin-top:26px;">
-          <button type="button" class="btn btn--primary" data-open-partner-enroll>Become a partner <span class="btn__arrow" aria-hidden="true">→</span></button>
+          <button type="button" class="btn btn--primary" data-open-partner-enroll>Become a partner <span class="btn__arrow" aria-hidden="true">&#8594;</span></button>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="p-cta" style="padding:0 0 8px;background:var(--paper);">
+  <section class="section section--soft" aria-labelledby="lendersTitle">
     <div class="wrap">
-      <div class="p-cta__band" data-reveal>
-        <div>
-          <p class="eyebrow eyebrow--light">Start referring</p>
-          <h2 style="font-size:clamp(1.8rem,3.5vw,2.8rem);">Help your customers <em>get the right loan.</em></h2>
-          <p>Register as a partner and our team will support every referral.</p>
-        </div>
-        <div class="p-cta__actions">
-          <button type="button" class="btn btn--gold" data-open-partner-enroll>Register now <span class="btn__arrow" aria-hidden="true">→</span></button>
-          <a class="btn btn--ghost-light" href="tel:+919182703079">Call us</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="p-logos" aria-labelledby="lendersTitle">
-    <div class="wrap">
-      <div class="section-head" style="align-items:end;margin-bottom:24px;">
+      <div class="section-head section-head--row">
         <div class="section-head__copy">
           <p class="eyebrow" data-reveal>Lender network</p>
           <h2 class="section-title" id="lendersTitle" data-reveal>Connected to leading <em>banks &amp; NBFCs.</em></h2>
@@ -175,18 +135,16 @@
     </div>
   </section>
 
-  <section class="p-cta">
-    <div class="wrap">
-      <div class="p-cta__band" data-reveal>
-        <div>
-          <p class="eyebrow eyebrow--light">Partner with AS Financial</p>
-          <h2>Ready to <em>get started?</em></h2>
-          <p>Join our partner network and give your customers trusted loan support.</p>
-        </div>
-        <div class="p-cta__actions">
-          <button type="button" class="btn btn--gold" data-open-partner-enroll>Become a partner <span class="btn__arrow" aria-hidden="true">→</span></button>
-          <a class="btn btn--ghost-light" href="https://wa.me/919182703079?text=Hello%20AS%20Financial%2C%20I%20want%20to%20partner%20with%20you." target="_blank" rel="noopener noreferrer">WhatsApp us</a>
-        </div>
+  <section class="cta-band" aria-labelledby="partnerCtaTitle">
+    <div class="wrap cta-band__inner">
+      <div>
+        <p class="eyebrow" data-reveal>Partner with AS Financial</p>
+        <h2 class="cta-band__title" id="partnerCtaTitle" data-reveal>Ready to <em>get started?</em></h2>
+        <p class="section-lead" style="color:rgba(255,255,255,.72);max-width:620px;" data-reveal>Join our partner network and give your customers trusted loan support.</p>
+      </div>
+      <div class="cta-band__actions" data-reveal>
+        <button type="button" class="btn btn--gold" data-open-partner-enroll>Become a partner <span class="btn__arrow" aria-hidden="true">&#8594;</span></button>
+        <a class="btn btn--ghost-light" href="https://wa.me/919182703079?text=Hello%20AS%20Financial%2C%20I%20want%20to%20partner%20with%20you." target="_blank" rel="noopener noreferrer">WhatsApp us</a>
       </div>
     </div>
   </section>
@@ -194,10 +152,10 @@
 
 <div class="enroll-modal" id="partnerEnrollModal" aria-hidden="true">
   <div class="enroll-modal__panel" role="dialog" aria-modal="true" aria-labelledby="partnerEnrollTitle">
-    <button type="button" class="enroll-modal__close" id="closePartnerEnroll" aria-label="Close">×</button>
+    <button type="button" class="enroll-modal__close" id="closePartnerEnroll" aria-label="Close">x</button>
     <p class="eyebrow">Partner enrollment</p>
     <h3 id="partnerEnrollTitle" style="color:var(--navy);margin:8px 0 6px;font-size:1.55rem;line-height:1.15;font-family:var(--serif);">Become a partner</h3>
-    <p style="color:var(--muted);margin:0 0 16px;line-height:1.7;font-size:.88rem;">Share your details and we’ll call you back.</p>
+    <p style="color:var(--muted);margin:0 0 16px;line-height:1.7;font-size:.88rem;">Share your details and we'll call you back.</p>
     <form id="partnerEnrollForm" novalidate style="display:grid;gap:10px;">
       <label style="display:grid;gap:5px;"><span style="color:var(--navy);font-size:.72rem;font-weight:700;">Full name *</span><input name="name" required autocomplete="name" placeholder="Your name" style="width:100%;min-height:42px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:.86rem;" /></label>
       <label style="display:grid;gap:5px;"><span style="color:var(--navy);font-size:.72rem;font-weight:700;">Phone number *</span><input name="phone" required autocomplete="tel" inputmode="tel" placeholder="10-digit mobile number" style="width:100%;min-height:42px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:.86rem;" /></label>
@@ -214,7 +172,7 @@
         </label>
       </div>
       <label style="display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:.74rem;line-height:1.6;"><input type="checkbox" name="consent" required style="margin-top:3px;accent-color:#d3a83b;" /><span>I agree to be contacted by AS Financial.</span></label>
-      <button type="submit" class="btn btn--gold" style="width:100%;justify-content:center;">Submit <span class="btn__arrow" aria-hidden="true">→</span></button>
+      <button type="submit" class="btn btn--gold" style="width:100%;justify-content:center;">Submit <span class="btn__arrow" aria-hidden="true">&#8594;</span></button>
       <p id="partnerEnrollStatus" role="status" aria-live="polite" style="min-height:1.2em;margin:0;font-size:.76rem;color:var(--muted);"></p>
     </form>
   </div>
@@ -222,6 +180,7 @@
 
 <div id="siteFooterMount"></div>
 <div id="enquiryModalMount"></div>
-<script type="module" src="assets/js/partner-inline.js"></script>
+<script src="assets/js/partner-inline.js"></script>
 </body>
 </html>
+

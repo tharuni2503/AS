@@ -45,27 +45,29 @@ function absoluteResetUrl(resetPathOrUrl) {
   return '';
 }
 
-async function sendPasswordReset({ to, name, resetUrl, expiresAt }) {
+async function sendPasswordReset({ to, name, resetUrl, otp, expiresAt }) {
   const tx = getTransport();
   const safeName = name || 'there';
-  const subject = 'Reset your AS Financial admin password';
+  const subject = 'Your AS Financial admin password reset code';
   const text = [
     `Hi ${safeName},`,
     '',
     'A password reset was requested for your account.',
-    `Reset link: ${resetUrl}`,
-    expiresAt ? `This link expires at: ${expiresAt}` : 'This link expires soon.',
+    otp ? `Your one-time reset code: ${otp}` : null,
+    resetUrl ? `Reset page: ${resetUrl}` : null,
+    expiresAt ? `This code expires at: ${expiresAt}` : 'This code expires soon.',
     '',
     'If you did not request this, you can ignore this email.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
   const html = `<p>Hi ${safeName},</p>
 <p>A password reset was requested for your account.</p>
-<p><a href="${resetUrl}">Reset your password</a></p>
-${expiresAt ? `<p>This link expires at: ${expiresAt}</p>` : '<p>This link expires soon.</p>'}
+${otp ? `<p style="font-size:24px;letter-spacing:6px;font-weight:700;margin:16px 0;color:#101F38;">${otp}</p><p>Enter this code on the admin reset screen.</p>` : ''}
+${resetUrl ? `<p>Reset page: <a href="${resetUrl}">${resetUrl}</a></p>` : ''}
+${expiresAt ? `<p>This code expires at: ${expiresAt}</p>` : '<p>This code expires soon.</p>'}
 <p>If you did not request this, you can ignore this email.</p>`;
 
   if (!tx) {
-    console.log('[mail] (fallback) password reset for', to, '->', resetUrl);
+    console.log('[mail] (fallback) password reset for', to, otp ? '(OTP generated)' : '-> ' + resetUrl);
     return { sent: false, fallback: true, reason: isConfigured() ? 'mailer_unavailable' : 'not_configured' };
   }
 

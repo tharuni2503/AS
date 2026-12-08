@@ -13,7 +13,7 @@ const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 const SESSION_REFRESH_MS = 30 * 60 * 1000; // extend when older than this
 const MAX_ATTEMPTS = 8;
 const ATTEMPT_WINDOW_MS = 10 * 60 * 1000;
-const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
+const RESET_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 const sessions = new Map();
 const attempts = new Map();
@@ -361,7 +361,7 @@ function hashResetToken(token) {
 }
 
 function makeResetToken() {
-  const token = crypto.randomBytes(24).toString('base64url');
+  const token = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   return { token, tokenHash: hashResetToken(token), expiresAt: new Date(Date.now() + RESET_TTL_MS).toISOString() };
 }
 

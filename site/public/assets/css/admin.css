@@ -300,8 +300,10 @@ p { margin: 0; }
 
 .admin-main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; min-height: 100dvh; margin-left: var(--sidebar); }
 .admin-topbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  right: 0;
+  left: var(--sidebar);
   z-index: 90;
   display: flex;
   align-items: center;
@@ -351,7 +353,7 @@ p { margin: 0; }
 .notif-item span { color: var(--muted); font-size: .7rem; }
 
 .demo-banner { margin: 14px 28px 0; padding: 10px 14px; border: 1px solid #eadbb4; border-radius: 12px; background: linear-gradient(180deg, #fffdf7, var(--gold-soft)); color: var(--navy); font-size: .78rem; font-weight: 600; line-height: 1.5; box-shadow: var(--shadow-sm); }
-.admin-content { flex: 1; width: 100%; max-width: 1560px; min-width: 0; margin: 0 auto; padding: 28px 30px 44px; }
+.admin-content { flex: 1; width: 100%; max-width: 1560px; min-width: 0; margin: 0 auto; padding: calc(var(--topbar) + 28px) 30px 44px; }
 .view { display: none; min-width: 0; animation: fadeUp .24s ease; }
 .view.active { display: block; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -1029,8 +1031,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .a-table.responsive-cards td.table-empty::before, .table.responsive-cards td.table-empty::before, .data-table.responsive-cards td.table-empty::before { content: none; }
   .a-table.responsive-cards .num, .table.responsive-cards .num, .data-table.responsive-cards .num { white-space: normal; }
   .a-table.responsive-cards .row-actions, .table.responsive-cards .row-actions, .data-table.responsive-cards .row-actions { justify-content: flex-end; width: 100%; }
-  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; overflow: visible; }
-  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon { height: 36px; min-width: 36px; flex: 1 1 0; max-width: 52px; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--navy); }
+  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions { display: flex; flex-wrap: nowrap; gap: 8px; justify-content: flex-end; align-items: center; width: 100%; overflow: visible; }
+  .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon { height: 38px; min-width: 38px; flex: 0 0 38px; max-width: 38px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--navy); display: inline-flex; align-items: center; justify-content: center; }
   .a-table.responsive-cards td.lead-cell-actions .lead-row-actions .a-btn-icon .icon { width: 16px; height: 16px; display: block; }
   .a-table.responsive-cards td .cust { justify-content: flex-end; text-align: right; }
   .a-table.responsive-cards td .cust > span:last-child { align-items: flex-end; }
