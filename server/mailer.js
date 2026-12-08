@@ -7,18 +7,19 @@ const SMTP_USER = process.env.SMTP_USER || process.env.SMTP_USERNAME || '';
 const SMTP_PASS = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '';
 const SMTP_SECURE = String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || SMTP_PORT === 465;
 const MAIL_FROM = process.env.MAIL_FROM || process.env.SMTP_FROM || process.env.ADMIN_EMAIL || 'no-reply@localhost';
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 
 let transport = null;
 let transportInit = false;
 
 function isConfigured() {
-  return Boolean(SMTP_HOST);
+  return Boolean(RESEND_API_KEY || SMTP_HOST);
 }
 
 function getTransport() {
   if (transportInit) return transport;
   transportInit = true;
-  if (!isConfigured()) return null;
+  if (!SMTP_HOST) return null;
   let nodemailer;
   try {
     nodemailer = require('nodemailer');
@@ -48,8 +49,25 @@ function absoluteResetUrl(resetPathOrUrl) {
   return '';
 }
 
+async function sendViaResend({ to, subject, text, html }) {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + RESEND_API_KEY,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, text, html }),
+    signal: AbortSignal.timeout(15000)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (data && (data.message || data.error || data.name)) || ('HTTP ' + res.status);
+    throw new Error('Resend: ' + msg);
+  }
+  return { id: data && data.id ? data.id : '' };
+}
+
 async function sendPasswordReset({ to, name, resetUrl, expiresAt }) {
-  const tx = getTransport();
   const safeName = name || 'there';
   const subject = 'Reset your AS Financial admin password';
   const text = [
@@ -67,6 +85,18 @@ ${resetUrl ? `<p style="margin:18px 0;"><a href="${resetUrl}" style="display:inl
 ${expiresAt ? `<p>This link expires at: ${expiresAt}</p>` : '<p>This link expires soon.</p>'}
 <p>If you did not request this, you can ignore this email.</p>`;
 
+  if (RESEND_API_KEY) {
+    try {
+      const info = await sendViaResend({ to, subject, text, html });
+      console.log('[mail] password reset sent via Resend to', to, info && info.id ? ('id=' + info.id) : '');
+      return { sent: true, messageId: info && info.id };
+    } catch (error) {
+      console.error('[mail] failed to send password reset via Resend:', error && error.message ? error.message : error);
+      return { sent: false, fallback: true, reason: 'send_failed', error: error && error.message };
+    }
+  }
+
+  const tx = getTransport();
   if (!tx) {
     console.log('[mail] (fallback) password reset for', to, '-> ' + resetUrl);
     return { sent: false, fallback: true, reason: isConfigured() ? 'mailer_unavailable' : 'not_configured' };
