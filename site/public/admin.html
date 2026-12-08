@@ -421,55 +421,34 @@
           </div>
 
           <div class="card">
-            <div class="filters followup-filters">
-              <div class="followup-filters__top">
-                <div>
-                  <p class="followup-filters__eyebrow">Filter follow-ups</p>
-                  <p class="followup-filters__sub">Find the right customer by date, status, or name.</p>
-                </div>
-                <button type="button" class="a-btn a-btn-ghost a-btn-sm followup-clear-btn" id="clear-followup-filters">
-                  <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg> Clear filters
-                </button>
+            <div class="toolbar">
+              <div class="search-box">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <label class="sr-only" for="followup-search">Search follow-ups by name, phone or enquiry ID</label>
+                <input type="search" id="followup-search" placeholder="Search by name, phone or ID">
               </div>
-              <div class="followup-filters__grid">
-                <label class="followup-field followup-field--search">
-                  <span class="followup-field__label">Search</span>
-                  <div class="search-field">
-                    <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                    <input type="search" id="followup-search" placeholder="Name, phone or enquiry ID" autocomplete="off">
-                  </div>
-                </label>
-                <label class="followup-field">
-                  <span class="followup-field__label">When</span>
-                  <select id="followup-bucket-filter">
-                    <option value="all">All follow-ups</option>
-                    <option value="today">Today</option>
-                    <option value="tomorrow">Tomorrow</option>
-                    <option value="next7">Next 7 Days</option>
-                    <option value="next30">Next 30 Days</option>
-                    <option value="overdue">Overdue</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                </label>
-                <label class="followup-field">
-                  <span class="followup-field__label">Status</span>
-                  <select id="followup-status-filter">
-                    <option value="">All statuses</option>
-                    <option>New</option><option>Contacted</option><option>In Progress</option><option>Approved</option><option>Rejected</option>
-                  </select>
-                </label>
-                <div class="followup-field followup-field--range">
-                  <span class="followup-field__label">Date range</span>
-                  <div class="followup-date-range">
-                    <label class="sr-only" for="followup-from">Start date</label>
-                    <input type="date" id="followup-from" aria-label="Follow-up start date">
-                    <span class="followup-date-sep" aria-hidden="true">to</span>
-                    <label class="sr-only" for="followup-to">End date</label>
-                    <input type="date" id="followup-to" aria-label="Follow-up end date">
-                  </div>
-                </div>
-              </div>
+              <label class="sr-only" for="followup-bucket-filter">Filter by when</label>
+              <select id="followup-bucket-filter">
+                <option value="all">All follow-ups</option>
+                <option value="today">Today</option>
+                <option value="tomorrow">Tomorrow</option>
+                <option value="next7">Next 7 Days</option>
+                <option value="next30">Next 30 Days</option>
+                <option value="overdue">Overdue</option>
+                <option value="completed">Completed</option>
+              </select>
+              <label class="sr-only" for="followup-status-filter">Filter by status</label>
+              <select id="followup-status-filter">
+                <option value="">All statuses</option>
+                <option>New</option><option>Contacted</option><option>In Progress</option><option>Approved</option><option>Rejected</option>
+              </select>
+              <label class="sr-only" for="followup-from">Follow-up start date</label>
+              <input type="date" id="followup-from" aria-label="Follow-up start date">
+              <label class="sr-only" for="followup-to">Follow-up end date</label>
+              <input type="date" id="followup-to" aria-label="Follow-up end date">
+              <button type="button" class="a-btn a-btn-ghost a-btn-sm" id="clear-followup-filters">Reset</button>
             </div>
+            <div class="followup-results-bar" style="padding:0 16px 10px;color:var(--muted);font-size:.78rem;"><span id="followup-results-count">0 matching records</span></div>
             <div class="followup-quick-filters" role="group" aria-label="Quick follow-up filters">
               <button type="button" class="a-btn a-btn-ghost a-btn-sm fu-quick" data-fu-bucket="today">Today</button>
               <button type="button" class="a-btn a-btn-ghost a-btn-sm fu-quick" data-fu-bucket="tomorrow">Tomorrow</button>
@@ -890,6 +869,7 @@
   <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261207-wa1"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script><script src="assets/js/admin-careers.js?v=20261206-careers23"></script><script src="assets/js/admin-notice.js?v=20261206-notice8"></script>
 </body>
 </html>
+
 
 
 
