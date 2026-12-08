@@ -45,29 +45,27 @@ function absoluteResetUrl(resetPathOrUrl) {
   return '';
 }
 
-async function sendPasswordReset({ to, name, resetUrl, otp, expiresAt }) {
+async function sendPasswordReset({ to, name, resetUrl, expiresAt }) {
   const tx = getTransport();
   const safeName = name || 'there';
-  const subject = 'Your AS Financial admin password reset code';
+  const subject = 'Reset your AS Financial admin password';
   const text = [
     `Hi ${safeName},`,
     '',
     'A password reset was requested for your account.',
-    otp ? `Your one-time reset code: ${otp}` : null,
-    resetUrl ? `Reset page: ${resetUrl}` : null,
-    expiresAt ? `This code expires at: ${expiresAt}` : 'This code expires soon.',
+    resetUrl ? `Reset your password: ${resetUrl}` : null,
+    expiresAt ? `This link expires at: ${expiresAt}` : 'This link expires soon.',
     '',
     'If you did not request this, you can ignore this email.'
   ].filter(Boolean).join('\n');
   const html = `<p>Hi ${safeName},</p>
 <p>A password reset was requested for your account.</p>
-${otp ? `<p style="font-size:24px;letter-spacing:6px;font-weight:700;margin:16px 0;color:#101F38;">${otp}</p><p>Enter this code on the admin reset screen.</p>` : ''}
-${resetUrl ? `<p>Reset page: <a href="${resetUrl}">${resetUrl}</a></p>` : ''}
-${expiresAt ? `<p>This code expires at: ${expiresAt}</p>` : '<p>This code expires soon.</p>'}
+${resetUrl ? `<p style="margin:18px 0;"><a href="${resetUrl}" style="display:inline-block;padding:12px 18px;background:#101F38;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;">Reset password</a></p><p>If the button does not work, open this link:<br><a href="${resetUrl}">${resetUrl}</a></p>` : ''}
+${expiresAt ? `<p>This link expires at: ${expiresAt}</p>` : '<p>This link expires soon.</p>'}
 <p>If you did not request this, you can ignore this email.</p>`;
 
   if (!tx) {
-    console.log('[mail] (fallback) password reset for', to, otp ? '(OTP generated)' : '-> ' + resetUrl);
+    console.log('[mail] (fallback) password reset for', to, '-> ' + resetUrl);
     return { sent: false, fallback: true, reason: isConfigured() ? 'mailer_unavailable' : 'not_configured' };
   }
 

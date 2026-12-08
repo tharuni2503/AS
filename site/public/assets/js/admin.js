@@ -4151,7 +4151,7 @@
     const forgotBack = $('#forgot-back-btn');
     if (forgotBack) forgotBack.addEventListener('click', () => showLoginPanel('login'));
     const resetBack = $('#reset-back-btn');
-    if (resetBack) resetBack.addEventListener('click', () => { pendingResetToken = ''; history.replaceState(null, '', location.pathname + location.hash); showLoginPanel('login'); });
+    if (resetBack) resetBack.addEventListener('click', () => { pendingResetToken = ''; resetRequested = false; history.replaceState(null, '', location.pathname + location.hash); showLoginPanel('login'); });
     const forgotForm = $('#forgot-form');
     if (forgotForm) forgotForm.addEventListener('submit', (ev) => {
       ev.preventDefault();
@@ -4159,15 +4159,14 @@
       const resultEl = $('#forgot-result');
       const email = ($('#forgot-email') && $('#forgot-email').value || '').trim().toLowerCase();
       if (!api || !email) return;
-      showMsg(resultEl, 'Requesting reset…', 'info');
+      showMsg(resultEl, 'Sending reset link...', 'info');
       api.request('api/forgot-password', { method: 'POST', body: { email } }).then((res) => {
-        let msg = (res && res.message) || 'If an account exists for that email, a reset code has been sent.';
-        if (res && res.devResetToken) {
-          msg += ' Development reset code: ' + (res.devResetToken || '');
-          if (res.devResetToken) { pendingResetToken = res.devResetToken; }
+        let msg = (res && res.message) || 'If an account exists for that email, a password reset link has been sent.';
+        if (res && res.devResetUrl) {
+          msg += ' Development reset link: ' + location.origin + res.devResetUrl;
+          if (res.devResetToken) pendingResetToken = String(res.devResetToken);
         }
         showMsg(resultEl, msg, 'ok');
-        if (res && res.devResetToken) { showLoginPanel('reset'); }
       }).catch((err) => showMsg(resultEl, friendlyError(err, 'Could not request a reset link.'), 'error'));
     });
     const resetForm = $('#reset-form');
@@ -4177,15 +4176,14 @@
       const resultEl = $('#reset-result');
       const pw = ($('#reset-password') && $('#reset-password').value) || '';
       const confirm = ($('#reset-password-confirm') && $('#reset-password-confirm').value) || '';
-      const otpInput = ($('#reset-otp') && $('#reset-otp').value || '').trim();
-      const token = otpInput || pendingResetToken;
-      if (!token) { showMsg(resultEl, 'Enter the reset code from your email, or request a new one.', 'error'); return; }
+      if (!pendingResetToken) { showMsg(resultEl, 'Reset link is missing or invalid. Please request a new reset link.', 'error'); return; }
       if (pw.length < 10 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) { showMsg(resultEl, 'Password must be at least 10 characters and include a letter and a number.', 'error'); return; }
       if (pw !== confirm) { showMsg(resultEl, 'Passwords do not match.', 'error'); return; }
-      showMsg(resultEl, 'Updating password…', 'info');
-      api.request('api/reset-password', { method: 'POST', body: { token, newPassword: pw } }).then((res) => {
+      showMsg(resultEl, 'Updating password...', 'info');
+      api.request('api/reset-password', { method: 'POST', body: { token: pendingResetToken, newPassword: pw } }).then((res) => {
         showMsg(resultEl, (res && res.message) || 'Password updated. You can now sign in.', 'ok');
         pendingResetToken = '';
+        resetRequested = false;
         history.replaceState(null, '', location.pathname + location.hash);
         if ($('#reset-password')) $('#reset-password').value = '';
         if ($('#reset-password-confirm')) $('#reset-password-confirm').value = '';

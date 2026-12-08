@@ -140,14 +140,10 @@
       <div class="login-panel-alt hidden" id="reset-panel" style="margin-top:14px">
         <div class="card" style="padding:16px">
           <h3 style="margin:0 0 6px;font-size:1rem">Set a new password</h3>
-          <p style="margin:0 0 12px;color:var(--muted);font-size:.82rem">Choose a new password (at least 10 characters, including a letter and a number).</p>
+          <p style="margin:0 0 12px;color:var(--muted);font-size:.82rem">Your reset link was verified. Enter a new password (at least 10 characters, including a letter and a number).</p>
           <form id="reset-form" class="login-form" autocomplete="off">
             <div class="login-field">
-              <label for="reset-otp">Reset code</label>
-                <div class="login-input"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><input type="text" id="reset-otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="6-digit code"></div>
-              </div>
-              <div class="login-field">
-                <label for="reset-password">New password</label>
+              <label for="reset-password">New password</label>
               <div class="login-input"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><input type="password" id="reset-password" name="password" required minlength="10" autocomplete="new-password" placeholder="New password"></div>
             </div>
             <div class="login-field">
@@ -155,15 +151,13 @@
               <div class="login-input"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><input type="password" id="reset-password-confirm" name="confirm" required minlength="10" autocomplete="new-password" placeholder="Confirm new password"></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="a-btn a-btn-primary" type="submit" style="padding:10px 14px;font-size:.82rem">Update password</button>
+              <button class="a-btn a-btn-primary" type="submit" id="reset-submit-btn" style="padding:10px 14px;font-size:.82rem">Update password</button>
               <button class="a-btn a-btn-light" type="button" id="reset-back-btn" style="padding:10px 14px;font-size:.82rem">Back to sign in</button>
             </div>
           </form>
           <div id="reset-result" class="demo-note" style="margin-top:10px;display:none"></div>
         </div>
-      </div>
-
-        <div class="login-foot"><a href="index.html">&larr; Back to the website</a></div>
+      </div>      <div class="login-foot"><a href="index.html">&larr; Back to the website</a></div>
       </div>
     </div>
   </div>
@@ -896,6 +890,8 @@
   <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261207-wa1"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script><script src="assets/js/admin-careers.js?v=20261206-careers23"></script><script src="assets/js/admin-notice.js?v=20261206-notice8"></script>
 </body>
 </html>
+
+
 
 
 

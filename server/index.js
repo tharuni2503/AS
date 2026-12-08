@@ -2279,7 +2279,7 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
     return;
   }
   const email = String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 254);
-  const generic = { ok: true, message: 'If an account exists for that email, a 6-digit reset code has been sent.' };
+  const generic = { ok: true, message: 'If an account exists for that email, a password reset link has been sent.' };
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !store.findUserByEmail) { res.json(generic); return; }
   if (await pwRateLimited('forgot-email:' + email, 3, 15 * 60 * 1000)) { res.json(generic); return; }
   const user = await store.findUserByEmail(email);
@@ -2288,11 +2288,11 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
   user.resetToken = rt.tokenHash;
   user.resetExpiresAt = rt.expiresAt;
   await store.upsertUser(user);
-  const resetPath = '/admin.html?reset=1';
+  const resetPath = '/admin.html?reset=' + encodeURIComponent(rt.token);
   const resetUrl = (mailer && mailer.absoluteResetUrl) ? mailer.absoluteResetUrl(resetPath, req) : resetPath;
   let mailResult = { sent: false, configured: false };
   if (mailer && mailer.isConfigured && mailer.isConfigured()) {
-    mailResult = await mailer.sendPasswordReset({ to: user.email, name: user.name, resetUrl, otp: rt.token, expiresAt: rt.expiresAt }).catch(() => ({ sent: false, fallback: true, reason: 'send_exception' }));
+    mailResult = await mailer.sendPasswordReset({ to: user.email, name: user.name, resetUrl, expiresAt: rt.expiresAt }).catch(() => ({ sent: false, fallback: true, reason: 'send_exception' }));
     mailResult.configured = true;
   }
   const emailSent = !!mailResult.sent;
@@ -2309,6 +2309,44 @@ app.post('/api/forgot-password', asyncRoute(async (req, res) => {
     // In production do not expose tokens or internal mail configuration status.
     res.json(generic);
   }
+}));
+
+app.post('/api/verify-reset-otp', asyncRoute(async (req, res) => {
+  const ip = verifiedClientIp(req);
+  if (await pwRateLimited('reset-verify:' + ip, 10, 15 * 60 * 1000)) {
+    res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+    return;
+  }
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase().slice(0, 254);
+  const otp = String((req.body && req.body.otp) || '').trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !otp || otp.length > 12 || !store.findUserByEmail) {
+    res.status(400).json({ error: 'Invalid code or email.' });
+    return;
+  }
+  if (await pwRateLimited('reset-verify-email:' + email, 10, 15 * 60 * 1000)) {
+    res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+    return;
+  }
+  const user = await store.findUserByEmail(email);
+  if (!user || user.active === false) { res.status(400).json({ error: 'Invalid or expired code.' }); return; }
+  const exp = user.resetExpiresAt ? Date.parse(user.resetExpiresAt) : 0;
+  if (!exp || exp <= Date.now() || !user.resetToken) {
+    if (user && (user.resetToken || user.resetExpiresAt)) { user.resetToken = null; user.resetExpiresAt = null; await store.upsertUser(user); }
+    res.status(400).json({ error: 'Invalid or expired code.' });
+    return;
+  }
+  const otpHash = auth.hashResetToken(otp);
+  if (String(user.resetToken) !== otpHash) {
+    res.status(400).json({ error: 'Invalid or expired code.' });
+    return;
+  }
+  // OTP is valid: issue a short-lived verified reset token (separate from OTP).
+  const verifiedToken = crypto.randomBytes(24).toString('base64url');
+  user.resetToken = auth.hashResetToken(verifiedToken);
+  user.resetExpiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  await store.upsertUser(user);
+  audit(req, { type: 'auth.reset_otp_verified', actorEmail: user.email, summary: 'Password reset OTP verified', targetType: 'user', targetId: user.id });
+  res.json({ ok: true, resetToken: verifiedToken, message: 'Code verified. You can now set a new password.' });
 }));
 
 app.post('/api/reset-password', asyncRoute(async (req, res) => {
