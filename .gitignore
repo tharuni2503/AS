@@ -4,7 +4,6 @@ desktop.ini
 *.log
 *.zip
 node_modules/
-.vercel/
 data/
 
 # Environment / secrets
@@ -12,5 +11,3 @@ data/
 .env.*
 !.env.example
 !.env.sample
-
-.vercel
