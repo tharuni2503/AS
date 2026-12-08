@@ -557,6 +557,15 @@ table.table, .data-table { min-width: 560px; }
 .toolbar input[type="date"] { min-height: 44px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--ink); font-size: .78rem; flex: 0 1 160px; max-width: 190px; width: 100%; min-width: 0; }
 .toolbar input:focus, .toolbar select:focus { outline: none; border-color: var(--gold); box-shadow: var(--ring); }
 .toolbar .spacer { flex: 1; }
+@media (max-width: 760px) {
+  .toolbar { gap: 8px; padding: 12px; }
+  .toolbar .search-box { flex: 1 1 100%; width: 100%; }
+  .toolbar select, .toolbar input[type="date"] { flex: 1 1 calc(50% - 8px); max-width: none; min-width: 0; }
+  .toolbar .a-btn { flex: 0 0 auto; }
+}
+@media (max-width: 480px) {
+  .toolbar select, .toolbar input[type="date"] { flex: 1 1 100%; }
+}
 .select-all-control { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--navy); font-size: .78rem; font-weight: 700; cursor: pointer; }
 .select-all-control:hover { border-color: var(--gold); background: var(--gold-soft); }
 .select-all-control input, .a-table input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--gold-deep); cursor: pointer; }
