@@ -52,7 +52,7 @@ Other integrations/security (optional, as configured):
 - **Enquiry capture**: public forms post to `POST /api/enquiries` (validated, honeypot, rate-limited). Admin/staff can view/update/delete enquiries when authenticated.
 - **Admin/CRM APIs**: role-protected, CSRF-validated endpoints for enquiries, follow-ups, notifications, users, sessions, analytics, admin collections, and exports.
 - **Password reset**: secure email-link reset flow (`/api/forgot-password`, `/api/reset-password`) with one-time hashed tokens, expiry, generic responses, rate limiting, and session revocation on reset.
-- **Uploads**: `POST /api/admin/uploads` (auth + role + CSRF). Local/dev stores files under `data/uploads/`. **Production/serverless uploads are intentionally disabled (503)** until durable object storage (e.g. S3/Supabase Storage/Vercel Blob) is configured.
+- **Uploads**: `POST /api/admin/uploads` (auth + role + CSRF). Local/dev stores files under `data/uploads/`. Production uploads remain disabled (503) until durable object storage is configured.
 
 ## Data storage
 
@@ -67,9 +67,8 @@ Other integrations/security (optional, as configured):
 - After deploy, verify `GET /api/health` returns `{"ok":true,...,"backend":"postgres"}` in production.
 - `robots.txt` and `sitemap.xml` in `site/public` currently reference the Render domain; update them if the public domain changes.
 
-## Stale/secondary configs (not the active Render path)
+## Legacy/secondary configs
 
-- `vercel.json`, `site/vercel.json`, and `api/[[...route]].js` are Vercel-oriented configs. The project is deployed on Render; do not use Vercel for deployment. Keep these only if intentionally maintained, and reconcile CSP/headers with `server/index.js` before any Vercel use.
 - `backend/` and `site/server.cjs` are parallel/legacy copies in this repo and are **not** the active Render entrypoint. Avoid editing them for production fixes unless explicitly migrating.
 
 ## Testing
