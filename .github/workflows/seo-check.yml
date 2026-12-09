@@ -8,6 +8,7 @@ on:
       - 'site/public/**'
       - 'site/scripts/**'
       - 'tests/seo.test.js'
+      - 'tests/smoke.test.js'
       - 'package.json'
       - '.github/workflows/seo-check.yml'
 
