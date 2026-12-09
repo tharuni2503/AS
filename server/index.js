@@ -754,8 +754,9 @@ app.post('/api/enquiries', asyncRoute(async (req, res) => {
     return;
   }
 
-  // Server-side duplicate guard: submissionId match, or same phone+product within 30 minutes.
-  // This prevents accidental double-submits/retries from creating duplicate leads.
+  // Server-side duplicate guard: a repeated submissionId (retry/double-submit of
+  // the same form) returns the original lead. Distinct submissions are never
+  // merged, even from the same phone number.
   let recent = [];
   try {
     const listed = await store.listEnquiries();
@@ -765,27 +766,12 @@ app.post('/api/enquiries', asyncRoute(async (req, res) => {
     recent = [];
   }
   try {
-    const now = Date.now();
     const incomingSubmission = String(data.submissionId || '').trim();
-    const incomingPhone = String(data.phone || '').replace(/\D/g, '');
-    const incomingProduct = String(data.product || '').trim().toLowerCase();
-    const incomingType = String(data.enquiryType || data.type || 'loan').trim().toLowerCase();
-    const dup = recent.find((e) => {
+    const dup = incomingSubmission ? recent.find((e) => {
       if (!e) return false;
       const existingSubmission = String(e.submissionId || (e.payload && e.payload.submissionId) || '').trim();
-      if (incomingSubmission && existingSubmission && incomingSubmission === existingSubmission) return true;
-
-      const receivedAt = Date.parse(e.receivedAt || e.createdAt || '');
-      const age = Number.isFinite(receivedAt) ? (now - receivedAt) : NaN;
-      if (!(age >= 0 && age < 30 * 60 * 1000)) return false;
-
-      const samePhone = incomingPhone && String(e.phone || '').replace(/\D/g, '') === incomingPhone;
-      if (!samePhone) return false;
-
-      const sameProduct = incomingProduct && String(e.product || '').trim().toLowerCase() === incomingProduct;
-      const sameType = String(e.enquiryType || e.type || 'loan').trim().toLowerCase() === incomingType;
-      return sameProduct && sameType;
-    });
+      return existingSubmission && incomingSubmission === existingSubmission;
+    }) : null;
     if (dup) {
       res.status(200).json({ ok: true, id: dup.id, duplicate: true });
       return;

@@ -832,20 +832,11 @@ function initLoanTicker() {
     const cards = [...track.querySelectorAll('.loan-card')];
     cards.forEach((c) => { c.hidden = false; });
 
-    // Phones and small tablets get the full product list stacked vertically -
-    // every product is visible by normal page scroll, no auto-advance.
-    if (!window.matchMedia('(min-width: 641px)').matches) {
-      section.classList.remove('is-ticker-horizontal');
-      viewport.style.overflowX = '';
-      viewport.style.scrollBehavior = '';
-      viewport.style.scrollSnapType = '';
-      viewport.style.webkitOverflowScrolling = '';
-      const moreBtn = track.id ? document.querySelector(`[data-show-more="${track.id}"]`) : null;
-      if (moreBtn) moreBtn.hidden = true;
-      return;
-    }
-
     section.classList.add('is-ticker-horizontal');
+    // Every product sits in the swipe rail, so the paginated "show more"
+    // control is redundant. Auto-advance stays desktop-only (see below).
+    const moreBtn = track.id ? document.querySelector(`[data-show-more="${track.id}"]`) : null;
+    if (moreBtn) moreBtn.hidden = true;
     // visual separators
     if (!track.querySelector('.loan-ticker__sep')) {
       const seps = [

@@ -2566,16 +2566,25 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
     grid-template-columns: 1fr;
   }
   .loan-grid[data-offerings] {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
+    display: flex;
+    grid-template-columns: none;
+    gap: 12px;
     align-items: stretch;
-    overflow: visible;
-    padding: 2px 0 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    padding: 2px 2px 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .loan-grid[data-offerings]::-webkit-scrollbar {
+    display: none;
   }
   .loan-grid[data-offerings] .loan-card {
-    width: 100%;
+    flex: 0 0 min(78vw, 290px);
     height: auto;
+    scroll-snap-align: start;
   }
   .loan-grid[data-offerings] .loan-card__media {
     aspect-ratio: 16 / 9;
