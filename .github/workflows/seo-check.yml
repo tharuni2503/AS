@@ -2,7 +2,7 @@ name: SEO verification
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, seo/technical-seo-foundation]
     paths:
       - 'server/index.js'
       - 'site/public/**'
