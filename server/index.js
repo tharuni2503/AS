@@ -2647,33 +2647,106 @@ app.use((req, res, next) => {
   next();
 });
 
-// Proper 404 for invalid detail slugs (preserves valid pages and ?-less defaults).
-app.get(['/loan-detail.html', '/lender-detail.html', '/guide.html'], async (req, res, next) => {
+// Render unique, crawlable metadata for valid public detail pages.
+const CALCULATOR_SEO = {
+  emi: { title: 'EMI Calculator', description: 'Estimate monthly loan repayments using an illustrative amount, interest rate and tenure. Results are not a lender quote or approval.' },
+  affordability: { title: 'Loan Affordability Calculator', description: 'Estimate an indicative borrowing range from monthly income and existing EMIs. Actual eligibility depends on lender assessment.' },
+  'down-payment': { title: 'Down Payment Calculator', description: 'Estimate the loan amount and EMI after a chosen property down payment. Figures are illustrative and subject to lender terms.' },
+  'balance-transfer': { title: 'Balance Transfer Calculator', description: 'Compare indicative EMI and interest scenarios before a balance transfer. Fees and lender terms must be checked separately.' },
+  prepayment: { title: 'Prepayment Calculator', description: 'Estimate how additional monthly payments may affect loan tenure and interest. Actual prepayment rules depend on the lender.' },
+  tenure: { title: 'Loan Tenure Calculator', description: 'Estimate a possible repayment period from loan amount, interest rate and monthly EMI. Results are illustrative only.' },
+  'buy-vs-rent': { title: 'Buy vs Rent Calculator', description: 'Compare illustrative buying and renting costs using your assumptions. Property values, rent and future costs can change.' },
+  'home-loan-tax-saving': { title: 'Home Loan Tax Saving Calculator', description: 'Explore an illustrative home-loan tax calculation. Tax treatment depends on current law and your individual circumstances.' }
+};
+
+function seoText(value, fallback) {
+  const text = String(value || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
+  return text || fallback;
+}
+
+function escapeSeoHtml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function withDetailMetadata(html, metadata) {
+  const title = escapeSeoHtml(metadata.title);
+  const description = escapeSeoHtml(metadata.description.slice(0, 180));
+  const canonical = escapeSeoHtml(metadata.canonical);
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/i, '<title>' + title + '</title>')
+    .replace(/<meta name="description" content="[^"]*"\s*\/?\s*>/i, '<meta name="description" content="' + description + '" />')
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/?\s*>/i, '<link rel="canonical" href="' + canonical + '" />')
+    .replace(/<meta property="og:title" content="[^"]*"\s*\/?\s*>/i, '<meta property="og:title" content="' + title + '" />')
+    .replace(/<meta property="og:description" content="[^"]*"\s*\/?\s*>/i, '<meta property="og:description" content="' + description + '" />')
+    .replace(/<meta property="og:url" content="[^"]*"\s*\/?\s*>/i, '<meta property="og:url" content="' + canonical + '" />');
+}
+
+app.get(['/loan-detail.html', '/lender-detail.html', '/guide.html', '/calculator.html'], async (req, res, next) => {
   try {
-    const slug = String((req.query.product || req.query.lender || req.query.guide || '')).trim();
+    const route = req.path.toLowerCase();
+    const queryKey = route === '/loan-detail.html' ? 'product' : route === '/lender-detail.html' ? 'lender' : route === '/guide.html' ? 'guide' : 'tool';
+    const slug = String(req.query[queryKey] || (route === '/calculator.html' ? 'emi' : '')).trim();
     if (!slug) return next();
-    const { pathToFileURL } = require('node:url');
-    const contentPath = path.join(ROOT, 'site', 'public', 'assets', 'js', 'content.js');
-    const mod = await import(pathToFileURL(contentPath).href);
-    let ok = false;
-    if (req.path === '/loan-detail.html') ok = Array.isArray(mod.PRODUCTS) && mod.PRODUCTS.some((p) => p && p.slug === slug);
-    else if (req.path === '/lender-detail.html') ok = Array.isArray(mod.LENDERS) && mod.LENDERS.some((l) => l && l.slug === slug);
-    else if (req.path === '/guide.html') {
-      ok = Array.isArray(mod.GUIDES) && mod.GUIDES.some((g) => g && g.slug === slug);
-      if (!ok && store && store.getContent) {
-        const c = await store.getContent();
-        const guides = Array.isArray(c && c.posts) ? c.posts : [];
-        ok = guides.some((g) => g && g.slug === slug);
+
+    let metadata;
+    let templateName = path.basename(route);
+    if (route === '/calculator.html') {
+      const calculator = CALCULATOR_SEO[slug];
+      if (calculator) {
+        metadata = {
+          title: calculator.title + ' | AS Financial Services & Solutions',
+          description: calculator.description,
+          canonical: 'https://as-1ysm.onrender.com/calculator.html?tool=' + encodeURIComponent(slug)
+        };
+      }
+    } else {
+      const { pathToFileURL } = require('node:url');
+      const contentPath = path.join(ROOT, 'site', 'public', 'assets', 'js', 'content.js');
+      const mod = await import(pathToFileURL(contentPath).href);
+      let item = null;
+      if (route === '/loan-detail.html') item = (mod.PRODUCTS || []).find((entry) => entry && entry.slug === slug);
+      if (route === '/lender-detail.html') item = (mod.LENDERS || []).find((entry) => entry && entry.slug === slug);
+      if (route === '/guide.html') {
+        item = (mod.GUIDES || []).find((entry) => entry && entry.slug === slug) || null;
+        if (!item && store && store.getContent) {
+          const content = await store.getContent();
+          const posts = Array.isArray(content && content.posts) ? content.posts : [];
+          item = posts.find((entry) => entry && entry.slug === slug) || null;
+        }
+      }
+      if (item && route === '/loan-detail.html') {
+        metadata = {
+          title: item.title + ' in Hyderabad | AS Financial Services',
+          description: seoText(item.description || item.detailOverview || item.bullets && item.bullets.join(', '), 'Explore ' + item.title + ' options with AS Financial Services in Hyderabad. Eligibility and approval depend on lender policy.'),
+          canonical: 'https://as-1ysm.onrender.com/loan-detail.html?product=' + encodeURIComponent(slug)
+        };
+      } else if (item && route === '/lender-detail.html') {
+        metadata = {
+          title: item.name + ' | AS Financial Lender Directory',
+          description: seoText('Explore the published ' + item.name + ' lender profile (' + (item.category || 'lender') + ') with AS Financial Services. Rates, fees, eligibility and approval depend on lender policy.'),
+          canonical: 'https://as-1ysm.onrender.com/lender-detail.html?lender=' + encodeURIComponent(slug)
+        };
+      } else if (item && route === '/guide.html') {
+        metadata = {
+          title: item.title + ' | AS Financial Guides',
+          description: seoText(item.excerpt || item.description, 'Read financial guidance from AS Financial Services. Requirements and outcomes depend on lender policy and your circumstances.'),
+          canonical: 'https://as-1ysm.onrender.com/guide.html?guide=' + encodeURIComponent(slug)
+        };
       }
     }
-    if (!ok) {
+
+    if (!metadata) {
+      res.setHeader('X-Robots-Tag', 'noindex, follow');
       return res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html'), (error) => {
         if (error) res.status(404).type('text/plain').send('Not found');
       });
     }
-    return next();
-  } catch (_e) {
-    return next();
+
+    const html = await fs.readFile(path.join(PUBLIC_DIR, templateName), 'utf8');
+    res.setHeader('X-Robots-Tag', 'index, follow');
+    res.type('html').send(withDetailMetadata(html, metadata));
+  } catch (error) {
+    next(error);
   }
 });
 
