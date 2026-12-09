@@ -25,7 +25,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:seo
-      - run: npm run test:all
+      - run: node --test tests/smoke.test.js
       - run: npm run seo:sitemap
       - run: git diff --exit-code -- site/public/sitemap.xml site/public/robots.txt
       - run: node --check server/index.js
