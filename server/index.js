@@ -170,8 +170,14 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
-  if (/^\/(?:admin|exploded)(?:\.html)?(?:\/|$)/i.test(req.path || '')) {
+  const isPrivatePage = /^\/(?:admin|exploded)(?:\.html)?(?:\/|$)/i.test(req.path || '');
+  const isGenericDetailTemplate = /^\/(?:loan-detail|lender-detail|guide|calculator)\.html$/i.test(req.path || '');
+  if (isPrivatePage) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  } else if (isGenericDetailTemplate) {
+    // These client-rendered templates do not emit unique server-side metadata yet.
+    // Keep them out of the index while allowing crawlers to follow their links.
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
   }
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
