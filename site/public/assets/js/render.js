@@ -184,7 +184,7 @@ function mount(id, html) {
 
 // Marketing headline. The directory itself keeps reporting the real number of
 // published records so a claim never contradicts the list beneath it.
-const LENDER_MARKETING_COUNT = '100+';
+const LENDER_MARKETING_COUNT = '37+';
 
 function applyMarketingLenderCount(node) {
   if (!node) return;
