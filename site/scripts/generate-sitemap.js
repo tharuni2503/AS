@@ -43,9 +43,9 @@ const allUrls = [...pages.map((page) => `${origin}/${page}`), ...detailUrls.map(
 if (new Set(allUrls).size !== allUrls.length) {
   throw new Error('Duplicate canonical URLs found while generating sitemap.');
 }
-const urls = allUrls.map((url) => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\\n');
-const xml = `<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n${urls}\\n</urlset>\\n`;
-const robots = `User-agent: *\\nAllow: /\\n\\nSitemap: ${origin}/sitemap.xml\\n`;
+const urls = allUrls.map((url) => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n');
+const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+const robots = `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
 
 fs.writeFileSync(path.join(dir, '..', 'public', 'sitemap.xml'), xml, 'utf8');
 fs.writeFileSync(path.join(dir, '..', 'public', 'robots.txt'), robots, 'utf8');
