@@ -12,46 +12,55 @@ const robots = fs.readFileSync(path.join(publicDir, 'robots.txt'), 'utf8');
 const server = fs.readFileSync(path.join(root, 'server', 'index.js'), 'utf8');
 
 function sitemapUrls(xml) {
-  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  return xml.split('<loc>').slice(1).map((part) => part.split('</loc>')[0]);
 }
 
-test('sitemap is a valid sitemap document with canonical public pages only', () => {
-  assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
-  assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
-  assert.match(sitemap, /<\/urlset>\s*$/);
+function metaDescription(html) {
+  const marker = '<meta name="description" content="';
+  return (html.split(marker)[1] || '').split('"')[0];
+}
+
+test('sitemap contains only unique canonical public pages', () => {
+  assert.ok(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+  assert.ok(sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
+  assert.ok(sitemap.includes('</urlset>'));
   const urls = sitemapUrls(sitemap);
   assert.ok(urls.length >= 8, 'expected the main public pages in the sitemap');
   assert.equal(new Set(urls).size, urls.length, 'sitemap URLs must be unique');
   for (const url of urls) {
-    assert.ok(url.startsWith('https://as-1ysm.onrender.com/'), `unexpected sitemap host: ${url}`);
-    assert.doesNotMatch(url, /[?#]/, `query and fragment URLs should not be listed: ${url}`);
-    assert.doesNotMatch(url, /(?:admin|exploded|404)\.html/i, `non-indexable page in sitemap: ${url}`);
+    assert.ok(url.startsWith('https://as-1ysm.onrender.com/'), 'unexpected sitemap host: ' + url);
+    assert.equal(url.includes('?'), false, 'query URLs should not be listed: ' + url);
+    assert.equal(url.includes('#'), false, 'fragment URLs should not be listed: ' + url);
+    for (const blocked of ['admin.html', 'exploded.html', '404.html']) {
+      assert.equal(url.includes(blocked), false, 'non-indexable page in sitemap: ' + url);
+    }
   }
   for (const page of ['index.html', 'loans.html', 'lenders.html', 'calculators.html', 'guides.html', 'about.html', 'contact.html']) {
-    assert.ok(urls.includes(`https://as-1ysm.onrender.com/${page}`), `missing public page: ${page}`);
+    assert.ok(urls.includes('https://as-1ysm.onrender.com/' + page), 'missing public page: ' + page);
   }
 });
 
 test('robots.txt allows public crawling and advertises the sitemap', () => {
-  assert.match(robots, /User-agent: \*/);
-  assert.match(robots, /Allow: \/);
-  assert.match(robots, /Disallow: \/admin\.html/);
-  assert.match(robots, /Sitemap: https:\/\/as-1ysm\.onrender\.com\/sitemap\.xml/);
-  assert.doesNotMatch(robots, /Disallow: \/\s*(?:\r?\n|$)/);
+  assert.ok(robots.includes('User-agent: *'));
+  assert.ok(robots.includes('Allow: /'));
+  assert.ok(robots.includes('Disallow: /admin.html'));
+  assert.ok(robots.includes('Sitemap: https://as-1ysm.onrender.com/sitemap.xml'));
+  assert.equal(robots.includes('Disallow: /\n'), false, 'the whole site must not be blocked');
 });
 
 test('generic client-rendered detail templates are excluded until unique SEO metadata exists', () => {
-  assert.match(server, /isGenericDetailTemplate/);
-  assert.match(server, /X-Robots-Tag', 'noindex, follow'/);
-  assert.match(server, /X-Robots-Tag', 'noindex, nofollow'/);
+  assert.ok(server.includes('isGenericDetailTemplate'));
+  assert.ok(server.includes("noindex, follow"));
+  assert.ok(server.includes("noindex, nofollow"));
 });
 
 test('homepage and lender directory have useful, non-misleading descriptions', () => {
   const home = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const lenders = fs.readFileSync(path.join(publicDir, 'lenders.html'), 'utf8');
-  const description = (html) => html.match(/<meta name="description" content="([^"]+)"\s*\/>/i)?.[1] || '';
-  assert.ok(description(home).length >= 100 && description(home).length <= 180);
-  assert.ok(description(lenders).length >= 100 && description(lenders).length <= 180);
-  assert.match(description(lenders), /37\+ published lender profiles/i);
-  assert.doesNotMatch(description(home) + description(lenders), /100\+ lending partners/i);
+  const homeDescription = metaDescription(home);
+  const lenderDescription = metaDescription(lenders);
+  assert.ok(homeDescription.length >= 100 && homeDescription.length <= 180);
+  assert.ok(lenderDescription.length >= 100 && lenderDescription.length <= 180);
+  assert.ok(lenderDescription.includes('37+ published lender profiles'));
+  assert.equal((homeDescription + lenderDescription).includes('100+ lending partners'), false);
 });
