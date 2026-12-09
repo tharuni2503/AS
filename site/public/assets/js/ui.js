@@ -850,15 +850,19 @@ function initLoanTicker() {
     viewport.style.scrollSnapType = 'x mandatory';
     viewport.style.webkitOverflowScrolling = 'touch';
 
+    // Auto-advance only where there is a pointer and room: on phones/tablets
+    // the native swipe (with scroll snap) stays in full control.
+    const autoQuery = window.matchMedia('(min-width: 641px)');
     let raf = 0;
-    let paused = reduce;
+    let paused = reduce || !autoQuery.matches;
+    let visible = true;
     let last = 0;
     const speed = 0.35; // px per ms
     const step = (ts) => {
       if (!last) last = ts;
       const dt = ts - last;
       last = ts;
-      if (!paused) {
+      if (!paused && visible) {
         const max = viewport.scrollWidth - viewport.clientWidth;
         if (max > 0) {
           let next = viewport.scrollLeft + speed * dt;
@@ -869,7 +873,13 @@ function initLoanTicker() {
       raf = requestAnimationFrame(step);
     };
     const pause = () => { paused = true; };
-    const resume = () => { if (!reduce) paused = false; };
+    const resume = () => { if (!reduce && autoQuery.matches) paused = false; };
+    const onAutoChange = (event) => { paused = reduce || !event.matches; };
+    autoQuery.addEventListener?.('change', onAutoChange);
+    const observer = 'IntersectionObserver' in window
+      ? new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }, { rootMargin: '120px' })
+      : null;
+    if (observer) observer.observe(section);
     viewport.addEventListener('mouseenter', pause);
     viewport.addEventListener('mouseleave', resume);
     viewport.addEventListener('focusin', pause);
@@ -882,6 +892,8 @@ function initLoanTicker() {
 
     section._loanTickerCleanup = () => {
       cancelAnimationFrame(raf);
+      autoQuery.removeEventListener?.('change', onAutoChange);
+      if (observer) observer.disconnect();
       viewport.removeEventListener('mouseenter', pause);
       viewport.removeEventListener('mouseleave', resume);
       viewport.removeEventListener('focusin', pause);
