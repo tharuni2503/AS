@@ -40,7 +40,7 @@ test('sitemap contains unique canonical category and published detail URLs', () 
   }
   for (const url of [
     'https://as-1ysm.onrender.com/loan-detail.html?product=home-loans',
-    'https://as-1ysm.onrender.com/lender-detail.html?lender='
+    'https://as-1ysm.onrender.com/lender-detail.html?lender=',
     'https://as-1ysm.onrender.com/guide.html?guide=documents-commonly-needed-for-a-home-loan',
     'https://as-1ysm.onrender.com/calculator.html?tool=emi'
   ]) {
