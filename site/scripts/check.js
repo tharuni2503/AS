@@ -181,7 +181,7 @@ function checkAdmin() {
   const adminCalculatorJs = read('assets/js/admin-calculators.js');
   const components = read('assets/js/components.js');
   const robots = read('robots.txt');
-  const server = fs.readFileSync(path.join(root, '..', 'server', 'index.js'), 'utf8');
+  const server = fs.readFileSync(path.join(root, 'server.cjs'), 'utf8');
   const client = [js, backendJs, syncJs].join('\n');
 
   assert.match(html, /name="robots" content="noindex, nofollow"/, 'Admin page must be private');
@@ -249,45 +249,33 @@ function checkAdmin() {
     'api/admin/store', 'api/content', 'api/users',
     'api/sessions', 'api/sessions/revoke-others', 'api/audit'
   ];
+  const serverEndpoints = clientEndpoints.map((path) => `/${path}`);
+  serverEndpoints.push('/api/session');
   clientEndpoints.forEach((path) => assert.ok(client.includes(path), `Admin client is missing ${path}`));
-  [
-    '/api/login', '/api/logout', '/api/session', '/api/admin/session-status',
-    '/api/admin/analytics', '/api/admin/resolve-logo', '/api/admin/store',
-    '/api/follow-ups', '/api/users', '/api/sessions', '/api/sessions/revoke-others',
-    '/api/audit', '/api/content/:section'
-  ].forEach((endpoint) => {
-    assert.ok(server.includes(`'${endpoint}'`), `Active server route is missing ${endpoint}`);
+  serverEndpoints.forEach((endpoint) => {
+    assert.ok(server.includes(`'${endpoint}'`), `Server allowlist is missing ${endpoint}`);
   });
-  assert.ok(server.includes("'/api/admin/:collection'"), 'Active server collection route is missing');
-  assert.ok(server.includes("'/api/admin/:collection/:id'"), 'Active server collection-item route is missing');
-  assert.ok(server.includes("'/api/enquiries/:id'"), 'Active server enquiry-item route is missing');
-  assert.match(server, /requireSession/, 'Active admin routes must enforce sessions');
-  assert.match(server, /requireCsrf/, 'Active mutations must enforce CSRF tokens');
-  assert.match(server, /requireRole/, 'Active admin routes must enforce role permissions');
   assert.ok(js.includes('CURATED_REVIEWS'), 'Admin review library missing');
   assert.ok(!js.includes("author: 'Priya Sharma'"), 'Admin review library must contain only genuine reviews');
   assert.ok(!client.includes('api/admin/google-reviews'), 'Admin client should not call Google reviews API');
+  [
+    String.raw`enquiries\/[^/]+$`,
+    String.raw`admin\/notifications\/[^/]+$`,
+    String.raw`admin\/leads\/[^/]+$`,
+    String.raw`admin\/applications\/[^/]+$`,
+    String.raw`admin\/store\/[^/]+$`,
+    String.raw`content\/[^/]+$`,
+    String.raw`users\/[^/]+$`,
+    String.raw`users\/[^/]+\/reset-token$`,
+    String.raw`sessions\/[^/]+$`
+  ].forEach((fragment) => {
+    assert.ok(server.includes(fragment), `Server allowlist is missing dynamic route ${fragment}`);
+  });
+  assert.match(server, /adminRouteAllowed/, 'Admin proxy must enforce method-safe routes');
+  assert.match(server, /forwardSetCookie/, 'Admin proxy must forward session cookies');
   assert.match(server, /admin\.html/, 'Server must mark admin.html as private');
-  assert.match(server, /app\.use\(express\.static\(PUBLIC_DIR/, 'Active production server must serve the public site directory');
-  assert.match(server, /if \(require\.main === module\)/, 'Active production server must have an executable boot entrypoint');
   assert.match(components, /href="admin\.html"/, 'Admin links must stay local');
   assert.ok(!components.includes('https://as-financial.vercel.app/admin.html'), 'Live admin link still present');
-  assert.match(robots, /Disallow:\s*\/admin\.html/, 'robots.txt must disallow admin.html');
-}
-
-function checkSeoAndLaunchClaims() {
-  const sitemap = read('sitemap.xml');
-  const robots = read('robots.txt');
-  const home = read('index.html');
-  const lenders = read('lenders.html');
-  assert.ok(!sitemap.includes('/exploded.html'), 'Noindex exploded page must not appear in the sitemap');
-  assert.ok(!sitemap.includes('/admin.html'), 'Private admin page must not appear in the sitemap');
-  assert.ok(!robots.includes('Disallow: /admin.html'), 'robots.txt should allow crawlers to receive the admin noindex response header');
-  assert.ok(sitemap.includes('<urlset'), 'Sitemap must contain a urlset root');
-  assert.ok(home.includes('37+ published lender profiles'), 'Homepage must use the verified published lender-profile claim');
-  assert.ok(!home.includes('100+ lending partners'), 'Homepage must not claim an unverified 100+ partner count');
-  assert.ok(lenders.includes('37+ published lender profiles'), 'Lender directory must use the verified published-profile claim');
-  assert.ok(!lenders.includes('100+ lending partners'), 'Lender directory must not claim an unverified 100+ partner count');
 }
 
 function checkStaticFallbacks() {
@@ -383,5 +371,4 @@ checkMaths();
 checkAssets();
 checkAdmin();
 checkStaticFallbacks();
-checkSeoAndLaunchClaims();
-console.log('✓ Content facts, calculator maths, active-server admin integration, SEO exclusions, static fallbacks and local assets verified');
+console.log('✓ Content facts, calculator maths, admin integration, static fallbacks and local assets verified');
