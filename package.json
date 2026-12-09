@@ -10,7 +10,8 @@
     "test": "node --test tests/smoke.test.js tests/security.test.js",
     "test:all": "node --test tests/*.test.js",
     "migrate:pg": "node server/migrate-json-to-pg.js",
-    "migrate:pg:dry": "node server/migrate-json-to-pg.js --dry-run"
+    "migrate:pg:dry": "node server/migrate-json-to-pg.js --dry-run",
+    "check": "node site/scripts/check.js"
   },
   "engines": {
     "node": ">=20.12.0"
