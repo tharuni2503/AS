@@ -283,7 +283,7 @@ function checkSeoAndLaunchClaims() {
   assert.ok(!sitemap.includes('/admin.html'), 'Private admin page must not appear in the sitemap');
   assert.ok(!robots.includes('Disallow: /admin.html'), 'robots.txt should allow crawlers to receive the admin noindex response header');
   assert.ok(sitemap.includes('<urlset'), 'Sitemap must contain a urlset root');
-  assert.ok(home.includes('37+ published lender profiles'), 'Homepage must use the verified published lender-profile claim');
+  assert.ok(home.includes('id="lenderLeadCount">37+</span> published lender profiles'), 'Homepage must use the verified published lender-profile claim');
   assert.ok(!home.includes('100+ lending partners'), 'Homepage must not claim an unverified 100+ partner count');
   assert.ok(lenders.includes('37+ published lender profiles'), 'Lender directory must use the verified published-profile claim');
   assert.ok(!lenders.includes('100+ lending partners'), 'Lender directory must not claim an unverified 100+ partner count');
