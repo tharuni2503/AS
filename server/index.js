@@ -49,6 +49,7 @@ const { trimNotificationHistory } = require('./notification-history');
 const { safeFetchText, assertSafeUrl } = require('./url-safety');
 
 const ROOT = path.join(__dirname, '..');
+const SEO_ORIGIN = new URL(process.env.PUBLIC_SITE_URL || 'https://as-1ysm.onrender.com').origin;
 const PUBLIC_DIR = fsSync.existsSync(path.join(ROOT, 'site', 'public')) ? path.join(ROOT, 'site', 'public') : ROOT;
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'asfinancialservicesandsolution@gmail.com';
@@ -2696,7 +2697,7 @@ app.get(['/loan-detail.html', '/lender-detail.html', '/guide.html', '/calculator
         metadata = {
           title: calculator.title + ' | AS Financial Services & Solutions',
           description: calculator.description,
-          canonical: 'https://as-1ysm.onrender.com/calculator.html?tool=' + encodeURIComponent(slug)
+          canonical: SEO_ORIGIN + '/calculator.html?tool=' + encodeURIComponent(slug)
         };
       }
     } else {
@@ -2717,20 +2718,20 @@ app.get(['/loan-detail.html', '/lender-detail.html', '/guide.html', '/calculator
       if (item && route === '/loan-detail.html') {
         metadata = {
           title: item.title + ' in Hyderabad | AS Financial Services',
-          description: seoText(item.description || item.detailOverview || item.bullets && item.bullets.join(', '), 'Explore ' + item.title + ' options with AS Financial Services in Hyderabad. Eligibility and approval depend on lender policy.'),
-          canonical: 'https://as-1ysm.onrender.com/loan-detail.html?product=' + encodeURIComponent(slug)
+          description: seoText(item.title + ': ' + (item.description || item.detailOverview || item.bullets && item.bullets.join(', ')) + '. Explore options with AS Financial Services in Hyderabad. Eligibility and approval depend on lender policy.', 'Explore ' + item.title + ' options with AS Financial Services in Hyderabad. Eligibility and approval depend on lender policy.'),
+          canonical: SEO_ORIGIN + '/loan-detail.html?product=' + encodeURIComponent(slug)
         };
       } else if (item && route === '/lender-detail.html') {
         metadata = {
           title: item.name + ' | AS Financial Lender Directory',
           description: seoText('Explore the published ' + item.name + ' lender profile (' + (item.category || 'lender') + ') with AS Financial Services. Rates, fees, eligibility and approval depend on lender policy.'),
-          canonical: 'https://as-1ysm.onrender.com/lender-detail.html?lender=' + encodeURIComponent(slug)
+          canonical: SEO_ORIGIN + '/lender-detail.html?lender=' + encodeURIComponent(slug)
         };
       } else if (item && route === '/guide.html') {
         metadata = {
           title: item.title + ' | AS Financial Guides',
           description: seoText(item.excerpt || item.description, 'Read financial guidance from AS Financial Services. Requirements and outcomes depend on lender policy and your circumstances.'),
-          canonical: 'https://as-1ysm.onrender.com/guide.html?guide=' + encodeURIComponent(slug)
+          canonical: SEO_ORIGIN + '/guide.html?guide=' + encodeURIComponent(slug)
         };
       }
     }
