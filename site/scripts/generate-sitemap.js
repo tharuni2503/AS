@@ -1,36 +1,52 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PRODUCTS, GUIDES, LENDERS } from '../public/assets/js/content.js';
 import { PUBLIC_SITE_URL } from '../public/assets/js/site-config.js';
+import { PRODUCTS, LENDERS, GUIDES } from '../public/assets/js/content.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const base = (process.env.PUBLIC_SITE_URL || PUBLIC_SITE_URL).replace(/\/$/, '');
+const base = new URL(PUBLIC_SITE_URL);
+if (base.protocol !== 'https:') {
+  throw new Error('PUBLIC_SITE_URL must use HTTPS for the production sitemap.');
+}
+const origin = base.origin;
+
+// Keep the category pages and every published detail URL in one canonical sitemap.
+// Query URLs are intentional: the server renders unique metadata for each valid slug.
 const pages = [
-  ['index.html', 'daily', '1.0'],
-  ['loans.html', 'weekly', '0.9'],
-  ['lenders.html', 'weekly', '0.8'],
-  ['calculators.html', 'weekly', '0.8'],
-  ['guides.html', 'weekly', '0.8'],
-  ['about.html', 'monthly', '0.7'],
-  ['exploded.html', 'monthly', '0.6'],
-  ['contact.html', 'monthly', '0.7'],
-  ['privacy-policy.html', 'yearly', '0.4'],
-  ['terms-of-use.html', 'yearly', '0.4']
+  'index.html',
+  'loans.html',
+  'lenders.html',
+  'calculators.html',
+  'guides.html',
+  'about.html',
+  'contact.html',
+  'privacy-policy.html',
+  'terms-of-use.html'
 ];
-const tools = ['emi', 'affordability', 'down-payment', 'balance-transfer'];
-const urls = [
-  ...pages.map(([file, freq, priority]) => [file, freq, priority]),
-  ...PRODUCTS.map((p) => [`loan-detail.html?product=${p.slug}`, 'weekly', '0.7']),
-  ...tools.map((tool) => [`calculator.html?tool=${tool}`, 'weekly', '0.7']),
-  ...GUIDES.map((g) => [`guide.html?guide=${g.slug}`, 'monthly', '0.6']),
-  ...LENDERS.map((l) => [`lender-detail.html?lender=${l.slug}`, 'weekly', '0.6'])
+const detailUrls = [
+  ...PRODUCTS.map((item) => `loan-detail.html?product=${encodeURIComponent(item.slug)}`),
+  ...LENDERS.map((item) => `lender-detail.html?lender=${encodeURIComponent(item.slug)}`),
+  ...GUIDES.map((item) => `guide.html?guide=${encodeURIComponent(item.slug)}`),
+  ...['emi', 'affordability', 'down-payment', 'balance-transfer', 'prepayment', 'tenure', 'buy-vs-rent', 'home-loan-tax-saving']
+    .map((tool) => `calculator.html?tool=${encodeURIComponent(tool)}`)
 ];
 
-// Use lastmod only when supplied by the deployment pipeline; avoid invented dates.
-const lastmod = process.env.SITE_LASTMOD;
-const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([file, freq, priority]) => `  <url>\n    <loc>${base}/${file.replace(/&/g, '&amp;')}</loc>\n    ${lastmod ? `<lastmod>${lastmod}</lastmod>\n    ` : ''}<changefreq>${freq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`).join('\n')}\n</urlset>\n`;
-const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\n\nSitemap: ${base}/sitemap.xml\n`;
+const escapeXml = (value) => String(value)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&apos;');
+
+const allUrls = [...pages.map((page) => `${origin}/${page}`), ...detailUrls.map((page) => `${origin}/${page}`)];
+if (new Set(allUrls).size !== allUrls.length) {
+  throw new Error('Duplicate canonical URLs found while generating sitemap.');
+}
+const urls = allUrls.map((url) => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n');
+const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+const robots = `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
+
 fs.writeFileSync(path.join(dir, '..', 'public', 'sitemap.xml'), xml, 'utf8');
 fs.writeFileSync(path.join(dir, '..', 'public', 'robots.txt'), robots, 'utf8');
-console.log(`Wrote sitemap.xml with ${urls.length} URLs and robots.txt for ${base}`);
+console.log(`Wrote sitemap.xml with ${allUrls.length} canonical public URLs and robots.txt for ${origin}`);
