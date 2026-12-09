@@ -86,9 +86,12 @@ function isPrivateIPv6(ipRaw) {
 }
 
 function isPrivateIP(ip) {
-  const type = net.isIP(ip);
-  if (type === 4) return isPrivateIPv4(ip);
-  if (type === 6) return isPrivateIPv6(ip);
+  // WHATWG URL.hostname keeps brackets around IPv6 literals; strip them
+  // before net.isIP so private literals are rejected without a DNS lookup.
+  const candidate = String(ip || '').replace(/^\[|\]$/g, '');
+  const type = net.isIP(candidate);
+  if (type === 4) return isPrivateIPv4(candidate);
+  if (type === 6) return isPrivateIPv6(candidate);
   return true;
 }
 
@@ -98,7 +101,9 @@ async function assertSafeUrl(input, opts = {}) {
   try { u = new URL(raw); } catch { throw Object.assign(new Error('Invalid URL.'), { status: 400 }); }
   if (!['http:', 'https:'].includes(u.protocol)) throw Object.assign(new Error('Only http/https URLs are allowed.'), { status: 400 });
   if (u.username || u.password) throw Object.assign(new Error('URL credentials are not allowed.'), { status: 400 });
-  const hostname = u.hostname.toLowerCase().replace(/\.$/, '');
+  // URL.hostname retains square brackets for IPv6 literals; remove them
+  // before IP classification so literals never fall through to DNS lookup.
+  const hostname = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (isBlockedHostname(hostname)) throw Object.assign(new Error('URL host is not allowed.'), { status: 400 });
 
   const literalType = net.isIP(hostname);
