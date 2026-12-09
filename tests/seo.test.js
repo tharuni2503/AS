@@ -43,7 +43,7 @@ test('sitemap contains only unique canonical public pages', () => {
 test('robots.txt allows public crawling and advertises the sitemap', () => {
   assert.ok(robots.includes('User-agent: *'));
   assert.ok(robots.includes('Allow: /'));
-  assert.ok(robots.includes('Disallow: /admin.html'));
+  assert.equal(robots.includes('Disallow: /admin.html'), false, 'allow crawlers to read the admin noindex response header');
   assert.ok(robots.includes('Sitemap: https://as-1ysm.onrender.com/sitemap.xml'));
   assert.equal(robots.includes('Disallow: /\n'), false, 'the whole site must not be blocked');
 });
