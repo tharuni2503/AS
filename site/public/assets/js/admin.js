@@ -1221,7 +1221,7 @@
     overview: 'Dashboard', leads: 'Enquiries', followups: 'Follow-ups',
     notifications: 'Notifications', analytics: 'Weekly report',
     content: 'Reviews & testimonials', partners: 'Lenders & partners',
-    products: 'Loan products', careers: 'Careers', notice: 'Homepage popup',
+    products: 'Loan products', careers: 'Careers', 'partner-enquiries': 'Partner enquiries', notice: 'Homepage popup',
     audit: 'Activity & Security', settings: 'Settings'
   };
 

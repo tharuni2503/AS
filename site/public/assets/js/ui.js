@@ -825,10 +825,24 @@ function initLoanTicker() {
     track.style.transform = '';
     track.style.opacity = '1';
     section.classList.remove('is-ticker-active');
-    section.classList.add('is-ticker-horizontal');
 
     const cards = [...track.querySelectorAll('.loan-card')];
     cards.forEach((c) => { c.hidden = false; });
+
+    // Phones and small tablets get the full product list stacked vertically -
+    // every product is visible by normal page scroll, no auto-advance.
+    if (!window.matchMedia('(min-width: 641px)').matches) {
+      section.classList.remove('is-ticker-horizontal');
+      viewport.style.overflowX = '';
+      viewport.style.scrollBehavior = '';
+      viewport.style.scrollSnapType = '';
+      viewport.style.webkitOverflowScrolling = '';
+      const moreBtn = track.id ? document.querySelector(`[data-show-more="${track.id}"]`) : null;
+      if (moreBtn) moreBtn.hidden = true;
+      return;
+    }
+
+    section.classList.add('is-ticker-horizontal');
     // visual separators
     if (!track.querySelector('.loan-ticker__sep')) {
       const seps = [

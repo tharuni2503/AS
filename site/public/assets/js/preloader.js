@@ -6,7 +6,6 @@
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{ if(sessionStorage.getItem(KEY)==='1'){ splash.parentNode&&splash.parentNode.removeChild(splash); return; } }catch(e){}
   root.classList.add('as-splash-lock');
-  var skip=splash.querySelector('.as-splash__skip'); if(skip) skip.addEventListener('click', function(e){ e.preventDefault(); finish(); });
   var bar=splash.querySelector('.as-splash__bar span');
   var isDesktop=window.matchMedia&&window.matchMedia('(min-width: 768px)').matches;
   var video=splash.querySelector(isDesktop ? '.as-splash__video--desktop' : '.as-splash__video--mobile');

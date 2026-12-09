@@ -182,9 +182,10 @@ function mount(id, html) {
   }
 }
 
-// Marketing headline. The directory itself keeps reporting the real number of
-// published records so a claim never contradicts the list beneath it.
-const LENDER_MARKETING_COUNT = '37+';
+// Marketing headline for the wider lending network. The directory itself keeps
+// reporting the real number of published records so a claim never contradicts
+// the list beneath it.
+const LENDER_MARKETING_COUNT = '100+';
 
 function applyMarketingLenderCount(node) {
   if (!node) return;
@@ -197,7 +198,7 @@ function applyMarketingLenderCount(node) {
 
 function syncCounts() {
   applyMarketingLenderCount(document.getElementById('statsLenders'));
-  ['heroLenderCount', 'heroLenderBadge', 'lenderLeadCount', 'explodedLenderCount', 'explodedFallbackLenderCount'].forEach((id) => {
+  ['heroLenderCount', 'heroLenderBadge', 'explodedLenderCount', 'explodedFallbackLenderCount'].forEach((id) => {
     applyMarketingLenderCount(document.getElementById(id));
   });
   const products = document.getElementById('statsProducts');

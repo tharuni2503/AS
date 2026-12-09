@@ -1,5 +1,5 @@
 /* =========================================================================
-   Page-specific compositions � all original to this build.
+   Page-specific compositions — all original to this build.
    ========================================================================= */
 
 /* ---------- Home: cinematic light-theme scroll scenes ---------- */
@@ -1214,7 +1214,7 @@ html.motion-ready .profile-pill[data-reveal].is-visible {
   border-radius: 50%;
   background: var(--ivory);
   color: var(--navy);
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 1.2rem;
   font-weight: 600;
   transition: background 0.9s var(--ease), color 0.9s, border-color 0.9s, transform 0.9s var(--ease);
@@ -1568,7 +1568,7 @@ html.motion-ready .journey .step.is-active {
 
 .calc-tile__num {
   color: var(--gold-ink);
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 1.2rem;
 }
 
@@ -1826,7 +1826,7 @@ html.motion-ready .journey .step.is-active {
   left: 0;
   top: 24px;
   color: var(--gold);
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 1.15rem;
 }
 
@@ -2284,7 +2284,7 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .detail-card__num {
   grid-column: 2;
   color: var(--gold-ink);
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 0.82rem;
   letter-spacing: 0.12em;
 }
@@ -2328,7 +2328,7 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
   border-radius: 50%;
   background: var(--navy);
   color: var(--gold-soft);
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 0.95rem;
 }
 
@@ -2477,7 +2477,7 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 }
 
 .notfound__code {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: clamp(7rem, 24vw, 18rem);
   font-weight: 600;
   line-height: 0.8;
@@ -2566,25 +2566,16 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
     grid-template-columns: 1fr;
   }
   .loan-grid[data-offerings] {
-    display: flex;
-    grid-template-columns: none;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
     align-items: stretch;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 2px;
-    padding: 2px 2px 12px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .loan-grid[data-offerings]::-webkit-scrollbar {
-    display: none;
+    overflow: visible;
+    padding: 2px 0 12px;
   }
   .loan-grid[data-offerings] .loan-card {
-    flex: 0 0 min(78vw, 290px);
+    width: 100%;
     height: auto;
-    scroll-snap-align: start;
   }
   .loan-grid[data-offerings] .loan-card__media {
     aspect-ratio: 16 / 9;
@@ -3038,7 +3029,7 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
   border-radius: 50%;
   background: var(--white);
   color: var(--navy);
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 1.05rem;
   font-weight: 600;
 }

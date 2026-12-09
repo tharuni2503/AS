@@ -38,7 +38,6 @@
     <source src="assets/video/splash-mobile.mp4" type="video/mp4">
   </video>
   <div class="as-splash__video-shade" aria-hidden="true"></div>
-  <button type="button" class="as-splash__skip" aria-label="Skip intro">Skip</button>
   <div class="as-splash__inner">
     <div class="as-splash__logo-wrap">
       <div class="as-splash__glow" aria-hidden="true"></div>
@@ -186,6 +185,7 @@
         <button type="button" class="sidebar-link" data-view="partners"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg> Lenders &amp; partners</button>
         <button type="button" class="sidebar-link" data-view="products"><svg class="icon" aria-hidden="true"><use href="#i-doc"></use></svg> Loan products</button>
         <button type="button" class="sidebar-link" id="sidebar-careers-link" data-view="careers"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg> Careers</button>
+        <button type="button" class="sidebar-link" id="sidebar-partner-enquiries-link" data-view="partner-enquiries"><svg class="icon" aria-hidden="true"><use href="#i-handshake"></use></svg> Partner enquiries</button>
         <button type="button" class="sidebar-link" id="sidebar-notice-link" data-view="notice"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg> Homepage popup</button>
 
         <div class="sidebar-label">System</div>
@@ -599,6 +599,33 @@
           </div>
         </section>
 
+        <!-- PARTNER ENQUIRIES -->
+        <section class="view" id="view-partner-enquiries">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">Website</p>
+              <h2>Partner enquiries</h2>
+              <p class="muted">DSA, builder and channel partner registrations submitted from the website.</p>
+            </div>
+            <div class="page-head-actions">
+              <button type="button" class="a-btn a-btn-light" id="partner-enquiries-refresh">Refresh</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Recent partner enquiries</h3>
+                <p class="muted">Partner type, contact details and message from the enrolment form.</p>
+              </div>
+              <span class="muted" id="partner-enquiries-summary"></span>
+            </div>
+            <div class="card-body">
+              <div id="partner-enquiries-list" style="display:grid;gap:10px"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- NOTICE -->
         <section class="view" id="view-notice">
           <div class="page-head">
@@ -857,7 +884,7 @@
   <script src="assets/js/admin-calculators.js" defer></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/date-format.js"></script>
-  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261207-wa1"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script><script src="assets/js/admin-careers.js?v=20261206-careers23"></script><script src="assets/js/admin-notice.js?v=20261206-notice8"></script>
+  <script src="assets/js/backend.js"></script><script src="assets/js/admin.js?v=20261209-pe1"></script><script src="assets/js/admin-sync.js?v=20261202-sync-authoritative1"></script><script src="assets/js/admin-careers.js?v=20261206-careers23"></script><script src="assets/js/admin-partner-enquiries.js?v=20261209-p1"></script><script src="assets/js/admin-notice.js?v=20261206-notice8"></script>
 </body>
 </html>
 
