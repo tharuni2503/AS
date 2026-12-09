@@ -12,7 +12,8 @@
     "migrate:pg": "node server/migrate-json-to-pg.js",
     "migrate:pg:dry": "node server/migrate-json-to-pg.js --dry-run",
     "test:seo": "node --test tests/seo.test.js",
-    "seo:sitemap": "node site/scripts/generate-sitemap.js"
+    "seo:sitemap": "node site/scripts/generate-sitemap.js",
+    "check": "node site/scripts/check.js"
   },
   "engines": {
     "node": ">=20.12.0"
