@@ -21,10 +21,11 @@ test('critical public files exist', () => {
   }
 });
 
-test('sitemap includes calculator pages', () => {
+test('sitemap includes the canonical calculators hub, not thin legacy calculator stubs', () => {
   const xml = fs.readFileSync(path.join(pub, 'sitemap.xml'), 'utf8');
+  assert.ok(xml.includes('calculators.html'), 'sitemap missing the calculators hub');
   for (const page of ['emi-calculator.html','balance-transfer-calculator.html','tenure-calculator.html','prepayment-calculator.html','buy-vs-rent-calculator.html','home-loan-tax-saving-calculator.html']) {
-    assert.ok(xml.includes(page), `sitemap missing ${page}`);
+    assert.ok(!xml.includes(page), `thin legacy calculator stub should not be indexed: ${page}`);
   }
 });
 
