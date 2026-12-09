@@ -95,11 +95,6 @@ function initNavMenus() {
     group.addEventListener('focusout', (event) => {
       if (!group.contains(event.relatedTarget)) apply(group, false);
     }, { signal });
-    group.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      apply(group, false);
-      button?.focus();
-    }, { signal });
     menu(group)?.addEventListener('click', () => apply(group, false), { signal });
   });
 
@@ -107,6 +102,14 @@ function initNavMenus() {
     groups.forEach((group) => {
       if (!group.contains(event.target)) apply(group, false);
     });
+  }, { signal });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const open = groups.find((group) => group.classList.contains('is-open'));
+    if (!open) return;
+    apply(open, false);
+    control(open)?.focus();
   }, { signal });
 }
 
