@@ -33,7 +33,7 @@ const escapeXml = (value) => String(value)
 
 const urls = pages.map((page) => `  <url><loc>${escapeXml(`${origin}/${page}`)}</loc></url>`).join('\n');
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
-const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /exploded.html\n\nSitemap: ${origin}/sitemap.xml\n`;
+const robots = `User-agent: *\nAllow: /\nDisallow: /admin.html\n\nSitemap: ${origin}/sitemap.xml\n`;
 
 fs.writeFileSync(path.join(dir, '..', 'public', 'sitemap.xml'), xml, 'utf8');
 fs.writeFileSync(path.join(dir, '..', 'public', 'robots.txt'), robots, 'utf8');
