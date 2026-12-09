@@ -101,7 +101,9 @@ async function assertSafeUrl(input, opts = {}) {
   try { u = new URL(raw); } catch { throw Object.assign(new Error('Invalid URL.'), { status: 400 }); }
   if (!['http:', 'https:'].includes(u.protocol)) throw Object.assign(new Error('Only http/https URLs are allowed.'), { status: 400 });
   if (u.username || u.password) throw Object.assign(new Error('URL credentials are not allowed.'), { status: 400 });
-  const hostname = u.hostname.toLowerCase().replace(/\.$/, '');
+  // URL.hostname retains square brackets for IPv6 literals; remove them
+  // before IP classification so literals never fall through to DNS lookup.
+  const hostname = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (isBlockedHostname(hostname)) throw Object.assign(new Error('URL host is not allowed.'), { status: 400 });
 
   const literalType = net.isIP(hostname);
