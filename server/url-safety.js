@@ -86,9 +86,12 @@ function isPrivateIPv6(ipRaw) {
 }
 
 function isPrivateIP(ip) {
-  const type = net.isIP(ip);
-  if (type === 4) return isPrivateIPv4(ip);
-  if (type === 6) return isPrivateIPv6(ip);
+  // WHATWG URL.hostname keeps brackets around IPv6 literals; strip them
+  // before net.isIP so private literals are rejected without a DNS lookup.
+  const candidate = String(ip || '').replace(/^\[|\]$/g, '');
+  const type = net.isIP(candidate);
+  if (type === 4) return isPrivateIPv4(candidate);
+  if (type === 6) return isPrivateIPv6(candidate);
   return true;
 }
 
