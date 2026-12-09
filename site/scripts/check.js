@@ -181,7 +181,7 @@ function checkAdmin() {
   const adminCalculatorJs = read('assets/js/admin-calculators.js');
   const components = read('assets/js/components.js');
   const robots = read('robots.txt');
-  const server = fs.readFileSync(path.join(root, 'server.cjs'), 'utf8');
+  const server = fs.readFileSync(path.join(root, 'server', 'index.js'), 'utf8');
   const client = [js, backendJs, syncJs].join('\n');
 
   assert.match(html, /name="robots" content="noindex, nofollow"/, 'Admin page must be private');
@@ -274,9 +274,26 @@ function checkAdmin() {
   assert.match(server, /adminRouteAllowed/, 'Admin proxy must enforce method-safe routes');
   assert.match(server, /forwardSetCookie/, 'Admin proxy must forward session cookies');
   assert.match(server, /admin\.html/, 'Server must mark admin.html as private');
+  assert.match(server, /app\.use\(express\.static\(PUBLIC_DIR/, 'Active production server must serve the public site directory');
+  assert.match(server, /if \(require\.main === module\)/, 'Active production server must have an executable boot entrypoint');
   assert.match(components, /href="admin\.html"/, 'Admin links must stay local');
   assert.ok(!components.includes('https://as-financial.vercel.app/admin.html'), 'Live admin link still present');
   assert.match(robots, /Disallow:\s*\/admin\.html/, 'robots.txt must disallow admin.html');
+}
+
+function checkSeoAndLaunchClaims() {
+  const sitemap = read('sitemap.xml');
+  const robots = read('robots.txt');
+  const home = read('index.html');
+  const lenders = read('lenders.html');
+  assert.ok(!sitemap.includes('/exploded.html'), 'Noindex exploded page must not appear in the sitemap');
+  assert.ok(!sitemap.includes('/admin.html'), 'Private admin page must not appear in the sitemap');
+  assert.match(robots, /Disallow:\\s*\\/admin\\.html/, 'robots.txt must disallow the admin page');
+  assert.match(sitemap, /<urlset[\\s>]/, 'Sitemap must contain a valid urlset root');
+  assert.match(home, /37\\+ lender profiles/, 'Homepage must use the verified published lender-profile claim');
+  assert.doesNotMatch(home, /100\\+ lending partners/i, 'Homepage must not claim an unverified 100+ partner count');
+  assert.match(lenders, /37\\+ published lender profiles/, 'Lender directory must use the verified published-profile claim');
+  assert.doesNotMatch(lenders, /100\\+ lending partners/i, 'Lender directory must not claim an unverified 100+ partner count');
 }
 
 function checkStaticFallbacks() {
@@ -372,4 +389,5 @@ checkMaths();
 checkAssets();
 checkAdmin();
 checkStaticFallbacks();
-console.log('✓ Content facts, calculator maths, admin integration, static fallbacks and local assets verified');
+checkSeoAndLaunchClaims();
+console.log('✓ Content facts, calculator maths, active-server admin integration, SEO exclusions, static fallbacks and local assets verified');
