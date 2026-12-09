@@ -261,7 +261,9 @@ function renderLenderPage() {
 }
 
 function renderCalculatorPage() {
-  const requested = new URLSearchParams(window.location.search).get('tool') || 'emi';
+  const aliases = { 'tax-saving': 'home-loan-tax-saving' };
+  const requestedRaw = new URLSearchParams(window.location.search).get('tool') || 'emi';
+  const requested = aliases[requestedRaw] || requestedRaw;
   const tool = calculatorTools.includes(requested) ? requested : 'emi';
   document.body.dataset.calc = tool;
   const names = {
