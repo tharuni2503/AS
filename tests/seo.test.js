@@ -57,7 +57,7 @@ test('robots.txt allows public crawling and advertises the sitemap', () => {
   assert.ok(robots.includes('Allow: /'));
   assert.equal(robots.includes('Disallow: /admin.html'), false);
   assert.ok(robots.includes('Sitemap: https://as-1ysm.onrender.com/sitemap.xml'));
-  assert.equal(robots.includes('Disallow: /\\n'), false);
+  assert.equal(robots.includes('Disallow: /\n'), false);
 });
 
 test('valid detail routes render indexable unique metadata while unknown slugs return 404', () => {
