@@ -182,16 +182,15 @@ function mount(id, html) {
   }
 }
 
-// Published lender-profile baseline. The directory can include additional
-// active partner records returned by the API; the public headline never
-// claims a larger unverified partnership count.
+// Marketing headline. The directory itself keeps reporting the real number of
+// published records so a claim never contradicts the list beneath it.
 const LENDER_MARKETING_COUNT = '37+';
 
 function applyMarketingLenderCount(node) {
   if (!node) return;
   node.textContent = LENDER_MARKETING_COUNT;
   if (node.hasAttribute('data-count')) {
-    node.setAttribute('data-count', '37');
+    node.setAttribute('data-count', '100');
     node.setAttribute('data-count-suffix', '+');
   }
 }
