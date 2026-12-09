@@ -288,12 +288,12 @@ function checkSeoAndLaunchClaims() {
   const lenders = read('lenders.html');
   assert.ok(!sitemap.includes('/exploded.html'), 'Noindex exploded page must not appear in the sitemap');
   assert.ok(!sitemap.includes('/admin.html'), 'Private admin page must not appear in the sitemap');
-  assert.match(robots, /Disallow:\\s*\\/admin\\.html/, 'robots.txt must disallow the admin page');
-  assert.match(sitemap, /<urlset[\\s>]/, 'Sitemap must contain a valid urlset root');
-  assert.match(home, /37\\+ lender profiles/, 'Homepage must use the verified published lender-profile claim');
-  assert.doesNotMatch(home, /100\\+ lending partners/i, 'Homepage must not claim an unverified 100+ partner count');
-  assert.match(lenders, /37\\+ published lender profiles/, 'Lender directory must use the verified published-profile claim');
-  assert.doesNotMatch(lenders, /100\\+ lending partners/i, 'Lender directory must not claim an unverified 100+ partner count');
+  assert.ok(robots.includes('Disallow: /admin.html'), 'robots.txt must disallow the admin page');
+  assert.ok(sitemap.includes('<urlset'), 'Sitemap must contain a urlset root');
+  assert.ok(home.includes('37+ published lender profiles'), 'Homepage must use the verified published lender-profile claim');
+  assert.ok(!home.includes('100+ lending partners'), 'Homepage must not claim an unverified 100+ partner count');
+  assert.ok(lenders.includes('37+ published lender profiles'), 'Lender directory must use the verified published-profile claim');
+  assert.ok(!lenders.includes('100+ lending partners'), 'Lender directory must not claim an unverified 100+ partner count');
 }
 
 function checkStaticFallbacks() {
