@@ -1,0 +1,29 @@
+name: SEO verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server/index.js'
+      - 'site/public/**'
+      - 'site/scripts/**'
+      - 'tests/seo.test.js'
+      - 'package.json'
+      - '.github/workflows/seo-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:seo
+      - run: node --check server/index.js
+      - run: node --check site/scripts/generate-sitemap.js
