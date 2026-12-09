@@ -172,10 +172,12 @@ app.use((req, res, next) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
   const isPrivatePage = /^\/(?:admin|exploded)(?:\.html)?(?:\/|$)/i.test(req.path || '');
   const isGenericDetailTemplate = /^\/(?:loan-detail|lender-detail|guide|calculator)\.html$/i.test(req.path || '');
-  if (isPrivatePage || isGenericDetailTemplate) {
-    // These client-rendered templates do not emit unique server-side metadata yet.
-    // Keep them out of the index until each detail URL has a unique canonical page.
+  if (isPrivatePage) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  } else if (isGenericDetailTemplate) {
+    // These client-rendered templates do not emit unique server-side metadata yet.
+    // Keep them out of the index while allowing crawlers to follow their links.
+    res.setHeader('X-Robots-Tag', 'noindex, follow');
   }
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
