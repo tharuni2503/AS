@@ -16,7 +16,7 @@ test('detects private/reserved IPv4 and IPv6', () => {
   ['127.0.0.1','10.0.0.1','172.16.0.1','192.168.1.2','169.254.169.254','100.64.0.1','0.0.0.0','224.0.0.1','255.255.255.255'].forEach((ip) => {
     assert.equal(isPrivateIP(ip), true, ip);
   });
-  ['::1','::','fe80::1','fd00::1','fc00::1','::ffff:127.0.0.1'].forEach((ip) => {
+  ['::1','::','fe80::1','fd00::1','fc00::1','::ffff:127.0.0.1','[::1]'].forEach((ip) => {
     assert.equal(isPrivateIP(ip), true, ip);
   });
   assert.equal(isPrivateIP('8.8.8.8'), false);
