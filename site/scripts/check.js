@@ -181,7 +181,7 @@ function checkAdmin() {
   const adminCalculatorJs = read('assets/js/admin-calculators.js');
   const components = read('assets/js/components.js');
   const robots = read('robots.txt');
-  const server = fs.readFileSync(path.join(root, 'server', 'index.js'), 'utf8');
+  const server = fs.readFileSync(path.join(root, '..', 'server', 'index.js'), 'utf8');
   const client = [js, backendJs, syncJs].join('\n');
 
   assert.match(html, /name="robots" content="noindex, nofollow"/, 'Admin page must be private');
