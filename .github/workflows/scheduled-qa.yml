@@ -1,0 +1,64 @@
+name: Scheduled QA
+
+# Runs every 5 days, plus on demand from the Actions tab.
+on:
+  schedule:
+    - cron: '0 3 */5 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-qa
+  cancel-in-progress: false
+
+jobs:
+  offline-suite:
+    name: Offline test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      ADMIN_EMAIL: ci-admin@example.invalid
+      ADMIN_PASSWORD: CI-only-test-password-123!
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Start isolated test server and run all tests
+        shell: bash
+        run: |
+          npm start > /tmp/as-financial-test-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/api/health > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/as-financial-test-server.log
+            exit 1
+          fi
+          npm run test:all
+
+  production-smoke:
+    name: Live site smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Read-only checks: no test enquiries, no writes.
+      - run: node scripts/production-smoke.js https://as-1ysm.onrender.com

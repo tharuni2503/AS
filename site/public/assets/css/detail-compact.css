@@ -532,8 +532,8 @@ body[data-view='calculator'] .section--paper .grid--3 {
     flex-basis: min(92%, 320px);
   }
   body[data-view='calculator'] .control__value input {
-    height: 40px;
-    min-height: 0;
+    height: 44px;
+    min-height: 44px;
   }
   body[data-view='calculator'] .result__row {
     padding: 5px 0;

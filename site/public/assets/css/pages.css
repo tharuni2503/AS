@@ -2805,6 +2805,9 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
     min-height: 44px;
     padding-inline: 14px;
   }
+  .control__value input {
+    min-height: 44px;
+  }
   .legal-layout {
     grid-template-columns: 1fr;
   }
