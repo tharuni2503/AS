@@ -2747,7 +2747,15 @@ app.use((req, res, next) => {
   });
 });
 
-app.use(express.static(PUBLIC_DIR, { dotfiles: 'ignore', extensions: ['html'], etag: true }));
+app.use(express.static(PUBLIC_DIR, {
+  dotfiles: 'ignore',
+  extensions: ['html'],
+  etag: true,
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.webmanifest')) res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    if (filePath.endsWith('.ico')) res.setHeader('Content-Type', 'image/x-icon');
+  }
+}));
 
 app.use((req, res) => {
   res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html'), (error) => {
