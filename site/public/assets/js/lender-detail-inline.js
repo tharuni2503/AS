@@ -11,9 +11,9 @@
       "products": ["Home loan", "Loan against property", "Personal loan", "Education loan", "Car loan", "Balance transfer"],
       "logo": { "src": "assets/img/lenders/sbi.svg", "initials": "SB", "color": "#1f6fb5" },
       "related": [
-        { "href": "lender-detail.html?lender=bank-of-baroda", "title": "Bank of Baroda", "meta": "Public sector" },
-        { "href": "lender-detail.html?lender=canara-bank", "title": "Canara Bank", "meta": "Public sector" },
-        { "href": "lender-detail.html?lender=union-bank-of-india", "title": "Union Bank of India", "meta": "Public sector" }
+        { "href": "lender-detail.html?lender=bank-of-baroda", "title": "Bank of Baroda", "meta": "Public sector bank" },
+        { "href": "lender-detail.html?lender=canara-bank", "title": "Canara Bank", "meta": "Public sector bank" },
+        { "href": "lender-detail.html?lender=union-bank-of-india", "title": "Union Bank of India", "meta": "Public sector bank" }
       ]
     }
   };
@@ -66,7 +66,7 @@
   setHtml('lenderProducts', (data.products || []).map(function (p) { return '<span class="calc-tile__tag">' + esc(p) + '</span>'; }).join(''));
   setText('lenderDisclaimer', data.note || '*Indicative rates/terms only.');
   setHtml('relatedLenders', (data.related || []).map(function (r) {
-    return '<a class="calc-tile" href="' + esc(r.href) + '"><span class="calc-tile__icon" aria-hidden="true">+</span><div><h3 class="calc-tile__title">' + esc(r.title) + '</h3><p class="calc-tile__desc">' + esc(r.meta) + '</p></div></a>';
+    return '<a class="calc-tile" href="' + esc(r.href) + '"><span class="calc-tile__icon" aria-hidden="true">&rarr;</span><div><h3 class="calc-tile__title">' + esc(r.title) + '</h3><p class="calc-tile__desc">' + esc(r.meta || '') + '</p></div></a>';
   }).join(''));
 
   var contact = 'contact.html?lender=' + encodeURIComponent(slug) + '#enquiry';
@@ -124,6 +124,16 @@
       if (lender.category) {
         var cat = lender.category === 'psu' ? 'Public sector' : (lender.category === 'private' ? 'Private bank' : (lender.category === 'nbfc' ? 'NBFC / HFC' : lender.category));
         setText('lenderCategory', cat);
+      }
+
+      // Build related lenders from live data
+      var others = payload.lenders.filter(function (l) { return l && String(l.slug || '').toLowerCase() !== slug && l.active !== false && l.published !== false; }).slice(0, 3);
+      if (others.length) {
+        setHtml('relatedLenders', others.map(function (r) {
+          var rcat = r.category === 'psu' ? 'Public sector' : (r.category === 'private' ? 'Private bank' : (r.category === 'nbfc' ? 'NBFC / HFC' : 'Lender'));
+          var meta = rcat + (r.rate ? ' · ' + r.rate : '');
+          return '<a class="calc-tile" href="lender-detail.html?lender=' + encodeURIComponent(r.slug || '') + '"><span class="calc-tile__icon" aria-hidden="true">&rarr;</span><div><h3 class="calc-tile__title">' + esc(r.name || r.slug || 'Lender') + '</h3><p class="calc-tile__desc">' + esc(meta) + '</p></div></a>';
+        }).join(''));
       }
     })
     .catch(function () {});
