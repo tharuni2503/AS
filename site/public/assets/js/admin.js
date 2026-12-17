@@ -2749,8 +2749,8 @@
           '</div>' +
           '<input type="hidden" name="logo" id="partner-logo-value" value="' + logoVal + '">' +
         '</div>' +
-        '<div class="form-row"><div class="a-field"><label>Starting rate (%)</label><input name="rate" type="number" step="0.05" min="0" value="' + esc(p && Number(p.rate) > 0 ? p.rate : '') + '" placeholder="e.g. 8.50"><small class="field-hint">Numeric value for sorting/comparison.</small></div>' +
-        '<div class="a-field"><label>Interest rate / range (display)</label><input name="interestRate" value="' + esc(p ? (p.interestRate || '') : '') + '" placeholder="e.g. 8.50% p.a. onwards"><small class="field-hint">Display text shown to users.</small></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Starting rate (%)</label><input name="rate" type="number" step="0.05" min="0" value="' + esc(p && Number(p.rate) > 0 ? p.rate : '') + '" placeholder="e.g. 8.50" readonly disabled><small class="field-hint">Auto-synced from Ambak (read-only).</small></div>' +
+        '<div class="a-field"><label>Interest rate / range (display)</label><input name="interestRate" value="' + esc(p ? (p.interestRate || '') : '') + '" placeholder="e.g. 8.50% p.a. onwards" readonly disabled><small class="field-hint">Auto-synced from Ambak. Update happens automatically.</small></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Tenure</label><input name="tenure" value="' + esc(p ? (p.tenure || '') : '') + '" placeholder="e.g. Up to 30 years"><small class="field-hint">Format: Up to 30 years.</small></div>' +
         '<div class="a-field"><label>Loan amount</label><input name="amount" value="' + esc(p ? (p.amount || '') : '') + '" placeholder="e.g. ₹5 L – ₹10 Cr+"><small class="field-hint">Format: ₹5 L - ₹5Cr.</small></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Processing / charges</label><input name="fee" value="' + esc(p ? (p.fee || '') : '') + '" placeholder="e.g. As per lender schedule"></div>' +
@@ -2977,7 +2977,7 @@
       body:
         '<div class="form-row"><div class="a-field"><label>Bank / lender name <span class="req">*</span></label><input name="name" required placeholder="e.g. State Bank of India"></div>' +
         '<div class="a-field"><label>Category</label><select name="category"><option value="psu">Public sector bank</option><option value="private">Private bank</option><option value="nbfc" selected>NBFC / HFC</option></select></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Interest rate / range</label><input name="rate" placeholder="e.g. 8.50% p.a. onwards"></div>' +
+        '<div class="form-row"><div class="a-field"><label>Interest rate / range</label><input name="rate" placeholder="Auto-synced from Ambak" readonly disabled><small class="field-hint">Auto-synced from Ambak (read-only).</small></div>' +
         '<div class="a-field"><label>Tenure</label><input name="tenure" placeholder="e.g. Up to 30 years"></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Loan amount</label><input name="amount" placeholder="e.g. As per profile & product"></div>' +
         '<div class="a-field"><label>Processing / charges</label><input name="fee" placeholder="e.g. As per lender schedule"></div></div>' +

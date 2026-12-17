@@ -2334,10 +2334,12 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 
 .detail-info-card h3 {
   margin: 5px 0 0;
-  font-family: var(--serif);
-  font-size: 1.45rem;
+  font-family: var(--sans);
+  font-size: 1.2rem;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--navy);
+  font-variant-numeric: tabular-nums;
 }
 
 .detail-check-list {

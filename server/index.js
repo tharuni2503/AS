@@ -46,6 +46,7 @@ const validate = require('./validate');
 const mailer = require('./mailer');
 const whatsapp = require('./whatsapp');
 const notifyEmail = require('./notify-email');
+const ambakRates = require('./ambak-rates');
 const { trimNotificationHistory } = require('./notification-history');
 const { safeFetchText, assertSafeUrl } = require('./url-safety');
 
@@ -599,7 +600,14 @@ function mergeLendersWithPartners(contentLenders, adminPartners, includeInactive
     const key = name.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
-    out.push(item);
+    // Overlay Ambak-synced rate when available (admin cannot override synced rate).
+    const slug = String(item.slug || item.id || '').trim().toLowerCase();
+    const ambakRate = slug ? ambakRates.getRate(slug) : null;
+    if (ambakRate) {
+      out.push(Object.assign({}, item, { rate: ambakRate, rateSource: 'ambak', rateLocked: true }));
+      return;
+    }
+    out.push(Object.assign({}, item, { rateSource: item.rateSource || 'static', rateLocked: false }));
   };
   (Array.isArray(contentLenders) ? contentLenders : []).forEach((l) => {
     if (!includeInactive && (l.active === false || l.published === false)) return;
@@ -694,6 +702,7 @@ app.get('/api/content', asyncRoute(async (req, res) => {
     posts: admin ? posts : posts.filter((item) => item && item.published),
     jobs: publicJobs,
     lenders: publicLenders,
+    rateMeta: ambakRates.meta(),
     images,
     notice,
     products: admin ? allProducts : visibleProducts
@@ -2840,7 +2849,13 @@ async function boot(options) {
 
     const opts = options || {};
     if (opts.listen !== false) {
-      app.listen(PORT, () => {
+      // Ambak rate sync (best-effort): refresh on boot and then periodically.
+ambakRates.refresh(false).catch((e) => console.warn('[ambak-rates] initial refresh failed:', e && e.message ? e.message : e));
+setInterval(() => {
+  ambakRates.refresh(false).catch((e) => console.warn('[ambak-rates] scheduled refresh failed:', e && e.message ? e.message : e));
+}, ambakRates.TTL_MS).unref?.();
+
+app.listen(PORT, () => {
         console.log('');
         console.log('  AS Financial backend running');
         console.log('  Site:        http://localhost:' + PORT + '/');
