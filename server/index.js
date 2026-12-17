@@ -45,6 +45,7 @@ const auth = require('./auth');
 const validate = require('./validate');
 const mailer = require('./mailer');
 const whatsapp = require('./whatsapp');
+const notifyEmail = require('./notify-email');
 const { trimNotificationHistory } = require('./notification-history');
 const { safeFetchText, assertSafeUrl } = require('./url-safety');
 
@@ -850,6 +851,11 @@ app.post('/api/enquiries', asyncRoute(async (req, res) => {
     console.warn('[whatsapp] enquiry notification failed:', e && e.message ? e.message : e);
   });
 
+  // Best-effort email notifications (admin + customer confirmation). Never blocks enquiry response.
+  Promise.resolve(notifyEmail.sendEnquiryNotifications(enquiry)).catch((e) => {
+    console.warn('[email] enquiry notification failed:', e && e.message ? e.message : e);
+  });
+
   res.status(201).json({ ok: true, id: enquiry.id });
 }));
 
@@ -1432,7 +1438,15 @@ async function ensureLeadReminderNotifications(opts = {}) {
       if (tableMode && typeof store.insertNotificationIdempotent === 'function') {
         activeSlaKeys.push(dedupeKey);
         try {
-          await store.insertNotificationIdempotent(Object.assign({}, item, { dedupeKey }));
+          const inserted = await store.insertNotificationIdempotent(Object.assign({}, item, { dedupeKey }));
+          if (inserted) {
+            Promise.resolve(notifyEmail.sendMail({
+              to: String(process.env.ADMIN_NOTIFY_EMAIL || process.env.ADMIN_EMAIL || 'tharunilodi@gmail.com').trim().toLowerCase(),
+              subject: '[AS Financial] ' + r.title,
+              text: r.title + '\n\n' + r.message + '\n\nAdmin: https://as-1ysm.onrender.com/admin.html',
+              html: '<div style="font-family:Arial,sans-serif;color:#24324a"><h2 style="margin:0 0 10px">' + String(r.title).replace(/[&<>"]/g, (c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</h2><p style="white-space:pre-wrap">' + String(r.message).replace(/[&<>"]/g, (c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</p><p><a href="https://as-1ysm.onrender.com/admin.html">Open admin dashboard</a></p></div>'
+            })).catch((e) => console.warn('[email] sla reminder failed:', e && e.message ? e.message : e));
+          }
         } catch (e) {
           console.warn('[sla] table insert failed:', e && e.message ? e.message : e);
         }
