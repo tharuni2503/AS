@@ -27,7 +27,7 @@ export const lenderLead = (lender) => {
   return `${categoryLabel(lender)} lender. ${sentence} We explain the published ranges before you decide.`;
 };
 
-export const lenderDescription = (lender) => `${lender.name} — ${categoryLabel(lender).toLowerCase()} lender in the AS Financial directory. Indicative rate ${lender.rate}, tenure ${lender.tenure}, amount ${lender.amount}. Final terms depend on lender policy.`;
+export const lenderDescription = (lender) => `${lender.name} - ${categoryLabel(lender).toLowerCase()} lender in the AS Financial directory. Indicative rate ${lender.rate}, tenure ${lender.tenure}, amount ${lender.amount}. Final terms depend on lender policy.`;
 
 export const lenderDisclaimer = () => `${LENDER_DISCLAIMER} Inclusion in this directory is not an offer, quote or approval.`;
 
@@ -35,13 +35,14 @@ export function lenderFacts(lender) {
   const items = [
     ['01', 'Interest rate', lender.rate],
     ['02', 'Tenure', lender.tenure],
-    ['03', 'Loan amount', lender.amount],
-    ['04', 'Processing / charges', lender.fee]
+    ['03', 'Loan amount', lender.amount]
   ];
-  if (lender.emi) items.push(['05', 'Indicative EMI / ₹1L', lender.emi]);
-  return items.map(([num, label, value]) => `<section class="detail-info-card">
+  return items.map(([num, label, value], index) => {
+    const featured = index === 0 ? ' is-featured' : '';
+    return `<section class="detail-info-card lender-fact-card${featured}">
       <div class="detail-info-card__head"><span class="detail-info-card__icon" aria-hidden="true">${num}</span><div><span class="tag">${escape(label)}</span><h3>${escape(value)}</h3></div></div>
-    </section>`).join('');
+    </section>`;
+  }).join('');
 }
 
 export function lenderBenefits(lender) {
@@ -56,7 +57,7 @@ export function relatedLenders(lender) {
   const sameCategory = LENDERS.filter((item) => item.slug !== lender.slug && item.category === lender.category);
   const others = LENDERS.filter((item) => item.slug !== lender.slug && item.category !== lender.category);
   return [...sameCategory, ...others].slice(0, 3).map((item) => `<a class="calc-tile" href="lender-detail.html?lender=${item.slug}">
-      <span class="calc-tile__num">✦</span><h3>${escape(item.name)}</h3><p>${escape(categoryLabel(item))} · ${escape(item.rate)}</p>
+      <span class="calc-tile__num" aria-hidden="true">&rarr;</span><h3>${escape(item.name)}</h3><p>${escape(categoryLabel(item))} · ${escape(item.rate)}</p>
     </a>`).join('');
 }
 

@@ -2529,6 +2529,7 @@ html.motion-ready .page-hero [data-reveal].is-visible {
 
 .site-footer .brand__logo {
   width: 204px;
+  margin-left: 0;
   padding: 9px 12px;
   border-radius: 4px;
   background: var(--paper);

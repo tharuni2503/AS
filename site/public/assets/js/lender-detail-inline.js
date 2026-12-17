@@ -1,4 +1,5 @@
 (function () {
+  function renderAll() {
   var lenders = {
     "sbi": {
       "title": "SBI",
@@ -35,6 +36,14 @@
       .replace(/\bL&t\b/gi, 'L&T');
   }
 
+  function categoryLabel(cat) {
+    if (!cat) return 'Lender';
+    if (cat === 'psu') return 'Public sector bank';
+    if (cat === 'private') return 'Private bank';
+    if (cat === 'nbfc') return 'NBFC / HFC';
+    return cat;
+  }
+
   var data = lenders[slug] || {
     title: titleFromSlug(slug),
     crumb: titleFromSlug(slug),
@@ -51,23 +60,35 @@
   function setText(id, value) { var el = document.getElementById(id); if (el) el.textContent = value; }
   function setHtml(id, value) { var el = document.getElementById(id); if (el) el.innerHTML = value; }
 
+  function renderFacts(facts) {
+    var icons = ['01', '02', '03'];
+    var items = (facts || []).filter(function(f){ return !/processing|charge|emi/i.test(String(f[0]||'')); }).slice(0,3);
+    return items.map(function (f, i) {
+      var featured = i === 0 ? ' is-featured' : '';
+      return '<section class="detail-info-card lender-fact-card' + featured + '"><div class="detail-info-card__head"><span class="detail-info-card__icon" aria-hidden="true">' + esc(icons[i] || String(i + 1)) + '</span><div><span class="tag">' + esc(f[0]) + '</span><h3>' + esc(f[1]) + '</h3></div></div></section>';
+    }).join('');
+  }
+
+  function renderRelated(items) {
+    return (items || []).map(function (r) {
+      return '<a class="calc-tile" href="' + esc(r.href) + '">' +
+        '<span class="calc-tile__num" aria-hidden="true">&rarr;</span>' +
+        '<div><h3 class="calc-tile__title">' + esc(r.title) + '</h3><p>' + esc(r.meta || '') + '</p>' +
+      '</a>';
+    }).join('');
+  }
+
   setText('lenderCrumb', data.crumb || data.title);
   setText('lenderTitle', data.title);
   setText('lenderCategory', data.category);
   setText('lenderLead', data.lead);
   document.title = data.title + ' | Lender Profile | AS Financial Services';
 
-  var factIcons = ['01', '02', '03', '04'];
-  var factsHtml = (data.facts || []).map(function (f, i) {
-    return '<section class="detail-info-card"><div class="detail-info-card__head"><span class="detail-info-card__icon" aria-hidden="true">' + esc(factIcons[i] || String(i + 1)) + '</span><div><span class="tag">' + esc(f[0]) + '</span><h3>' + esc(f[1]) + '</h3></div></div></section>';
-  }).join('');
-  setHtml('lenderFacts', factsHtml);
+  setHtml('lenderFacts', renderFacts(data.facts || []));
   setHtml('lenderBenefits', (data.benefits || []).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join(''));
-  setHtml('lenderProducts', (data.products || []).map(function (p) { return '<span class="calc-tile__tag">' + esc(p) + '</span>'; }).join(''));
+  setHtml('lenderProducts', (data.products || []).map(function (p) { return '<span>' + esc(p) + '</span>'; }).join(''));
   setText('lenderDisclaimer', data.note || '*Indicative rates/terms only.');
-  setHtml('relatedLenders', (data.related || []).map(function (r) {
-    return '<a class="calc-tile" href="' + esc(r.href) + '"><span class="calc-tile__icon" aria-hidden="true">&rarr;</span><div><h3 class="calc-tile__title">' + esc(r.title) + '</h3><p class="calc-tile__desc">' + esc(r.meta || '') + '</p></div></a>';
-  }).join(''));
+  setHtml('relatedLenders', renderRelated(data.related || []));
 
   var contact = 'contact.html?lender=' + encodeURIComponent(slug) + '#enquiry';
   ['lenderContactHero', 'lenderContactAside'].forEach(function (id) {
@@ -110,10 +131,7 @@
         if (facts && !facts.querySelector('[data-rate-source-note]')) {
           var note = document.createElement('p');
           note.setAttribute('data-rate-source-note', '');
-          note.className = 'muted';
-          note.style.margin = '12px 0 0';
-          note.style.fontSize = '.82rem';
-          note.style.lineHeight = '1.6';
+          note.className = 'lender-rate-note';
           note.textContent = 'Interest rate auto-synced from Ambak. Indicative only; final rate and approval depend on lender policy and profile.';
           facts.parentNode.insertBefore(note, facts.nextSibling);
         }
@@ -122,19 +140,22 @@
       if (lender.logo && image) { image.hidden = false; image.src = lender.logo; image.alt = (lender.name || data.title) + ' logo'; if (mark) mark.hidden = true; }
       if (lender.name) setText('lenderTitle', lender.name);
       if (lender.category) {
-        var cat = lender.category === 'psu' ? 'Public sector' : (lender.category === 'private' ? 'Private bank' : (lender.category === 'nbfc' ? 'NBFC / HFC' : lender.category));
-        setText('lenderCategory', cat);
+        setText('lenderCategory', categoryLabel(lender.category));
       }
 
       // Build related lenders from live data
       var others = payload.lenders.filter(function (l) { return l && String(l.slug || '').toLowerCase() !== slug && l.active !== false && l.published !== false; }).slice(0, 3);
       if (others.length) {
-        setHtml('relatedLenders', others.map(function (r) {
-          var rcat = r.category === 'psu' ? 'Public sector' : (r.category === 'private' ? 'Private bank' : (r.category === 'nbfc' ? 'NBFC / HFC' : 'Lender'));
+        setHtml('relatedLenders', renderRelated(others.map(function (r) {
+          var rcat = categoryLabel(r.category);
           var meta = rcat + (r.rate ? ' · ' + r.rate : '');
-          return '<a class="calc-tile" href="lender-detail.html?lender=' + encodeURIComponent(r.slug || '') + '"><span class="calc-tile__icon" aria-hidden="true">&rarr;</span><div><h3 class="calc-tile__title">' + esc(r.name || r.slug || 'Lender') + '</h3><p class="calc-tile__desc">' + esc(meta) + '</p></div></a>';
-        }).join(''));
+          return { href: 'lender-detail.html?lender=' + encodeURIComponent(r.slug || ''), title: r.name || r.slug || 'Lender', meta: meta };
+        })));
       }
     })
     .catch(function () {});
+  }
+  renderAll();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderAll);
+  window.addEventListener('load', function(){ setTimeout(renderAll, 60); });
 })();

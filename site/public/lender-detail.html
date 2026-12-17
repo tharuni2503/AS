@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="assets/css/core.css" />
   <link rel="stylesheet" href="assets/css/pages.css" />
   <link rel="stylesheet" href="assets/css/detail-compact.css" />
-  <script type="module" src="assets/js/site.js"></script>
+  <script type="module" src="assets/js/site.js?v=20261217"></script>
 <link rel="stylesheet" href="assets/css/fallbacks.css" />
   <link rel="stylesheet" href="assets/css/preloader.css" />
   <script src="assets/js/boot.js"></script>
@@ -96,9 +96,9 @@
           <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="lenders.html">Lender directory</a><span>/</span><span id="lenderCrumb">Lender</span></nav>
           <p class="eyebrow eyebrow--light" data-reveal>Lender profile</p>
           <h1 class="page-title" id="lenderTitle" data-reveal>Lender profile</h1>
-          <p class="eyebrow eyebrow--light" id="lenderCategory" data-reveal>Category</p>
+          <p class="eyebrow eyebrow--light lender-hero__category" id="lenderCategory" data-reveal>Category</p>
           <p class="detail-hero__lead" id="lenderLead" data-reveal></p>
-          <div class="hero__buttons" data-reveal><a class="btn btn--gold" id="lenderContactHero" href="contact.html#enquiry">Discuss this lender <span class="btn__arrow" aria-hidden="true">→</span></a><a class="btn btn--light" href="lenders.html">All lenders</a></div>
+          <div class="hero__buttons" data-reveal><a class="btn btn--gold" id="lenderContactHero" href="contact.html#enquiry">Discuss this lender <span class="btn__arrow" aria-hidden="true">&rarr;</span></a><a class="btn btn--light" href="lenders.html">All lenders</a></div>
         </div>
         <div class="lender-profile" data-reveal="scale">
           <span class="lender-profile__mark" id="lenderMark" aria-hidden="true">AS</span>
@@ -108,28 +108,43 @@
       </div>
     </section>
 
-    <section class="section" aria-labelledby="lenderOverviewTitle">
+        <section class="section lender-terms" aria-labelledby="lenderOverviewTitle">
       <div class="wrap detail-grid">
         <div>
           <p class="eyebrow" data-reveal>At a glance</p>
           <h2 class="section-title" id="lenderOverviewTitle" data-reveal>Indicative <em>terms.</em></h2>
+          <p class="section-lead lender-terms__lead" data-reveal>Published ranges for quick comparison. Final offer depends on profile, property, and lender policy.</p>
           <div class="detail-info-grid lender-detail__facts" id="lenderFacts" aria-label="Indicative lender terms"></div>
+
           <div class="detail-info-grid lender-detail__grid">
-            <section class="detail-info-card" data-reveal="left">
-              <div class="detail-info-card__head"><span class="detail-info-card__icon" aria-hidden="true">✦</span><div><span class="tag">What stands out</span><h3>Published strengths</h3></div></div>
+            <section class="detail-info-card lender-detail__panel" data-reveal="left">
+              <div class="detail-info-card__head">
+                <span class="detail-info-card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3z"/></svg>
+                </span>
+                <div><span class="tag">What stands out</span><h3>Published strengths</h3></div>
+              </div>
               <ul class="detail-check-list" id="lenderBenefits"></ul>
             </section>
-            <section class="detail-info-card" data-reveal="right">
-              <div class="detail-info-card__head"><span class="detail-info-card__icon" aria-hidden="true">02</span><div><span class="tag">Loan types</span><h3>Products we can discuss</h3></div></div>
-              <div class="lender-card__tags" id="lenderProducts" aria-label="Products"></div>
+
+            <section class="detail-info-card lender-detail__panel" data-reveal="right">
+              <div class="detail-info-card__head">
+                <span class="detail-info-card__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                </span>
+                <div><span class="tag">Loan types</span><h3>Products we can discuss</h3></div>
+              </div>
+              <div class="lender-card__tags lender-product-tags" id="lenderProducts" aria-label="Products"></div>
             </section>
           </div>
-          <p class="disclaimer detail-disclaimer" id="lenderDisclaimer"></p>
+
+          <p class="disclaimer detail-disclaimer lender-disclaimer-note" id="lenderDisclaimer"></p>
         </div>
+
         <aside class="aside-card">
           <h3>Talk to an advisor</h3>
           <p>We can explain how this lender's published ranges may fit your profile. Rates, fees and approval are decided by the lender.</p>
-          <a class="btn" id="lenderContactAside" href="contact.html#enquiry">Start an enquiry <span class="btn__arrow" aria-hidden="true">→</span></a>
+          <a class="btn" id="lenderContactAside" href="contact.html#enquiry">Start an enquiry <span class="btn__arrow" aria-hidden="true">&rarr;</span></a>
           <a class="btn btn--outline" href="tel:+919182703079">Call +91 91827 03079</a>
           <p class="disclaimer">Loan facilitation only. Nothing here is an offer, quote or approval.</p>
         </aside>
@@ -142,7 +157,7 @@
         <h2 class="section-title" id="relatedLendersTitle" data-reveal>Other <em>lenders.</em></h2>
         <div class="calc-grid" id="relatedLenders"></div>
       </div>
-      <script src="assets/js/lender-detail-inline.js"></script>
+      <script src="assets/js/lender-detail-inline.js?v=20261217b"></script>
     </section>
   </main>
   <div id="siteFooterMount"></div>

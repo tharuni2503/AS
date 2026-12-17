@@ -766,7 +766,8 @@ body[data-view='lender'] #relatedLenders .calc-tile p {
     scroll-snap-type: x mandatory;
     scrollbar-width: thin;
   }
-  body[data-view='lender'] #relatedLenders .calc-tile {
+  body[data-view='lender'] #relatedLenders .calc-tile,
+  body[data-view='lender'] #relatedLenders .lender-related-card {
     flex: 0 0 min(74%, 230px);
     scroll-snap-align: start;
   }
@@ -804,4 +805,18 @@ body[data-view='lender'] #relatedLenders .calc-tile p {
   body[data-view='lender'] #relatedLenders .calc-tile {
     flex-basis: min(92%, 300px);
   }
+}
+
+
+/* Lender detail refresh overrides */
+body[data-view='lender'] .lender-fact-card.is-featured h3{font-size:1.15rem;}
+body[data-view='lender'] .lender-product-tag{padding:8px 12px;font-size:.74rem;}
+body[data-view='lender'] .lender-disclaimer-note{margin-top:14px;padding:12px 14px;}
+body[data-view='lender'] .lender-aside__actions{gap:8px;margin-top:12px;}
+body[data-view='lender'] .lender-related-card{min-height:120px;padding:18px;}
+body[data-view='lender'] .lender-related-card__name{font-size:1.25rem;}
+@media (max-width: 640px){
+  body[data-view='lender'] .lender-fact-card.is-featured h3{font-size:1rem;}
+  body[data-view='lender'] .lender-related-card{min-height:0;padding:16px;}
+  body[data-view='lender'] .lender-related-card__name{font-size:1.1rem;}
 }
