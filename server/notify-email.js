@@ -9,12 +9,13 @@ const SMTP_SECURE = String(process.env.SMTP_SECURE || '').trim().toLowerCase() =
 const SMTP_USER = String(process.env.SMTP_USER || '').trim();
 const SMTP_PASS = String(process.env.SMTP_PASS || '').trim();
 const SMTP_FROM = String(process.env.SMTP_FROM || process.env.MAIL_FROM || SMTP_USER || ADMIN_NOTIFY_EMAIL).trim();
+const RESEND_API_KEY = String(process.env.RESEND_API_KEY || '').trim();
 const SITE_URL = String(process.env.SITE_URL || 'https://as-1ysm.onrender.com').replace(/\/+$/, '');
 
 let transporter = null;
 
 function isConfigured() {
-  return Boolean(SMTP_HOST && SMTP_FROM && (SMTP_PASS || SMTP_USER));
+  return Boolean(RESEND_API_KEY || (SMTP_HOST && SMTP_FROM && (SMTP_PASS || SMTP_USER)));
 }
 
 function getTransporter() {
@@ -164,7 +165,49 @@ function customerHtml(enquiry) {
   </div></body></html>`;
 }
 
+async function sendViaResend({ to, subject, text, html, replyTo }) {
+  const payload = {
+    from: SMTP_FROM,
+    to: [to],
+    subject,
+    text,
+    html
+  };
+  if (replyTo) payload.reply_to = replyTo;
+  const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + RESEND_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload),
+      signal: controller ? controller.signal : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = (data && (data.message || data.error || data.name)) || ('HTTP ' + res.status);
+      throw new Error('Resend: ' + msg);
+    }
+    console.log('[email] sent via Resend:', subject, '->', String(to).replace(/(.{2}).+(@.*)/, '$1***$2'));
+    return { sent: true, id: data && data.id ? data.id : '' };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function sendMail({ to, subject, text, html, replyTo }) {
+  if (RESEND_API_KEY) {
+    try {
+      return await sendViaResend({ to, subject, text, html, replyTo });
+    } catch (error) {
+      console.warn('[email] Resend send failed:', error && error.message ? error.message : error);
+      return { sent: false, reason: 'send_failed', error: error && error.message ? String(error.message) : 'send_failed' };
+    }
+  }
+
   const tx = getTransporter();
   if (!tx) {
     console.log('[email] skipped (not configured):', subject);
