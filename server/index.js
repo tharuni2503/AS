@@ -601,10 +601,9 @@ function mergeLendersWithPartners(contentLenders, adminPartners, includeInactive
     if (seen.has(key)) return;
     seen.add(key);
     // Overlay Ambak-synced rate when available (admin cannot override synced rate).
-    const slug = String(item.slug || item.id || '').trim().toLowerCase();
-    const ambakRate = slug ? ambakRates.getRate(slug) : null;
+    const ambakRate = ambakRates.getRate(item);
     if (ambakRate) {
-      out.push(Object.assign({}, item, { rate: ambakRate, rateSource: 'ambak', rateLocked: true }));
+      out.push(Object.assign({}, item, { rate: ambakRate, r: ambakRate, rateSource: 'ambak', rateLocked: true }));
       return;
     }
     out.push(Object.assign({}, item, { rateSource: item.rateSource || 'static', rateLocked: false }));

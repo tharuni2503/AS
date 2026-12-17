@@ -134,8 +134,50 @@ async function refresh(force) {
   return state.promise;
 }
 
-function getRate(slug) {
-  const key = String(slug || '').trim().toLowerCase();
+const NAME_TO_SLUG = {
+  'sbi': 'sbi', 'state bank of india': 'sbi',
+  'hdfc': 'hdfc-bank', 'hdfc bank': 'hdfc-bank',
+  'icici': 'icici-bank', 'icici bank': 'icici-bank',
+  'axis': 'axis-bank', 'axis bank': 'axis-bank',
+  'kotak': 'kotak-mahindra-bank', 'kotak mahindra bank': 'kotak-mahindra-bank',
+  'bob': 'bank-of-baroda', 'bank of baroda': 'bank-of-baroda',
+  'canara': 'canara-bank', 'canara bank': 'canara-bank',
+  'union bank': 'union-bank-of-india', 'union bank of india': 'union-bank-of-india',
+  'pnb': 'punjab-national-bank', 'punjab national bank': 'punjab-national-bank',
+  'indian bank': 'indian-bank',
+  'idfc first': 'idfc-first-bank', 'idfc first bank': 'idfc-first-bank',
+  'yes bank': 'yes-bank',
+  'federal bank': 'federal-bank',
+  'indusind': 'indusind-bank', 'indusind bank': 'indusind-bank',
+  'bandhan': 'bandhan-bank', 'bandhan bank': 'bandhan-bank',
+  'uco': 'uco-bank', 'uco bank': 'uco-bank',
+  'central bank': 'central-bank-of-india', 'central bank of india': 'central-bank-of-india',
+  'iob': 'indian-overseas-bank', 'indian overseas bank': 'indian-overseas-bank',
+  'boi': 'bank-of-india', 'bank of india': 'bank-of-india',
+  'idbi': 'idbi-bank', 'idbi bank': 'idbi-bank',
+  'bajaj': 'bajaj-finserv', 'bajaj finserv': 'bajaj-finserv', 'bajaj housing finance': 'bajaj-finserv',
+  'tata capital': 'tata-capital',
+  'hdb': 'hdb-financial-services', 'hdb financial services': 'hdb-financial-services',
+  'l&t finance': 'l-t-finance', 'l&t housing finance': 'l-t-finance',
+  'lic housing': 'lic-housing-finance', 'lic housing finance': 'lic-housing-finance'
+};
+
+function resolveSlug(lender) {
+  if (!lender || typeof lender !== 'object') return String(lender || '').trim().toLowerCase();
+  const direct = String(lender.slug || '').trim().toLowerCase();
+  if (direct) return direct;
+  const name = normalizeName(lender.name || lender.n || lender.title || '');
+  if (!name) return '';
+  if (NAME_TO_SLUG[name]) return NAME_TO_SLUG[name];
+  // try contains match
+  for (const [k, v] of Object.entries(NAME_TO_SLUG)) {
+    if (name === k || name.includes(k) || k.includes(name)) return v;
+  }
+  return name.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function getRate(slugOrLender) {
+  const key = typeof slugOrLender === 'object' ? resolveSlug(slugOrLender) : String(slugOrLender || '').trim().toLowerCase();
   if (!key) return null;
   const hit = state.rates.get(key);
   return hit ? hit.rate : null;
@@ -143,11 +185,12 @@ function getRate(slug) {
 
 function applyToLender(lender) {
   if (!lender || typeof lender !== 'object') return lender;
-  const slug = String(lender.slug || '').trim().toLowerCase();
+  const slug = resolveSlug(lender);
   const hit = slug ? state.rates.get(slug) : null;
   if (!hit) return Object.assign({}, lender, { rateSource: lender.rateSource || 'static' });
   return Object.assign({}, lender, {
     rate: hit.rate,
+    r: hit.rate,
     rateSource: 'ambak',
     rateUpdatedAt: hit.fetchedAt || null
   });
