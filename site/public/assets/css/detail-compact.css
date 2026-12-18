@@ -822,6 +822,8 @@ body[data-view='lender'] .lender-related-card__name{font-size:1.25rem;}
 }
 
 /* tighten lender detail grid */
-body[data-view='lender'] .detail-grid{align-items:start;}
+body[data-view='lender'] .detail-grid{align-items:stretch;}
 body[data-view='lender'] .lender-detail__grid{margin-top:14px;}
 body[data-view='lender'] .lender-detail__facts{margin-bottom:0;}
+
+body[data-view='lender'] .aside-card{height:100%;align-self:stretch;}
