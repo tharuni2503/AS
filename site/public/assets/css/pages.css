@@ -3434,3 +3434,6 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .promo-compare__actions .btn--light:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.5);}
 @media (max-width: 900px){.promo-compare__inner{grid-template-columns:1fr;padding:30px 0;}.promo-compare{margin:0 16px;}}
 @media (max-width: 600px){.promo-compare__actions{flex-direction:column;}.promo-compare__actions .btn{width:100%;}}
+
+/* lender hero category */
+.lender-hero__category{display:inline-flex;align-items:center;margin:10px 0 0;padding:8px 14px;border:1px solid rgba(197,164,109,.28);border-radius:999px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.82);font-size:.74rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}

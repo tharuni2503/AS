@@ -820,3 +820,8 @@ body[data-view='lender'] .lender-related-card__name{font-size:1.25rem;}
   body[data-view='lender'] .lender-related-card{min-height:0;padding:16px;}
   body[data-view='lender'] .lender-related-card__name{font-size:1.1rem;}
 }
+
+/* tighten lender detail grid */
+body[data-view='lender'] .detail-grid{align-items:start;}
+body[data-view='lender'] .lender-detail__grid{margin-top:14px;}
+body[data-view='lender'] .lender-detail__facts{margin-bottom:0;}
