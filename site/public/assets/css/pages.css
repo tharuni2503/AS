@@ -3446,3 +3446,7 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .lender-aside-card__actions{display:grid;gap:10px;margin-top:20px;}
 .lender-aside-card__actions .btn{width:100%;margin:0;}
 .lender-aside-card__note{margin:auto 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.76rem;line-height:1.7;}
+
+.lender-aside-card__list{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none;}
+.lender-aside-card__list li{position:relative;padding-left:18px;color:var(--muted);font-size:.82rem;line-height:1.6;}
+.lender-aside-card__list li::before{content:'';position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--gold);}
