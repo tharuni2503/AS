@@ -3419,3 +3419,18 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
   .lender-related-card{min-height:120px;padding:20px;}
   .lender-related-card__name{font-size:1.35rem;}
 }
+
+
+/* Promo compare strip */
+.promo-compare{position:relative;overflow:hidden;margin:0 24px;border-radius:24px;background:linear-gradient(120deg,#0d1b2f 0%,#17314f 55%,#23466a 100%);color:#fff;}
+.promo-compare__inner{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:28px;align-items:center;padding:38px 0;}
+.promo-compare .eyebrow{color:rgba(255,255,255,.72);}
+.promo-compare__title{margin:0;font-family:var(--serif);font-size:clamp(2rem,4.2vw,3.6rem);line-height:1.05;letter-spacing:-.02em;color:#fff;}
+.promo-compare__title em{color:var(--gold-soft);font-style:italic;}
+.promo-compare__text{margin:14px 0 0;max-width:640px;color:rgba(255,255,255,.78);font-size:.96rem;line-height:1.75;}
+.promo-compare__actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-start;}
+.promo-compare__actions .btn{min-width:190px;}
+.promo-compare__actions .btn--light{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.28);}
+.promo-compare__actions .btn--light:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.5);}
+@media (max-width: 900px){.promo-compare__inner{grid-template-columns:1fr;padding:30px 0;}.promo-compare{margin:0 16px;}}
+@media (max-width: 600px){.promo-compare__actions{flex-direction:column;}.promo-compare__actions .btn{width:100%;}}
