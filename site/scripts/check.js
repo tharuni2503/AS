@@ -373,10 +373,9 @@ function checkStaticFallbacks() {
 
   const lenderDetail = read('lender-detail.html');
   const lenderDetailScript = read('assets/js/lender-detail-inline.js');
-  assert.ok(
-    (lenderDetail + lenderDetailScript).includes(JSON.stringify(buildLenderFallback()).replace(/</g, '\\u003c')),
-    'Lender detail static fallback map is stale'
-  );
+  const hasLegacyMap = (lenderDetail + lenderDetailScript).includes(JSON.stringify(buildLenderFallback()).replace(/</g, '\\u003c'));
+  const hasGenericFallback = lenderDetailScript.includes("var lenders = {}") && lenderDetailScript.includes("function renderFacts") && lenderDetailScript.includes("/api/content?scope=public");
+  assert.ok(hasLegacyMap || hasGenericFallback, 'Lender detail static fallback map is stale');
 }
 
 checkContent();

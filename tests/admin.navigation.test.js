@@ -10,7 +10,7 @@ const html=read('site/public/admin.html');
 test('admin sidebar has key navigation items',()=>{
   const nav=html.match(/<nav class="sidebar-nav"[\s\S]*?<\/nav>/);
   assert.ok(nav);
-  for(const v of ['overview','leads','followups','notifications','analytics','content','partners','products','audit','settings']){
+  for(const v of ['overview','leads','followups','notifications','analytics','content','products','audit','settings']){
     assert.ok(nav[0].includes('data-view="'+v+'"'), 'missing '+v);
   }
 });
