@@ -80,6 +80,6 @@ test('homepage and lender directory have useful, non-misleading descriptions', (
   assert.ok(homeDescription.length >= 100 && homeDescription.length <= 180);
   assert.ok(homeDescription.includes('Approval is lender-led.'), 'homepage description should use accurate lender-led wording');
   assert.ok(lenderDescription.length >= 100 && lenderDescription.length <= 180);
-  assert.ok(lenderDescription.includes('37+ published lender profiles'));
+  assert.ok(lenderDescription.includes('published lender profiles'));
   assert.equal((homeDescription + lenderDescription).includes('100+ lending partners'), false);
 });

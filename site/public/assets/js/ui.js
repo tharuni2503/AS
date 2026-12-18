@@ -254,9 +254,9 @@ function initDirectory() {
     const signal = controller.signal;
     grid.innerHTML = LENDERS.map(lenderCard).join('');
     const cards = [...grid.querySelectorAll('.lender-card')];
-    // Filter counts must describe the same record set as the grid, including
-    // when published content replaces the bundled 37 with 39 records.
+    // Filter counts must describe the same record set as the rendered grid.
     const categoryCounts = { all: cards.length };
+    root.querySelectorAll('#lenderLeadCount').forEach((node) => { node.textContent = String(cards.length); });
     cards.forEach((card) => {
       const key = card.dataset.category;
       if (key) categoryCounts[key] = (categoryCounts[key] || 0) + 1;

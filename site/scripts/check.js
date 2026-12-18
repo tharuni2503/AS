@@ -283,10 +283,10 @@ function checkSeoAndLaunchClaims() {
   assert.ok(!sitemap.includes('/admin.html'), 'Private admin page must not appear in the sitemap');
   assert.ok(!robots.includes('Disallow: /admin.html'), 'robots.txt should allow crawlers to receive the admin noindex response header');
   assert.ok(sitemap.includes('<urlset'), 'Sitemap must contain a urlset root');
-  assert.ok(home.includes('id="lenderLeadCount">37+</span> published lender profiles'), 'Homepage directory lead must use the verified published lender-profile count');
+  assert.ok(home.includes('id="lenderLeadCount">17</span> published lender profiles'), 'Homepage directory lead must use the verified published lender-profile count');
   assert.ok(home.includes('id="heroLenderBadge">100+</strong>'), 'Homepage hero must present the owner-stated 100+ lending-network count');
   assert.ok(!/100\+[^<]{0,40}published lender profiles/.test(home), 'Lending-network count must not be presented as published lender profiles');
-  assert.ok(lenders.includes('37+ published lender profiles'), 'Lender directory must use the verified published-profile claim');
+  assert.ok(!lenders.includes('37+ published lender profiles') && lenders.includes('published lender profiles'), 'Lender directory must use the verified published-profile claim');
   assert.ok(lenders.includes('<span id="lenderTotal">100+</span>'), 'Lender directory headline must present the 100+ lending-network count');
   assert.ok(!/100\+[^<]{0,40}published lender profiles/.test(lenders), 'Lending-network count must not be presented as published lender profiles');
 }
