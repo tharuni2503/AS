@@ -1,23 +1,6 @@
 (function () {
   function renderAll() {
-  var lenders = {
-    "sbi": {
-      "title": "SBI",
-      "crumb": "SBI",
-      "category": "Public sector",
-      "lead": "Public sector lender with a wide branch network and multiple home-loan variants. We explain the published ranges before you decide.",
-      "facts": [["Interest rate", "7.25% - 8.45%*"], ["Tenure", "Up to 30 years"], ["Loan amount", "Rs 5 L - Rs 10 Cr+*"], ["Processing / charges", "As per lender schedule*"]],
-      "note": "*Indicative rates/terms only. Actual offers vary by lender policy, eligibility, and profile.",
-      "benefits": ["Wide branch network and multiple home-loan variants", "Suitable for salaried, self-employed and transfer cases"],
-      "products": ["Home loan", "Loan against property", "Personal loan", "Education loan", "Car loan", "Balance transfer"],
-      "logo": { "src": "assets/img/lenders/sbi.svg", "initials": "SB", "color": "#1f6fb5" },
-      "related": [
-        { "href": "lender-detail.html?lender=bank-of-baroda", "title": "Bank of Baroda", "meta": "Public sector bank" },
-        { "href": "lender-detail.html?lender=canara-bank", "title": "Canara Bank", "meta": "Public sector bank" },
-        { "href": "lender-detail.html?lender=union-bank-of-india", "title": "Union Bank of India", "meta": "Public sector bank" }
-      ]
-    }
-  };
+  var lenders = {};
 
   var params = new URLSearchParams(window.location.search || '');
   var slug = (params.get('lender') || 'sbi').toLowerCase().trim() || 'sbi';
@@ -50,7 +33,7 @@
     category: 'Lender',
     lead: 'Published lender profile. We explain the indicative ranges and help you compare options before you decide.',
     facts: [["Interest rate", "As per lender profile*"], ["Tenure", "As per product*"], ["Loan amount", "As per eligibility*"], ["Processing / charges", "As per lender schedule*"]],
-    note: '*Indicative rates/terms only. Actual offers vary by lender policy, eligibility, and profile.',
+    note: 'Rates and terms are based on published lender information. Final offer depends on lender policy and profile.',
     benefits: ["Compare options with an advisor", "Understand eligibility and documents", "Support through the application process"],
     products: ["Home loan", "Personal loan", "Business loan", "Balance transfer"],
     logo: { src: '', initials: titleFromSlug(slug).slice(0, 2).toUpperCase(), color: '#1f4c6f' },
