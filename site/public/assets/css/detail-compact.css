@@ -827,3 +827,6 @@ body[data-view='lender'] .lender-detail__grid{margin-top:14px;}
 body[data-view='lender'] .lender-detail__facts{margin-bottom:0;}
 
 body[data-view='lender'] .aside-card{height:100%;align-self:stretch;}
+
+body[data-view='lender'] .lender-aside-card{padding:28px;}
+@media (max-width: 640px){ body[data-view='lender'] .lender-aside-card{padding:20px;} }
