@@ -602,10 +602,13 @@ function mergeLendersWithPartners(contentLenders, adminPartners, includeInactive
     seen.add(key);
     // Overlay Ambak-synced rate when available (admin cannot override synced rate).
     const ambakRate = ambakRates.getRate(item);
+    const ambakHasData = (typeof ambakRates.meta === 'function' ? (ambakRates.meta().count || 0) : 0) > 0;
     if (ambakRate) {
       out.push(Object.assign({}, item, { rate: ambakRate, r: ambakRate, rateSource: 'ambak', rateLocked: true }));
       return;
     }
+    // When Ambak has synced data, show only Ambak-matched lenders (no extra/manual entries).
+    if (ambakHasData) return;
     out.push(Object.assign({}, item, { rateSource: item.rateSource || 'static', rateLocked: false }));
   };
   (Array.isArray(contentLenders) ? contentLenders : []).forEach((l) => {
