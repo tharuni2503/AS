@@ -3450,3 +3450,10 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .lender-aside-card__list{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none;}
 .lender-aside-card__list li{position:relative;padding-left:18px;color:var(--muted);font-size:.82rem;line-height:1.6;}
 .lender-aside-card__list li::before{content:'';position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--gold);}
+
+/* lender related section */
+.lender-related .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px;}
+.lender-related .section-head .section-title{margin-bottom:0;}
+.lender-related .section-head .section-lead{margin:10px 0 0;max-width:560px;}
+.lender-related__grid .calc-tile{background:linear-gradient(180deg,#fff,#fcfcfa);}
+@media (max-width: 800px){.lender-related .section-head{flex-direction:column;align-items:flex-start;}}
