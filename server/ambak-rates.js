@@ -62,7 +62,7 @@ function cleanRate(raw) {
   const base = s.includes('.') ? s.replace(/[^0-9.]/g, '') : String(num);
   // keep up to 2 decimals, trim trailing zeros
   const prettyNum = (Math.round(num * 100) / 100).toString();
-  return prettyNum + '% p.a.*';
+  return prettyNum + '% p.a.';
 }
 
 function slugForName(name) {
