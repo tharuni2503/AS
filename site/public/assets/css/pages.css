@@ -3475,3 +3475,33 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 
 /* loan ticker start spacing */
 .loan-ticker__track{padding-left:clamp(16px,3vw,40px);}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* home loans image + text */
+#homeLoans.loan-grid{gap:16px !important;align-items:stretch !important;}
+#homeLoans.loan-grid .loan-card{display:flex;flex-direction:column;background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;overflow:visible;}
+#homeLoans.loan-grid .loan-card__media{order:1;display:block;margin:0 !important;border-radius:0 !important;aspect-ratio:4/5 !important;height:auto !important;}
+#homeLoans.loan-grid .loan-card__media img{width:100%;height:100% !important;object-fit:cover;display:block;aspect-ratio:4/5;}
+#homeLoans.loan-grid .loan-card__body{order:2;display:flex !important;flex-direction:column;align-items:flex-start;text-align:left;padding:14px 4px 18px 0 !important;background:transparent !important;}
+#homeLoans.loan-grid .loan-card__summary{display:none !important;}
+#homeLoans.loan-grid .loan-card__tag{display:none !important;}
+#homeLoans.loan-grid .loan-card__title,#homeLoans.loan-grid .loan-card__foot{text-align:left;}
+#loan-products .loan-ticker__viewport{overflow-x:auto !important;overflow-y:hidden !important;box-sizing:border-box !important;width:auto !important;max-width:calc(100% - (max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) * 2)) !important;margin-left:max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) !important;margin-right:max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) !important;padding-right:0 !important;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+#loan-products .loan-ticker__viewport::-webkit-scrollbar{display:none;}
+#loan-products .loan-ticker__track{display:flex !important;flex-wrap:nowrap !important;gap:16px !important;padding-left:0 !important;padding-right:4px !important;align-items:stretch !important;width:max-content !important;}
+#loan-products .loan-card{flex:0 0 280px !important;width:280px !important;max-width:280px !important;}
+#loan-products .loan-ticker__sep{display:none !important;}
+@media (max-width:640px){#loan-products .loan-card{flex-basis:72vw !important;width:72vw !important;max-width:72vw !important;}#loan-products .loan-ticker__viewport{max-width:calc(100% - 40px) !important;margin-left:20px !important;margin-right:20px !important;}}

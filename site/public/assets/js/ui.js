@@ -113,6 +113,40 @@ function initNavMenus() {
   }, { signal });
 }
 
+function initLoanAutoScroll() {
+  const section = document.getElementById('loan-products');
+  const viewport = section?.querySelector('.loan-ticker__viewport');
+  if (!viewport) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  let userInteracted = false;
+  let raf = 0;
+  let started = false;
+  const stop = () => { userInteracted = true; if (raf) cancelAnimationFrame(raf); raf = 0; };
+  ['pointerdown','wheel','touchstart','keydown'].forEach(ev => viewport.addEventListener(ev, stop, {passive:true}));
+  const run = () => {
+    if (started || userInteracted) return;
+    started = true;
+    const max = viewport.scrollWidth - viewport.clientWidth;
+    if (max <= 20) return;
+    let last = 0;
+    const speed = 0.04; // px per ms, gentle
+    const step = (ts) => {
+      if (userInteracted) return;
+      if (!last) last = ts;
+      const dt = Math.min(40, ts - last);
+      last = ts;
+      viewport.scrollLeft += dt * speed;
+      if (viewport.scrollLeft >= max - 1) return;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some(e => e.isIntersecting)) { run(); io.disconnect(); }
+  }, { threshold: 0.35 });
+  io.observe(section);
+}
+
 function initShowMore() {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll('[data-show-more]').forEach((button) => {
@@ -922,6 +956,24 @@ export function initUI() {
   initAccordions();
   initDirectory();
   initShowMore();
+  initLoanAutoScroll();
+  const moreBtn=document.getElementById('homeLoansMore');
+  const loanViewport=document.querySelector('#loan-products .loan-ticker__viewport');
+  if(moreBtn && loanViewport && !moreBtn.dataset.scrollBound){
+    moreBtn.dataset.scrollBound='1';
+    moreBtn.addEventListener('click', () => {
+      if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      setTimeout(() => {
+        const max = loanViewport.scrollWidth - loanViewport.clientWidth;
+        if(max <= 20) return;
+        let last=0; const speed=0.06; let userStop=false;
+        const stop=()=>{userStop=true;};
+        ['pointerdown','wheel','touchstart','keydown'].forEach(ev=>loanViewport.addEventListener(ev,stop,{passive:true,once:true}));
+        const step=(ts)=>{ if(userStop) return; if(!last) last=ts; const dt=Math.min(40,ts-last); last=ts; loanViewport.scrollLeft += dt*speed; if(loanViewport.scrollLeft >= max-1) return; requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      }, 250);
+    });
+  }
   initLoanTicker();
   initProfileRails();
   initExplodedProfiles();
