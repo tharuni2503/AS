@@ -3505,3 +3505,22 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 #loan-products .loan-card{flex:0 0 280px !important;width:280px !important;max-width:280px !important;}
 #loan-products .loan-ticker__sep{display:none !important;}
 @media (max-width:640px){#loan-products .loan-card{flex-basis:72vw !important;width:72vw !important;max-width:72vw !important;}#loan-products .loan-ticker__viewport{max-width:calc(100% - 40px) !important;margin-left:20px !important;margin-right:20px !important;}}
+
+
+/* careers simple list */
+.careers-list{display:grid;gap:0;margin-top:10px;border-top:1px solid rgba(20,36,58,.12);}
+.careers-list__item{display:grid;grid-template-columns:72px minmax(0,1fr);gap:20px;align-items:start;padding:28px 0;border-bottom:1px solid rgba(20,36,58,.12);transition:padding-left .35s ease,background-color .35s ease;}
+.careers-list__item:hover{padding-left:6px;}
+.careers-list__num{font-size:12px;letter-spacing:.18em;color:var(--gold-ink,#80602a);padding-top:6px;font-weight:700;}
+.careers-list__item h3{margin:0 0 10px;font-size:clamp(24px,2.4vw,38px);line-height:1.08;color:var(--navy,#14243a);font-family:var(--serif,"Cormorant Garamond",Georgia,serif);font-weight:500;}
+.careers-list__item p{margin:0;max-width:680px;color:var(--muted,#5b6168);line-height:1.85;font-size:15px;}
+@media (max-width:640px){.careers-list__item{grid-template-columns:42px 1fr;gap:12px;padding:20px 0;}.careers-list__item:hover{padding-left:0;}.careers-list__item h3{font-size:26px;}}
+
+/* loans mobile tweak */
+@media (max-width:640px){
+  #loan-products .loan-card{flex-basis:74vw !important;width:74vw !important;max-width:74vw !important;}
+  #loan-products .loan-ticker__viewport{margin-inline:20px !important;}
+  #homeLoans.loan-grid .loan-card__body{padding:10px 2px 12px 0 !important;}
+  #homeLoans.loan-grid .loan-card__title{font-size:20px;line-height:1.15;}
+  #homeLoans.loan-grid .loan-card__link{font-size:13px;}
+}
