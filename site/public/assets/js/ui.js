@@ -118,6 +118,7 @@ function initLoanAutoScroll() {
   const viewport = section?.querySelector('.loan-ticker__viewport');
   if (!viewport) return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.matchMedia?.('(max-width: 900px)').matches) return;
   let userInteracted = false;
   let raf = 0;
   let started = false;

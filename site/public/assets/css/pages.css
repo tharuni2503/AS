@@ -3490,6 +3490,7 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 
 
 
+
 /* home loans image + text */
 #homeLoans.loan-grid{gap:16px !important;align-items:stretch !important;}
 #homeLoans.loan-grid .loan-card{display:flex;flex-direction:column;background:transparent !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;padding:0 !important;overflow:visible;}
@@ -3499,13 +3500,65 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 #homeLoans.loan-grid .loan-card__summary{display:none !important;}
 #homeLoans.loan-grid .loan-card__tag{display:none !important;}
 #homeLoans.loan-grid .loan-card__title,#homeLoans.loan-grid .loan-card__foot{text-align:left;}
-#loan-products .loan-ticker__viewport{overflow-x:auto !important;overflow-y:hidden !important;box-sizing:border-box !important;width:auto !important;max-width:calc(100% - (max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) * 2)) !important;margin-left:max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) !important;margin-right:max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) !important;padding-right:0 !important;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
-#loan-products .loan-ticker__viewport::-webkit-scrollbar{display:none;}
-#loan-products .loan-ticker__track{display:flex !important;flex-wrap:nowrap !important;gap:16px !important;padding-left:0 !important;padding-right:4px !important;align-items:stretch !important;width:max-content !important;}
-#loan-products .loan-card{flex:0 0 280px !important;width:280px !important;max-width:280px !important;}
-#loan-products .loan-ticker__sep{display:none !important;}
-@media (max-width:640px){#loan-products .loan-card{flex-basis:72vw !important;width:72vw !important;max-width:72vw !important;}#loan-products .loan-ticker__viewport{max-width:calc(100% - 40px) !important;margin-left:20px !important;margin-right:20px !important;}}
 
+/* loans strip: same layout/scroll on desktop + mobile (manual scroll always enabled) */
+#loan-products .loan-ticker__pin{overflow:visible !important;}
+#loan-products .loan-ticker__viewport{
+  display:block !important;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  box-sizing:border-box !important;
+  width:auto !important;
+  max-width:calc(100% - (max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) * 2)) !important;
+  margin-left:max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) !important;
+  margin-right:max(24px, calc((100vw - min(1280px, calc(100vw - 48px))) / 2)) !important;
+  padding:0 !important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y !important;
+  scroll-snap-type:x proximity;
+  scrollbar-width:none;
+  pointer-events:auto !important;
+  position:relative;
+  z-index:2;
+}
+#loan-products .loan-ticker__viewport::-webkit-scrollbar{display:none;}
+#loan-products .loan-ticker__track{
+  display:flex !important;
+  flex-wrap:nowrap !important;
+  gap:16px !important;
+  padding-left:0 !important;
+  padding-right:4px !important;
+  align-items:stretch !important;
+  width:max-content !important;
+  transform:none !important;
+  will-change:auto;
+}
+#loan-products .loan-card{flex:0 0 280px !important;width:280px !important;max-width:280px !important;scroll-snap-align:start;}
+#loan-products .loan-ticker__sep{display:none !important;}
+#loan-products .offerings-progress{display:none !important;}
+@media (max-width:640px){
+  #loan-products .loan-ticker__viewport{max-width:calc(100% - 40px) !important;margin-left:20px !important;margin-right:20px !important;}
+  /* prevent nested horizontal scroller on the track (base mobile CSS makes .loan-grid[data-offerings] scrollable) */
+  #loan-products .loan-grid[data-offerings],
+  #loan-products #homeLoans.loan-ticker__track{
+    display:flex !important;
+    overflow:visible !important;
+    overflow-x:visible !important;
+    overflow-y:visible !important;
+    scroll-snap-type:none !important;
+    scroll-padding-inline:0 !important;
+    padding:0 4px 0 0 !important;
+    gap:16px !important;
+    width:max-content !important;
+    max-width:none !important;
+  }
+  #loan-products .loan-card{flex:0 0 74vw !important;width:74vw !important;max-width:74vw !important;min-width:0 !important;}
+  #homeLoans.loan-grid .loan-card__media{aspect-ratio:4/5 !important;}
+  #homeLoans.loan-grid .loan-card__body{padding:10px 2px 12px 0 !important;}
+  #homeLoans.loan-grid .loan-card__title{font-size:20px;line-height:1.15;}
+  #homeLoans.loan-grid .loan-card__link{font-size:13px;}
+}
 
 /* careers simple list */
 .careers-list{display:grid;gap:0;margin-top:10px;border-top:1px solid rgba(20,36,58,.12);}
@@ -3514,13 +3567,10 @@ html.motion-ready .detail-cards.is-visible .detail-card:hover {
 .careers-list__num{font-size:12px;letter-spacing:.18em;color:var(--gold-ink,#80602a);padding-top:6px;font-weight:700;}
 .careers-list__item h3{margin:0 0 10px;font-size:clamp(24px,2.4vw,38px);line-height:1.08;color:var(--navy,#14243a);font-family:var(--serif,"Cormorant Garamond",Georgia,serif);font-weight:500;}
 .careers-list__item p{margin:0;max-width:680px;color:var(--muted,#5b6168);line-height:1.85;font-size:15px;}
-@media (max-width:640px){.careers-list__item{grid-template-columns:42px 1fr;gap:12px;padding:20px 0;}.careers-list__item:hover{padding-left:0;}.careers-list__item h3{font-size:26px;}}
-
-/* loans mobile tweak */
 @media (max-width:640px){
-  #loan-products .loan-card{flex-basis:74vw !important;width:74vw !important;max-width:74vw !important;}
-  #loan-products .loan-ticker__viewport{margin-inline:20px !important;}
-  #homeLoans.loan-grid .loan-card__body{padding:10px 2px 12px 0 !important;}
-  #homeLoans.loan-grid .loan-card__title{font-size:20px;line-height:1.15;}
-  #homeLoans.loan-grid .loan-card__link{font-size:13px;}
+  .careers-list__item{grid-template-columns:42px 1fr;gap:12px;padding:20px 0;}
+  .careers-list__item:hover{padding-left:0;}
+  .careers-list__item h3{font-size:26px;}
+  #careers .hero__actions{margin-top:24px !important;display:flex;flex-direction:column;align-items:flex-start;gap:12px;}
+  #careers .hero__actions .btn{width:auto;}
 }
