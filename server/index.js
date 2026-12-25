@@ -711,8 +711,14 @@ app.get('/api/content', asyncRoute(async (req, res) => {
   });
 }));
 
+const READ_ONLY_CONTENT_SECTIONS = new Set(['lenders']);
+
 app.put('/api/content/:section', requireSession, requireRole('staff', 'admin', 'super_admin'), requireCsrf, asyncRoute(async (req, res) => {
   const section = String(req.params.section || '').toLowerCase();
+  if (READ_ONLY_CONTENT_SECTIONS.has(section)) {
+    audit(req, { type: 'content.write_blocked', summary: 'Blocked content modification: ' + section, targetType: 'content', targetId: section, meta: { section, reason: 'read_only' } });
+    return res.status(403).json({ ok: false, error: 'Lender content is read-only and cannot be modified through the Admin Portal.' });
+  }
   const value = validate.content(section, req.body);
   await store.setSection(section, value);
   const stats = await store.stats();
@@ -1170,11 +1176,17 @@ app.get('/api/admin/store', requireSession, requireRole('staff', 'admin', 'super
   });
 }));
 
+const READ_ONLY_ADMIN_COLLECTIONS = new Set(['partners']);
+
 app.put('/api/admin/store/:name', requireSession, requireRole('staff', 'admin', 'super_admin'), requireCsrf, asyncRoute(async (req, res) => {
   const name = String(req.params.name || '').toLowerCase();
   if (name === 'notifications') {
     res.status(409).json({ ok: false, error: 'Notification history is server-authoritative. Use the per-item notification endpoints.' });
     return;
+  }
+  if (READ_ONLY_ADMIN_COLLECTIONS.has(name)) {
+    audit(req, { type: 'admin.store_write_blocked', summary: 'Blocked admin collection replacement: ' + name, targetType: 'admin_store', targetId: name, meta: { name, reason: 'read_only' } });
+    return res.status(403).json({ ok: false, error: 'Lender/partner records are read-only and cannot be modified through the Admin Portal.' });
   }
   const value = validate.adminCollection(name, req.body);
   await store.setAdminCollection(name, value);
@@ -1875,6 +1887,10 @@ app.post('/api/admin/resolve-logo', requireSession, requireRole('staff', 'admin'
 app.post('/api/admin/:collection', requireSession, requireRole('staff', 'admin', 'super_admin'), requireCsrf, asyncRoute(async (req, res, next) => {
   const collection = String(req.params.collection || '').toLowerCase();
   if (!isAdminItemCollection(collection)) return next();
+  if (READ_ONLY_ADMIN_COLLECTIONS.has(collection)) {
+    audit(req, { type: 'admin.collection_write_blocked', summary: 'Blocked admin collection create: ' + collection, targetType: 'admin_collection', targetId: collection, meta: { collection, action: 'create', reason: 'read_only' } });
+    return res.status(403).json({ ok: false, error: 'Lender/partner records are read-only and cannot be modified through the Admin Portal.' });
+  }
   let items = await readAdminCollection(collection);
   const body = validate.adminItem ? validate.adminItem(req.body || {}) : (req.body || {});
   const now = new Date().toISOString();
@@ -1930,6 +1946,10 @@ app.get('/api/admin/:collection/:id', requireSession, requireRole('staff', 'admi
 app.patch('/api/admin/:collection/:id', requireSession, requireRole('staff', 'admin', 'super_admin'), requireCsrf, asyncRoute(async (req, res, next) => {
   const collection = String(req.params.collection || '').toLowerCase();
   if (!isAdminItemCollection(collection)) return next();
+  if (READ_ONLY_ADMIN_COLLECTIONS.has(collection)) {
+    audit(req, { type: 'admin.collection_write_blocked', summary: 'Blocked admin collection update: ' + collection, targetType: 'admin_collection', targetId: String(req.params.id || ''), meta: { collection, action: 'update', reason: 'read_only' } });
+    return res.status(403).json({ ok: false, error: 'Lender/partner records are read-only and cannot be modified through the Admin Portal.' });
+  }
   const id = String(req.params.id || '');
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const allowedStates = ['pending', 'acknowledged', 'dismissed', 'completed', 'superseded'];
@@ -2008,6 +2028,10 @@ app.patch('/api/admin/:collection/:id', requireSession, requireRole('staff', 'ad
 app.delete('/api/admin/:collection/:id', requireSession, requireRole('staff', 'admin', 'super_admin'), requireCsrf, asyncRoute(async (req, res, next) => {
   const collection = String(req.params.collection || '').toLowerCase();
   if (!isAdminItemCollection(collection)) return next();
+  if (READ_ONLY_ADMIN_COLLECTIONS.has(collection)) {
+    audit(req, { type: 'admin.collection_write_blocked', summary: 'Blocked admin collection delete: ' + collection, targetType: 'admin_collection', targetId: String(req.params.id || ''), meta: { collection, action: 'delete', reason: 'read_only' } });
+    return res.status(403).json({ ok: false, error: 'Lender/partner records are read-only and cannot be modified through the Admin Portal.' });
+  }
   const id = String(req.params.id || '');
   if (collection === 'notifications' && store.notificationsTableReady && typeof store.deleteNotificationState === 'function' && await store.notificationsTableReady()) {
     const existing = typeof store.getNotification === 'function' ? await store.getNotification(id) : null;

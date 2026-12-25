@@ -2707,11 +2707,8 @@
         (p.approval ? '<span>' + esc(p.approval) + '% approval</span>' : '') +
       '</div>';
       return '<div class="partner-tile-admin" style="gap:6px">' +
-        '<div class="tile-actions">' +
-          '<button class="a-btn-icon" data-action="edit-partner" data-id="' + esc(p.id) + '" title="Edit" aria-label="Edit lender ' + esc(p.name || p.id) + '"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
-          '<button class="a-btn-icon danger" data-action="delete-partner" data-id="' + esc(p.id) + '" title="Delete" aria-label="Remove lender ' + esc(p.name || p.id) + '"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
-        '</div>' +
-        '<div style="display:flex;gap:10px;align-items:center;padding-right:44px">' + logoHtml +
+        '<div style="display:flex;gap:10px;align-items:center">' + logoHtml +
+        '<div style="display:flex;gap:10px;align-items:center;">' + logoHtml +
           '<div style="min-width:0"><b style="display:block;font-size:.9rem">' + esc(p.name) + '</b><span>' + esc(p.type || '') + '</span></div>' +
         '</div>' +
         '<div class="partner-facts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">' +
@@ -2729,6 +2726,9 @@
   }
 
   function partnerModal(id) {
+    toast('Lender/partner changes are disabled. Lender records are read-only in Admin Portal.', 'warn');
+    return;
+
     const p = id ? partners.find(x => x.id === id) : null;
     const logoVal = esc(p && p.logo ? p.logo : '');
     const previewInner = (p && p.logo)
@@ -2937,7 +2937,11 @@
     summary.textContent = lenders.length + ' lenders in website content. ' + withLogo + ' with logo. Logos are auto-assigned when banks are added and shown on the public homepage lender cards.';
   }
 
-  async function saveContentLenders(next, successMsg) {
+  async function saveContentLenders() {
+    toast('Lender changes are disabled. Lender records are read-only in Admin Portal.', 'warn');
+    return false;
+  }
+  async function _disabledSaveContentLenders(next, successMsg) {
     const api = window.ASBackend;
     if (!api) { toast('Could not save lenders. Please try again.', 'error'); return false; }
     try {
@@ -2968,7 +2972,8 @@
     return '';
   }
 
-  function addLenderContentModal() {
+  function addLenderContentModal() { toast('Lender changes are disabled. Lender records are read-only in Admin Portal.', 'warn'); return; }
+  function _disabledAddLenderContentModal() {
     const lenders = Array.isArray(contentLendersCache) ? contentLendersCache : [];
     const order = lenders.reduce((m, l) => Math.max(m, Number(l && l.order) || 0), 0) + 1;
     openModal({
@@ -3055,7 +3060,7 @@
     }
     if (addBtn && !addBtn._bound) {
       addBtn._bound = true;
-      addBtn.addEventListener('click', () => addLenderContentModal());
+      addBtn.style.display='none'; addBtn.disabled=true;
     }
     if (!list || list._bound) return;
     list._bound = true;
@@ -4402,7 +4407,7 @@
     const addProductBtn = $('#add-product-btn');
     if (addProductBtn) addProductBtn.addEventListener('click', () => productModal());
     const addPartnerBtn = $('#add-partner-btn');
-    if (addPartnerBtn) addPartnerBtn.addEventListener('click', () => partnerModal());
+    if (addPartnerBtn) { addPartnerBtn.style.display='none'; addPartnerBtn.disabled=true; addPartnerBtn.setAttribute('aria-hidden','true'); }
     const partnerTypeFilter = $('#partner-filter');
     if (partnerTypeFilter) partnerTypeFilter.addEventListener('change', (e) => { filters.partnerType = e.target.value; renderPartners(); });
     const productSearch = $('#products-search');
@@ -4762,8 +4767,8 @@
         const input = $('#products-search'); if (input) input.value = '';
         renderProducts();
       }
-      if (action === 'edit-partner') partnerModal(id);
-      if (action === 'delete-partner') {
+      if (action === 'edit-partner') { toast('Lender/partner changes are disabled. Lender records are read-only in Admin Portal.', 'warn'); return; }
+      if (action === 'delete-partner') { toast('Lender/partner changes are disabled. Lender records are read-only in Admin Portal.', 'warn'); return; }
         const p = partners.find(x => x.id === id);
         if (p) confirmDialog('Remove this partner?', p.name + ' will be removed from your lender panel.', () => {
           partners = partners.filter(x => x.id !== id); save.partners(); renderAll(); toast('Partner removed.');

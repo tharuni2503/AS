@@ -157,7 +157,9 @@ test('icon-only admin actions carry accessible names and reschedule copy is read
   assert.ok(js.includes('aria-label="Message '), 'WhatsApp action is labelled');
   assert.ok(js.includes('aria-label="Edit enquiry '), 'lead edit action is labelled');
   assert.ok(js.includes('aria-label="Edit product '), 'product edit action is labelled');
-  assert.ok(js.includes('aria-label="Edit lender '), 'lender edit action is labelled');
+  assert.ok(!js.includes('aria-label="Edit lender '), 'lender edit action is removed (lender records are read-only)');
+  assert.ok(!js.includes('data-action="delete-partner" data-id="'), 'lender delete button is removed (lender records are read-only)');
+  assert.ok(js.includes("Lender/partner changes are disabled. Lender records are read-only in Admin Portal."), 'lender-change actions show read-only message');
   assert.ok(/aria-label="Edit testimonial|aria-label="Edit review/.test(js), 'testimonial edit action is labelled');
   assert.ok(js.includes('aria-label="Edit customer '), 'customer edit action is labelled');
   assert.ok(js.includes('aria-label="Edit application '), 'application edit action is labelled');

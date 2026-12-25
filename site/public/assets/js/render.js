@@ -50,22 +50,27 @@ function productCard(product, index) {
 }
 
 function homeLoanCard(product) {
-  const visual = HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'] || {};
+  const slug = product.slug || slugify(product.name || product.title || 'loan');
+  const title = product.title || product.name || 'Loan';
+  const description = product.description || product.desc || product.bestFor || '';
+  const tag = product.tag || product.category || 'Loan product';
+  const visual = HOME_LOAN_IMAGES[slug] || HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'] || {};
+  const direct = String(product.image || '').trim();
   const file = String(visual.file || '').trim();
-  let src = file;
-  if (file && !/^(data:image\/|https?:\/\/|\/|assets\/)/i.test(file)) src = `assets/img/original/${file}`;
-  const webp = src.replace(/\.jpe?g$/i, '.webp');
+  let src = direct || file;
+  if (src && !/^(data:image\/|https?:\/\/|\/|assets\/)/i.test(src)) src = `assets/img/original/${src}`;
+  const webp = src && !src.startsWith('data:') ? src.replace(/\.jpe?g$/i, '.webp') : '';
   const media = src
-    ? `<picture><source type="image/webp" srcset="${escape(webp)}" /><img src="${escape(src)}" alt="${escape(visual.alt || product.title)}" width="${visual.width || 1000}" height="${visual.height || 700}" loading="lazy" decoding="async" /></picture>`
+    ? `<picture>${webp && webp !== src ? `<source type="image/webp" srcset="${escape(webp)}" />` : ''}<img src="${escape(src)}" alt="${escape(visual.alt || title)}" width="${visual.width || 1000}" height="${visual.height || 700}" loading="lazy" decoding="async" /></picture>`
     : ICON_MEDIA;
   return `<article class="loan-card loan-card--compact">
-    <a class="loan-card__media" href="loan-detail.html?product=${product.slug}" aria-label="Explore ${escape(product.title)}">${media}</a>
+    <a class="loan-card__media" href="loan-detail.html?product=${encodeURIComponent(slug)}" aria-label="Explore ${escape(title)}">${media}</a>
     <div class="loan-card__body">
-      <span class="loan-card__tag">${escape(product.tag)}</span>
-      <h3 class="loan-card__title">${escape(product.title)}</h3>
-      <p class="loan-card__summary">${escape(product.description || product.bestFor)}</p>
+      <span class="loan-card__tag">${escape(tag)}</span>
+      <h3 class="loan-card__title">${escape(title)}</h3>
+      <p class="loan-card__summary">${escape(description)}</p>
       <div class="loan-card__foot">
-        <a class="loan-card__link" href="loan-detail.html?product=${product.slug}" aria-label="Explore loan: ${escape(product.title)}">Explore loan <span aria-hidden="true">→</span></a>
+        <a class="loan-card__link" href="loan-detail.html?product=${encodeURIComponent(slug)}" aria-label="Explore loan: ${escape(title)}">Explore loan <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </article>`;
