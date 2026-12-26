@@ -2554,7 +2554,7 @@
       title: p ? ('Update image - ' + (p.name || 'Loan')) : 'Add loan product',
       sub: 'Upload the image shown for this loan on the homepage.',
       body:
-        '<div class="form-row one"><div class="a-field"><label>Loan image (shown on homepage)</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:360px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><input type="hidden" name="cardImageMode" id="product-image-mode" value="keep"><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="a-btn a-btn-light a-btn-sm" id="product-image-default">Use default image</button><span class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</span></div><input type="hidden" name="imageSlot" value="' + esc(productImageSlot(p) || (p && (p.slug || ''))) + '"></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Loan image (shown on homepage)</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:360px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><input type="hidden" name="cardImageMode" id="product-image-mode" value="keep"><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="a-btn a-btn-light a-btn-sm" id="product-image-default">Use default image</button><span class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</span></div><input type="hidden" name="imageSlot" value="' + esc(productImageSlot(p) || '') + '"></div></div>' +
         '<input type="hidden" name="name" value="' + esc(p ? p.name : '') + '">' +
         '<input type="hidden" name="tag" value="' + esc(p ? (p.tag || p.category || '') : '') + '">' +
         '<input type="hidden" name="description" value="' + esc(p ? p.description : '') + '">' +
@@ -2568,6 +2568,8 @@
         const name = String(data.get('name') || '').trim();
         if (!name) { toast('Product name is required.', 'error'); return false; }
         let slotKey = String(data.get('imageSlot') || '').trim();
+        const resolved = productImageSlot(Object.assign({}, p || {}, { name, imageSlot: slotKey }));
+        if (resolved) slotKey = resolved;
         if (!slotKey) {
           slotKey = String((p && (p.slug || p.id)) || '').trim() || String(name || '').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
         }
@@ -2618,9 +2620,6 @@
         return true;
       }
     });
-  }
-
-
     const preview = document.getElementById('product-image-preview');
     const statusEl = document.getElementById('product-image-status');
     const modeSel = document.getElementById('product-image-mode') || (document.getElementById('modal-body') || document).querySelector('[name="cardImageMode"]');
@@ -2669,6 +2668,9 @@
     if (fileInp) fileInp.addEventListener('change', function(){ if (fileInp.files && fileInp.files[0] && modeSel) modeSel.value = 'upload'; renderPreview(); });
     if (slotSel) slotSel.addEventListener('change', renderPreview);
     renderPreview();
+
+  }
+
 
   /* ---------------------------------------------------------------- partners */
   function enrichPartnersFromWebsiteLenders() {
