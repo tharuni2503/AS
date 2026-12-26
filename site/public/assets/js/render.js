@@ -55,13 +55,18 @@ function homeLoanCard(product) {
   const description = product.description || product.desc || product.bestFor || '';
   const tag = product.tag || product.category || 'Loan product';
   const visual = HOME_LOAN_IMAGES[slug] || HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'] || {};
+  const published = String((IMAGES && IMAGES.products && (IMAGES.products[slug] || IMAGES.products[product.slug])) || '').trim();
   const direct = String(product.image || '').trim();
+  const visualSrc = String(visual.src || '').trim();
   const file = String(visual.file || '').trim();
-  let src = direct || file;
+  // Prefer admin-published image (data URL / uploaded asset / absolute URL) over static defaults.
+  const publishedOverride = (published && (/^data:/i.test(published) || /^https?:\/\//i.test(published) || published.startsWith('assets/') || published.startsWith('/'))) ? published : '';
+  let src = direct || visualSrc || publishedOverride || file;
   if (src && !/^(data:image\/|https?:\/\/|\/|assets\/)/i.test(src)) src = `assets/img/original/${src}`;
-  const webp = src && !src.startsWith('data:') ? src.replace(/\.jpe?g$/i, '.webp') : '';
+  const isData = /^data:/i.test(src);
+  const webp = src && !isData ? src.replace(/\.jpe?g$/i, '.webp') : '';
   const media = src
-    ? `<picture>${webp && webp !== src ? `<source type="image/webp" srcset="${escape(webp)}" />` : ''}<img src="${escape(src)}" alt="${escape(visual.alt || title)}" width="${visual.width || 1000}" height="${visual.height || 700}" loading="lazy" decoding="async" /></picture>`
+    ? `<picture>${webp && webp !== src && !isData ? `<source type="image/webp" srcset="${escape(webp)}" />` : ''}<img src="${escape(src)}" alt="${escape(visual.alt || title)}" width="${visual.width || 1000}" height="${visual.height || 700}" loading="lazy" decoding="async" /></picture>`
     : ICON_MEDIA;
   return `<article class="loan-card loan-card--compact">
     <a class="loan-card__media" href="loan-detail.html?product=${encodeURIComponent(slug)}" aria-label="Explore ${escape(title)}">${media}</a>

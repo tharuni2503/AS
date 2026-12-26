@@ -27,26 +27,24 @@ async function applyPublishedContent() {
     document.documentElement.setAttribute('data-content-source', 'static');
     return;
   }
+  // The page renders bundled content immediately, so this wait never blocks
+  // first paint. Warn if slow, but keep waiting for the actual load so the
+  // late refresh can apply server content when it arrives.
+  const warnTimer = setTimeout(() => {
+    if (document.documentElement.getAttribute('data-content-source') !== 'server') {
+      console.warn('[site] published content slow; showing bundled content until server content arrives.');
+      document.documentElement.setAttribute('data-content-source', 'static');
+    }
+  }, 9000);
   try {
-    // The page renders bundled content immediately, so this wait never blocks
-    // first paint. Keep enough headroom for a cold serverless response: a 3.5s
-    // cap intermittently fell back to the 37-record bundle while the live API
-    // was returning 39 records in ~3.6s.
-    const contentTimeout = (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function')
-      ? new Promise((resolve) => { AbortSignal.timeout(9000).addEventListener('abort', resolve, { once: true }); })
-      : new Promise((resolve) => { setTimeout(resolve, 9000); });
-    await Promise.race([
-      adapter.load(CONTENT, { document, timeout: 8000 }),
-      contentTimeout.then(() => {
-        console.warn('[site] published content timed out; using bundled content.');
-        if (document.documentElement.getAttribute('data-content-source') !== 'server') {
-          document.documentElement.setAttribute('data-content-source', 'static');
-        }
-      })
-    ]);
+    await adapter.load(CONTENT, { document, timeout: 8000 });
   } catch (error) {
     console.warn('[site] published content failed; using bundled content.', error);
-    document.documentElement.setAttribute('data-content-source', 'static');
+    if (document.documentElement.getAttribute('data-content-source') !== 'server') {
+      document.documentElement.setAttribute('data-content-source', 'static');
+    }
+  } finally {
+    clearTimeout(warnTimer);
   }
 }
 
