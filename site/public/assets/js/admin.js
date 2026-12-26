@@ -2549,12 +2549,11 @@
       title: p ? 'Edit loan product' : 'Add loan product',
       sub: 'Update the loan details and homepage image shown on the website.',
       body:
-        '<div class="form-row"><div class="a-field"><label>Loan name (shown on homepage) <span class="req">*</span></label><input name="name" required value="' + esc(p ? p.name : '') + '" placeholder="e.g. Home Loans"></div>' +
-        '<div class="a-field"><label>Card tag (shown on card)</label><input name="tag" value="' + esc(p ? (p.tag || p.category || '') : '') + '" placeholder="e.g. For your own home"></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Short description (shown on homepage card) <span class="req">*</span></label><textarea name="description" required placeholder="Short description shown on homepage loan card">' + esc(p ? p.description : '') + '</textarea></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Homepage card slot</label><select name="imageSlot">' + imageOpts + '</select><small class="field-hint">Choose which homepage loan card this product controls.</small></div>' +
-        '<div class="a-field"><label>Visibility</label><select name="visible"><option value="true" ' + (!p || p.visible ? 'selected' : '') + '>Visible on website</option><option value="false" ' + (p && !p.visible ? 'selected' : '') + '>Hidden</option></select></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Homepage card image</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:320px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><select name="cardImageMode"><option value="keep">Keep current image</option><option value="default">Use default photo</option><option value="icon">Use icon only</option><option value="upload">Upload new photo</option></select><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><p class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</p></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Loan name <span class="req">*</span></label><input name="name" required value="' + esc(p ? p.name : '') + '" placeholder="e.g. Home Loans"></div>' +
+        '<div class="a-field"><label>Card tag</label><input name="tag" value="' + esc(p ? (p.tag || p.category || '') : '') + '" placeholder="e.g. For your own home"></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Description <span class="req">*</span></label><textarea name="description" required placeholder="Short description shown on the website">' + esc(p ? p.description : '') + '</textarea></div></div>' +
+        '<div class="form-row"><div class="a-field"><label>Visibility</label><select name="visible"><option value="true" ' + (!p || p.visible ? 'selected' : '') + '>Visible on website</option><option value="false" ' + (p && !p.visible ? 'selected' : '') + '>Hidden</option></select></div>' +
+        '<div class="a-field"><label>Loan image (shown on homepage card)</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:320px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><input type="hidden" name="cardImageMode" id="product-image-mode" value="keep"><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="a-btn a-btn-light a-btn-sm" id="product-image-default">Use default image</button><span class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</span></div><input type="hidden" name="imageSlot" value="' + esc(productImageSlot(p) || (p && (p.slug || ''))) + '"></div></div>' +
         '<input type="hidden" name="rate" value="' + esc(p ? p.rate : '') + '">' +
         '<input type="hidden" name="maxAmount" value="' + esc(p ? p.maxAmount : '') + '">' +
         '<input type="hidden" name="tenure" value="' + esc(p ? (p.tenure || '') : '') + '">' +
@@ -2563,7 +2562,10 @@
       onSubmit: async (data) => {
         const name = String(data.get('name') || '').trim();
         if (!name) { toast('Product name is required.', 'error'); return false; }
-        const slotKey = String(data.get('imageSlot') || '');
+        let slotKey = String(data.get('imageSlot') || '').trim();
+        if (!slotKey) {
+          slotKey = String((p && (p.slug || p.id)) || '').trim() || String(name || '').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+        }
         const mode = String(data.get('cardImageMode') || 'keep');
         let nextImages = clone(contentImages);
         if (mode === 'upload' && !slotKey) { toast('Choose a homepage offer card before uploading an image.', 'error'); return false; }
@@ -2616,7 +2618,8 @@
 
     const preview = document.getElementById('product-image-preview');
     const statusEl = document.getElementById('product-image-status');
-    const modeSel = (document.getElementById('modal-body') || document).querySelector('select[name="cardImageMode"]');
+    const modeSel = document.getElementById('product-image-mode') || (document.getElementById('modal-body') || document).querySelector('[name="cardImageMode"]');
+    const defaultBtn = document.getElementById('product-image-default');
     const slotSel = (document.getElementById('modal-body') || document).querySelector('select[name="imageSlot"]');
     const fileInp = document.getElementById('product-image-file');
     const slotImageSrc = (key) => {
@@ -2657,9 +2660,9 @@
       if (!src) { preview.innerHTML = '<span style="padding:12px;text-align:center">No image assigned</span>'; return; }
       preview.innerHTML = '<img src="' + esc(src) + '" alt="Homepage loan card preview" style="width:100%;height:100%;object-fit:cover;display:block">';
     };
-    if (modeSel) modeSel.addEventListener('change', renderPreview);
+    if (defaultBtn) defaultBtn.addEventListener('click', function(){ if (modeSel) modeSel.value = 'default'; if (fileInp) fileInp.value = ''; renderPreview(); });
+    if (fileInp) fileInp.addEventListener('change', function(){ if (fileInp.files && fileInp.files[0] && modeSel) modeSel.value = 'upload'; renderPreview(); });
     if (slotSel) slotSel.addEventListener('change', renderPreview);
-    if (fileInp) fileInp.addEventListener('change', renderPreview);
     renderPreview();
 
   /* ---------------------------------------------------------------- partners */
