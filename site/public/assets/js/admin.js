@@ -2551,7 +2551,7 @@
       sub: 'Update the loan details and homepage image shown on the website.',
       body:
         '<div class="form-row"><div class="a-field"><label>Loan name (shown on homepage) <span class="req">*</span></label><input name="name" required value="' + esc(p ? p.name : '') + '" placeholder="e.g. Home Loans"></div>' +
-        '<div class="a-field"><label>Category / tag</label><select name="category">' + ['Property', 'Retail', 'Business', 'Protection'].map(c => '<option ' + (p && p.category === c ? 'selected' : '') + '>' + c + '</option>').join('') + '</select></div></div>' +
+        '<div class="a-field"><label>Card tag (shown on card)</label><input name="tag" value="' + esc(p ? (p.tag || p.category || '') : '') + '" placeholder="e.g. For your own home"></div></div>' +
         '<div class="form-row one"><div class="a-field"><label>Short description (shown on homepage card) <span class="req">*</span></label><textarea name="description" required placeholder="Short description shown on homepage loan card">' + esc(p ? p.description : '') + '</textarea></div></div>' +
         '<div class="form-row"><div class="a-field"><label>Homepage card slot</label><select name="imageSlot">' + imageOpts + '</select><small class="field-hint">Choose which homepage loan card this product controls.</small></div>' +
         '<div class="a-field"><label>Visibility</label><select name="visible"><option value="true" ' + (!p || p.visible ? 'selected' : '') + '>Visible on website</option><option value="false" ' + (p && !p.visible ? 'selected' : '') + '>Hidden</option></select></div></div>' +
@@ -2585,7 +2585,8 @@
         const imageChanged = slotKey && mode !== 'keep';
         const payload = {
           name,
-          category: data.get('category'),
+          category: data.get('category') || (p ? p.category : '') || '',
+          tag: String(data.get('tag') || '').trim(),
           rate: Number(data.get('rate')) || 0,
           maxAmount: Number(data.get('maxAmount')) || 0,
           tenure: String(data.get('tenure') || ''),
