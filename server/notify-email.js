@@ -7,16 +7,17 @@ const SMTP_HOST = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
 const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
 const SMTP_SECURE = String(process.env.SMTP_SECURE || 'true').trim().toLowerCase() !== 'false' && SMTP_PORT !== 587 ? true : String(process.env.SMTP_SECURE || '').trim().toLowerCase() === 'true' || SMTP_PORT === 465;
 const SMTP_USER = String(process.env.GMAIL_USER || process.env.SMTP_USER || process.env.SMTP_USERNAME || '').trim();
-const SMTP_PASS = String(process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '').trim();
+const SMTP_PASS = String(process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '').replace(/\s+/g, '').trim();
 const ADMIN_NOTIFY_EMAIL = String(process.env.ADMIN_NOTIFY_EMAIL || process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const SMTP_FROM = String(process.env.SMTP_FROM || process.env.MAIL_FROM || SMTP_USER || ADMIN_NOTIFY_EMAIL).trim();
 const SITE_URL = String(process.env.SITE_URL || process.env.APP_URL || process.env.PUBLIC_URL || 'https://as-1ysm.onrender.com').replace(/\/+$/, '');
+const BREVO_API_KEY = String(process.env.BREVO_API_KEY || process.env.SENDINBLUE_API_KEY || '').trim();
 
 let transporter = null;
 const sentEnquiryIds = new Set(); // defense-in-depth against duplicate sends in this process
 
 function isConfigured() {
-  return Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS && ADMIN_NOTIFY_EMAIL);
+  return Boolean((BREVO_API_KEY && ADMIN_NOTIFY_EMAIL) || (SMTP_HOST && SMTP_USER && SMTP_PASS && ADMIN_NOTIFY_EMAIL));
 }
 
 function getTransporter() {
@@ -169,7 +170,52 @@ function customerHtml(enquiry) {
   </div></body></html>`;
 }
 
+function parseFrom(value) {
+  const raw = String(value || '').trim();
+  const m = raw.match(/^(.*)<([^>]+)>$/);
+  if (m) return { name: m[1].trim().replace(/^"|"$/g, ''), email: m[2].trim() };
+  return { name: '', email: raw };
+}
+
+async function sendViaBrevo({ to, subject, text, html, replyTo }) {
+  const from = parseFrom(SMTP_FROM);
+  const payload = {
+    sender: from.email ? { name: from.name || undefined, email: from.email } : { email: SMTP_FROM },
+    to: [{ email: to }],
+    subject,
+    textContent: text,
+    htmlContent: html
+  };
+  if (replyTo) {
+    const r = parseFrom(replyTo);
+    payload.replyTo = r.email ? { email: r.email, name: r.name || undefined } : { email: replyTo };
+  }
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': BREVO_API_KEY, 'Content-Type': 'application/json', 'accept': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(15000)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (data && (data.message || data.code || data.error)) || ('HTTP ' + res.status);
+    throw new Error('Brevo: ' + msg);
+  }
+  return { id: data && data.messageId ? data.messageId : '' };
+}
+
 async function sendMail({ to, subject, text, html, replyTo }) {
+  if (BREVO_API_KEY && ADMIN_NOTIFY_EMAIL) {
+    try {
+      const info = await sendViaBrevo({ to, subject, text, html, replyTo });
+      console.log('[email] sent via Brevo:', subject, '-> configured recipient');
+      return { sent: true, id: info && info.id };
+    } catch (error) {
+      console.warn('[email] Brevo send failed:', error && error.message ? error.message : error);
+      return { sent: false, reason: 'send_failed', error: error && error.message ? String(error.message) : 'send_failed' };
+    }
+  }
+
   const tx = getTransporter();
   if (!tx) {
     console.log('[email] skipped (not configured):', subject);
