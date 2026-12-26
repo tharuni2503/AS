@@ -2537,6 +2537,8 @@
           '<div style="font-size:12px;color:#6b7280;margin-bottom:10px">' + esc(p.tag || p.category || '') + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" class="a-btn a-btn-primary a-btn-sm" data-action="edit-product" data-id="' + esc(p.id) + '">Upload / Change image</button>' +
+            '<button type="button" class="a-btn a-btn-light a-btn-sm" data-action="move-product" data-dir="up" data-id="' + esc(p.id) + '">Up</button>' +
+            '<button type="button" class="a-btn a-btn-light a-btn-sm" data-action="move-product" data-dir="down" data-id="' + esc(p.id) + '">Down</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -4814,6 +4816,18 @@
         setView('notifications');
       }
 
+      if (action === 'move-product') {
+        const dir = e.target.closest('[data-dir]')?.getAttribute('data-dir');
+        const idx = products.findIndex(x => x.id === id);
+        if (idx < 0) return;
+        const swap = dir === 'up' ? idx - 1 : idx + 1;
+        if (swap < 0 || swap >= products.length) return;
+        const tmp = products[idx]; products[idx] = products[swap]; products[swap] = tmp;
+        save.products();
+        renderProducts();
+        toast('Loan order updated.');
+        return;
+      }
       if (action === 'edit-product') productModal(id);
       if (action === 'delete-product') {
         const p = products.find(x => x.id === id);
