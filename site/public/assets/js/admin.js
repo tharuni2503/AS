@@ -2522,20 +2522,19 @@
     const body = $('#products-body');
     if (!body) return;
     body.innerHTML = list.length ? list.map(p => {
-      const leadCount = leads.filter(l => l.product === p.name).length;
       const imageLabel = productImageLabel(p);
+      const tag = p.tag || p.category || '';
       return '<tr>' +
-        '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b><span>' + esc(p.category) + (imageLabel ? ' - ' + esc(imageLabel) : '') + '</span></span></div></td>' +
-        '<td class="num" data-label="Rate">' + (p.rate ? p.rate.toFixed(2) + '%' : '-') + '</td>' +
-        '<td data-label="Max amount">' + (p.maxAmount ? compact(p.maxAmount) : '-') + '</td>' +
-        '<td data-label="Tenure">' + esc(p.tenure) + '</td>' +
-        '<td data-label="Enquiries">' + leadCount + '</td>' +
+        '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b></span></div></td>' +
+        '<td data-label="Card tag">' + esc(tag || '-') + '</td>' +
+        '<td data-label="Description">' + esc(p.description || '-') + '</td>' +
+        '<td data-label="Homepage image">' + esc(imageLabel || 'No dedicated card assigned') + '</td>' +
         '<td data-label="Visible"><label class="switch"><input type="checkbox" data-toggle="product" data-id="' + esc(p.id) + '" ' + (p.visible ? 'checked' : '') + '><span></span></label></td>' +
         '<td data-label="Actions"><div class="row-actions">' +
           '<button class="a-btn-icon" data-action="edit-product" data-id="' + esc(p.id) + '" title="Edit" aria-label="Edit product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
           '<button class="a-btn-icon danger" data-action="delete-product" data-id="' + esc(p.id) + '" title="Delete" aria-label="Delete product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
         '</div></td></tr>';
-    }).join('') : '<tr><td colspan="7" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><br>No products match your search.<br><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-product-search">Clear search</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><br>No products match your search.<br><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-product-search">Clear search</button></td></tr>';
     renderContentImages();
   }
 
