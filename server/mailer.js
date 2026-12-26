@@ -1,19 +1,20 @@
 'use strict';
 
 const APP_URL = (process.env.APP_URL || process.env.PUBLIC_URL || '').replace(/\/+$/, '');
-const SMTP_HOST = process.env.SMTP_HOST || '';
+const SMTP_HOST = String(process.env.SMTP_HOST || '').trim();
 const SMTP_PORT = Number(process.env.SMTP_PORT || 587);
-const SMTP_USER = process.env.SMTP_USER || process.env.SMTP_USERNAME || '';
-const SMTP_PASS = process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '';
+const SMTP_USER = String(process.env.SMTP_USER || process.env.SMTP_USERNAME || '').trim();
+const SMTP_PASS = String(process.env.SMTP_PASS || process.env.SMTP_PASSWORD || '').replace(/\s+/g, '').trim();
 const SMTP_SECURE = String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || SMTP_PORT === 465;
-const MAIL_FROM = process.env.MAIL_FROM || process.env.SMTP_FROM || process.env.ADMIN_EMAIL || 'no-reply@localhost';
-const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const MAIL_FROM = String(process.env.MAIL_FROM || process.env.SMTP_FROM || process.env.ADMIN_EMAIL || 'no-reply@localhost').trim();
+const RESEND_API_KEY = String(process.env.RESEND_API_KEY || '').trim();
+const BREVO_API_KEY = String(process.env.BREVO_API_KEY || process.env.SENDINBLUE_API_KEY || '').trim();
 
 let transport = null;
 let transportInit = false;
 
 function isConfigured() {
-  return Boolean(RESEND_API_KEY || SMTP_HOST);
+  return Boolean(BREVO_API_KEY || RESEND_API_KEY || SMTP_HOST);
 }
 
 function getTransport() {
@@ -49,6 +50,13 @@ function absoluteResetUrl(resetPathOrUrl) {
   return '';
 }
 
+function parseFrom(value) {
+  const raw = String(value || '').trim();
+  const m = raw.match(/^(.*)<([^>]+)>$/);
+  if (m) return { name: m[1].trim().replace(/^"|"$/g, ''), email: m[2].trim() };
+  return { name: '', email: raw };
+}
+
 async function sendViaResend({ to, subject, text, html }) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -65,6 +73,32 @@ async function sendViaResend({ to, subject, text, html }) {
     throw new Error('Resend: ' + msg);
   }
   return { id: data && data.id ? data.id : '' };
+}
+
+async function sendViaBrevo({ to, subject, text, html }) {
+  const from = parseFrom(MAIL_FROM);
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': BREVO_API_KEY,
+      'Content-Type': 'application/json',
+      'accept': 'application/json'
+    },
+    body: JSON.stringify({
+      sender: from.email ? { name: from.name || undefined, email: from.email } : { email: MAIL_FROM },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (data && (data.message || data.code || data.error)) || ('HTTP ' + res.status);
+    throw new Error('Brevo: ' + msg);
+  }
+  return { id: data && data.messageId ? data.messageId : '' };
 }
 
 async function sendPasswordReset({ to, name, resetUrl, expiresAt }) {
@@ -84,6 +118,17 @@ async function sendPasswordReset({ to, name, resetUrl, expiresAt }) {
 ${resetUrl ? `<p style="margin:18px 0;"><a href="${resetUrl}" style="display:inline-block;padding:12px 18px;background:#101F38;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;">Reset password</a></p><p>If the button does not work, open this link:<br><a href="${resetUrl}">${resetUrl}</a></p>` : ''}
 ${expiresAt ? `<p>This link expires at: ${expiresAt}</p>` : '<p>This link expires soon.</p>'}
 <p>If you did not request this, you can ignore this email.</p>`;
+
+  if (BREVO_API_KEY) {
+    try {
+      const info = await sendViaBrevo({ to, subject, text, html });
+      console.log('[mail] password reset sent via Brevo to', to, info && info.id ? ('id=' + info.id) : '');
+      return { sent: true, messageId: info && info.id };
+    } catch (error) {
+      console.error('[mail] failed to send password reset via Brevo:', error && error.message ? error.message : error);
+      return { sent: false, fallback: true, reason: 'send_failed', error: error && error.message };
+    }
+  }
 
   if (RESEND_API_KEY) {
     try {
