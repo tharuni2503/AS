@@ -2513,29 +2513,34 @@
   }
 
   function renderProducts() {
-    const terms = searchTerms(filters.productSearch);
-    const list = products.filter(p => !terms.length || matchesTerms([p.name, p.category, p.tenure, p.rate, p.maxAmount, p.description].join(' '), terms));
-    const summary = $('#products-summary');
-    if (summary) summary.textContent = terms.length
-      ? list.length + ' of ' + products.length + ' products match your search.'
-      : products.length + ' products in the catalogue - card image and visibility are in each product\'s Edit action.';
     const body = $('#products-body');
+    const summary = $('#products-summary');
+    if (summary) summary.textContent = products.length + ' loan cards. Upload an image for each loan shown on the homepage.';
     if (!body) return;
-    body.innerHTML = list.length ? list.map(p => {
-      const imageLabel = productImageLabel(p);
-      const tag = p.tag || p.category || '';
-      return '<tr>' +
-        '<td data-label="Product"><div class="product-cell"><span class="p-ic"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-' + esc(p.icon || 'doc') + '"></use></svg></span><span><b>' + esc(p.name) + '</b></span></div></td>' +
-        '<td data-label="Card tag">' + esc(tag || '-') + '</td>' +
-        '<td data-label="Description">' + esc(p.description || '-') + '</td>' +
-        '<td data-label="Homepage image">' + esc(imageLabel || 'No dedicated card assigned') + '</td>' +
-        '<td data-label="Visible"><label class="switch"><input type="checkbox" data-toggle="product" data-id="' + esc(p.id) + '" ' + (p.visible ? 'checked' : '') + '><span></span></label></td>' +
-        '<td data-label="Actions"><div class="row-actions">' +
-          '<button class="a-btn-icon" data-action="edit-product" data-id="' + esc(p.id) + '" title="Edit" aria-label="Edit product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
-          '<button class="a-btn-icon danger" data-action="delete-product" data-id="' + esc(p.id) + '" title="Delete" aria-label="Delete product ' + esc(p.name || p.id) + '"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
-        '</div></td></tr>';
-    }).join('') : '<tr><td colspan="6" class="table-empty"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><br>No products match your search.<br><button type="button" class="a-btn a-btn-light a-btn-sm" style="margin-top:10px" data-action="clear-product-search">Clear search</button></td></tr>';
-    renderContentImages();
+    body.innerHTML = products.length ? products.map(p => {
+      const slotKey = productImageSlot(p);
+      const selected = slotKey ? contentImages[slotKey] : '';
+      let src = '';
+      if (selected && selected !== 'icon') src = selected;
+      if (!src && slotKey) {
+        const slotDef = CONTENT_IMAGE_SLOTS.find(x => x.key === slotKey);
+        const m = slotDef && String(slotDef.fallback || '').match(/assets\/img\/([^"')]+)$/i);
+        src = m ? ('assets/img/' + m[1]) : '';
+      }
+      const img = src
+        ? '<img src="' + esc(src) + '" alt="' + esc(p.name || 'Loan image') + '" style="width:100%;height:160px;object-fit:cover;display:block;background:#f3f4f6">'
+        : '<div style="width:100%;height:160px;display:flex;align-items:center;justify-content:center;background:#f7f9fc;color:#6b7280;font-size:13px">No image</div>';
+      return '<div style="border:1px solid #e6edf6;border-radius:14px;overflow:hidden;background:#fff">' +
+        img +
+        '<div style="padding:12px">' +
+          '<div style="font-weight:700;color:#0d223f;margin-bottom:4px">' + esc(p.name || 'Loan') + '</div>' +
+          '<div style="font-size:12px;color:#6b7280;margin-bottom:10px">' + esc(p.tag || p.category || '') + '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" class="a-btn a-btn-primary a-btn-sm" data-action="edit-product" data-id="' + esc(p.id) + '">Upload / Change image</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="table-empty">No loan products found.</div>';
   }
 
   function productModal(id) {
@@ -2546,14 +2551,14 @@
       '<option value="' + esc(s.key) + '"' + (currentSlot === s.key ? ' selected' : '') + '>' + esc(s.label) + '</option>'
     ).join('');
     openModal({
-      title: p ? 'Edit loan product' : 'Add loan product',
-      sub: 'Update the loan details and homepage image shown on the website.',
+      title: p ? ('Update image - ' + (p.name || 'Loan')) : 'Add loan product',
+      sub: 'Upload the image shown for this loan on the homepage.',
       body:
-        '<div class="form-row"><div class="a-field"><label>Loan name <span class="req">*</span></label><input name="name" required value="' + esc(p ? p.name : '') + '" placeholder="e.g. Home Loans"></div>' +
-        '<div class="a-field"><label>Card tag</label><input name="tag" value="' + esc(p ? (p.tag || p.category || '') : '') + '" placeholder="e.g. For your own home"></div></div>' +
-        '<div class="form-row one"><div class="a-field"><label>Description <span class="req">*</span></label><textarea name="description" required placeholder="Short description shown on the website">' + esc(p ? p.description : '') + '</textarea></div></div>' +
-        '<div class="form-row"><div class="a-field"><label>Visibility</label><select name="visible"><option value="true" ' + (!p || p.visible ? 'selected' : '') + '>Visible on website</option><option value="false" ' + (p && !p.visible ? 'selected' : '') + '>Hidden</option></select></div>' +
-        '<div class="a-field"><label>Loan image (shown on homepage card)</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:320px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><input type="hidden" name="cardImageMode" id="product-image-mode" value="keep"><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="a-btn a-btn-light a-btn-sm" id="product-image-default">Use default image</button><span class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</span></div><input type="hidden" name="imageSlot" value="' + esc(productImageSlot(p) || (p && (p.slug || ''))) + '"></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Loan image (shown on homepage)</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:360px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><input type="hidden" name="cardImageMode" id="product-image-mode" value="keep"><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="a-btn a-btn-light a-btn-sm" id="product-image-default">Use default image</button><span class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</span></div><input type="hidden" name="imageSlot" value="' + esc(productImageSlot(p) || (p && (p.slug || ''))) + '"></div></div>' +
+        '<input type="hidden" name="name" value="' + esc(p ? p.name : '') + '">' +
+        '<input type="hidden" name="tag" value="' + esc(p ? (p.tag || p.category || '') : '') + '">' +
+        '<input type="hidden" name="description" value="' + esc(p ? p.description : '') + '">' +
+        '<input type="hidden" name="visible" value="' + (!p || p.visible ? 'true' : 'false') + '">' +
         '<input type="hidden" name="rate" value="' + esc(p ? p.rate : '') + '">' +
         '<input type="hidden" name="maxAmount" value="' + esc(p ? p.maxAmount : '') + '">' +
         '<input type="hidden" name="tenure" value="' + esc(p ? (p.tenure || '') : '') + '">' +

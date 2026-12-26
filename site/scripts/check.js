@@ -201,7 +201,7 @@ function checkAdmin() {
     'toast-host', 'modal-overlay', 'lead-drawer', 'drawer-overlay',
     'view-overview', 'view-leads', 'view-followups', 'view-notifications',
     'view-analytics', 'view-content', 'view-partners', 'view-products',
-    'view-audit', 'view-settings', 'products-search', 'partners-search'
+    'view-audit', 'view-settings', 'partners-search'
   ].forEach((id) => assert.ok(html.includes(`id="${id}"`), `Admin element #${id} missing`));
 
   assert.ok(!html.includes('id="notif-btn"'), 'Topbar notification bell must be removed');

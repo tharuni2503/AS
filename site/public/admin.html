@@ -473,33 +473,16 @@
           </div>
         </section>
 
-        <section class="view" id="view-products">
+                <section class="view" id="view-products">
           <div class="page-head">
             <div>
-              <h2>Loan products</h2>
-              <p>Manage the loan products, rates, and visibility shown on the public website.</p>
-            </div>
-            <div class="page-head-actions">
-              <button type="button" class="a-btn a-btn-gold" id="add-product-btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add product</button>
+              <h2>Homepage loan images</h2>
+              <p>Upload or change the image for each loan shown on the homepage.</p>
             </div>
           </div>
           <div class="card">
-            <div class="toolbar">
-              <div class="search-box" style="flex:1;min-width:220px">
-                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                <label class="sr-only" for="products-search">Search products</label>
-                <input type="search" id="products-search" placeholder="Search name, category, rate or tenure..." autocomplete="off">
-              </div>
-              <button class="a-btn a-btn-light a-btn-sm" id="reset-content-images-btn" type="button">Reset images</button>
-            </div>
-            <p class="content-summary" id="products-summary" style="padding:14px 16px 0"></p>
-            <p class="content-summary" id="content-images-summary" style="padding:0 16px"></p>
-            <div class="table-wrap">
-              <table class="a-table responsive-cards">
-                <thead><tr><th scope="col">Product</th><th scope="col">Card tag</th><th scope="col">Description</th><th scope="col">Homepage image</th><th scope="col">Visible</th><th scope="col" style="text-align:right">Actions</th></tr></thead>
-                <tbody id="products-body"></tbody>
-              </table>
-            </div>
+            <p class="content-summary" id="products-summary" style="padding:16px 16px 0"></p>
+            <div id="products-body" style="padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px"></div>
           </div>
         </section>
 
