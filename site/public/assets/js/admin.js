@@ -14,11 +14,11 @@
     if (/backend|server|database|\bapi\b|npm|http|fetch|network|request failed|internal/i.test(text)) return fallback;
     return text;
   };
-  const inr = (n) => '?' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+  const inr = (n) => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
   const compact = (n) => {
     n = Math.round(Number(n) || 0);
-    if (n >= 10000000) return '?' + (n / 10000000).toFixed(2).replace(/\.00$/, '') + ' Cr';
-    if (n >= 100000) return '?' + (n / 100000).toFixed(2).replace(/\.00$/, '') + ' L';
+    if (n >= 10000000) return '₹' + (n / 10000000).toFixed(2).replace(/\.00$/, '') + ' Cr';
+    if (n >= 100000) return '₹' + (n / 100000).toFixed(2).replace(/\.00$/, '') + ' L';
     return inr(n);
   };
   const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
