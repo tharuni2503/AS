@@ -317,8 +317,9 @@
     save.products();
     renderProducts();
     try {
-      if (window.ASBackend && typeof window.ASBackend.publish === 'function') {
-        await publishConfirmed(window.ASBackend, 'products', products);
+      if (window.ASBackend && typeof window.ASBackend.saveCollection === 'function') {
+        const result = await window.ASBackend.saveCollection('products', products);
+        if (!result || result.ok !== true) throw new Error('The server did not confirm the save.');
         toast(opts.success || 'Loan order saved and published.');
         return true;
       }

@@ -101,6 +101,9 @@
     publish: function (section, value) {
       return request('api/content/' + section, { method: 'PUT', body: value });
     },
+    saveCollection: function (name, value) {
+      return request('api/admin/store/' + name, { method: 'PUT', body: value });
+    },
     enquire: function (payload) {
       return request('api/enquiries', { method: 'POST', body: payload });
     }
