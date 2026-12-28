@@ -30,7 +30,7 @@
             'balance-transfer-and-top-up-loans':'balance-transfer','instant-loans':'instant-loan','gold-loans':'gold-loan','insurance':'insurance'
           };
           var slotKey = SLOT_BY_SLUG[slug] || '';
-          fetch('api/content', { credentials: 'same-origin' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(content){
+          fetch('api/content?ts=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(content){
             var imgs = content && (content.images || (content.data && content.data.images)) || {};
             var src = (slotKey && imgs[slotKey]) || imgs[slug] || '';
             if (!src || src === 'icon') return;
