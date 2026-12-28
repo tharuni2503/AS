@@ -2543,7 +2543,10 @@
     if (!body) return;
     body.innerHTML = products.length ? products.map(p => {
       const slotKey = productImageSlot(p);
-      const selected = slotKey ? contentImages[slotKey] : '';
+      const slotBySlug = {'home-loans':'home-loan','mortgage-loans':'mortgage','personal-loans':'personal-loan','business-loans':'business-loan','education-loans':'education-loan','plot-and-land-loans':'plot-loan','car-and-two-wheeler-loans':'car-loan','doctor-loans':'doctor-loan','balance-transfer-and-top-up-loans':'balance-transfer','instant-loans':'instant-loan','gold-loans':'gold-loan','insurance':'insurance'};
+      const slugBySlot = Object.fromEntries(Object.entries(slotBySlug).map(([slug,slot]) => [slot, slug]));
+      const altKey = (slotKey && slugBySlot[slotKey]) || (p && p.slug) || '';
+      const selected = (slotKey && contentImages[slotKey]) || (altKey && contentImages[altKey]) || (p && contentImages[p.id]) || '';
       let src = '';
       if (selected && selected !== 'icon') src = selected;
       if (!src && slotKey) {
@@ -2599,7 +2602,7 @@
       title: p ? ('Update image - ' + (p.name || 'Loan')) : 'Add loan product',
       sub: 'Upload the image shown for this loan on the homepage.',
       body:
-        '<div class="form-row one"><div class="a-field"><label>Loan image (shown on homepage)</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:360px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><input type="hidden" name="cardImageMode" id="product-image-mode" value="keep"><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="a-btn a-btn-light a-btn-sm" id="product-image-default">Use default image</button><span class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</span></div><input type="hidden" name="imageSlot" value="' + esc(productImageSlot(p) || '') + '"></div></div>' +
+        '<div class="form-row one"><div class="a-field"><label>Loan image (shown on homepage)</label><div id="product-image-preview" style="margin:8px 0 10px;width:100%;max-width:360px;aspect-ratio:16/10;border:1px solid #e6edf6;border-radius:12px;overflow:hidden;background:#f7f9fc;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px">Loading preview...</div><input type="hidden" name="cardImageMode" id="product-image-mode" value="keep"><input name="imageFile" id="product-image-file" type="file" accept="image/*" style="margin-top:8px"><small class="field-hint" style="display:block;margin-top:6px;color:#6b7280">Recommended size: 1200 × 800 px (landscape). JPG/PNG/WebP.</small><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="a-btn a-btn-light a-btn-sm" id="product-image-default">Use default image</button><span class="image-status" id="product-image-status">Current: ' + esc(productImageLabel(p) || 'No dedicated card assigned') + '</span></div><input type="hidden" name="imageSlot" value="' + esc(productImageSlot(p) || '') + '"></div></div>' +
         '<input type="hidden" name="name" value="' + esc(p ? p.name : '') + '">' +
         '<input type="hidden" name="tag" value="' + esc(p ? (p.tag || p.category || '') : '') + '">' +
         '<input type="hidden" name="description" value="' + esc(p ? p.description : '') + '">' +
@@ -2671,11 +2674,18 @@
     const defaultBtn = document.getElementById('product-image-default');
     const slotSel = (document.getElementById('modal-body') || document).querySelector('select[name="imageSlot"]');
     const fileInp = document.getElementById('product-image-file');
+    const SLOT_BY_SLUG = {
+      'home-loans':'home-loan','mortgage-loans':'mortgage','personal-loans':'personal-loan','business-loans':'business-loan',
+      'education-loans':'education-loan','plot-and-land-loans':'plot-loan','car-and-two-wheeler-loans':'car-loan','doctor-loans':'doctor-loan',
+      'balance-transfer-and-top-up-loans':'balance-transfer','instant-loans':'instant-loan','gold-loans':'gold-loan','insurance':'insurance'
+    };
+    const SLUG_BY_SLOT = Object.fromEntries(Object.entries(SLOT_BY_SLUG).map(([slug,slot]) => [slot, slug]));
     const slotImageSrc = (key) => {
       const k = String(key || '');
-      const selected = contentImages[k];
+      const alt = SLUG_BY_SLOT[k] || SLOT_BY_SLUG[k] || '';
+      const selected = contentImages[k] || (alt && contentImages[alt]) || (p && contentImages[p.slug]) || (p && contentImages[p.id]);
       if (selected && selected !== 'icon') return selected;
-      const slotDef = CONTENT_IMAGE_SLOTS.find(x => x.key === k);
+      const slotDef = CONTENT_IMAGE_SLOTS.find(x => x.key === k || x.key === alt);
       if (!slotDef) return '';
       const m = String(slotDef.fallback || '').match(/assets\/img\/([^"')]+)$/i);
       return m ? ('assets/img/' + m[1]) : '';
