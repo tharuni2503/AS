@@ -310,6 +310,29 @@
     }
   }
 
+  async function persistProducts(next, options) {
+    const opts = options || {};
+    const previous = products.slice();
+    products = Array.isArray(next) ? next : products;
+    save.products();
+    renderProducts();
+    try {
+      if (window.ASBackend && typeof window.ASBackend.publish === 'function') {
+        await publishConfirmed(window.ASBackend, 'products', products);
+        toast(opts.success || 'Loan order saved and published.');
+        return true;
+      }
+    } catch (err) {
+      products = previous;
+      save.products();
+      renderProducts();
+      toast(friendlyError(err, opts.failure || 'Could not publish loan order.'), 'error');
+      return false;
+    }
+    toast(opts.localSuccess || 'Loan order saved.');
+    return true;
+  }
+
   async function persistImages(next, options) {
     const opts = options || {};
     const previous = contentImages;
@@ -2530,19 +2553,38 @@
       const img = src
         ? '<img src="' + esc(src) + '" alt="' + esc(p.name || 'Loan image') + '" style="width:100%;height:160px;object-fit:cover;display:block;background:#f3f4f6">'
         : '<div style="width:100%;height:160px;display:flex;align-items:center;justify-content:center;background:#f7f9fc;color:#6b7280;font-size:13px">No image</div>';
-      return '<div style="border:1px solid #e6edf6;border-radius:14px;overflow:hidden;background:#fff">' +
+      return '<div class="loan-order-card" draggable="true" data-product-id="' + esc(p.id) + '" style="border:1px solid #e6edf6;border-radius:14px;overflow:hidden;background:#fff;cursor:grab">' +
         img +
         '<div style="padding:12px">' +
-          '<div style="font-weight:700;color:#0d223f;margin-bottom:4px">' + esc(p.name || 'Loan') + '</div>' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div style="font-weight:700;color:#0d223f;margin-bottom:4px">' + esc(p.name || 'Loan') + '</div><span style="color:#94a3b8;font-size:12px;flex:0 0 auto" title="Drag to reorder">⋮⋮</span></div>' +
           '<div style="font-size:12px;color:#6b7280;margin-bottom:10px">' + esc(p.tag || p.category || '') + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" class="a-btn a-btn-primary a-btn-sm" data-action="edit-product" data-id="' + esc(p.id) + '">Upload / Change image</button>' +
-            '<button type="button" class="a-btn a-btn-light a-btn-sm" data-action="move-product" data-dir="up" data-id="' + esc(p.id) + '">Up</button>' +
-            '<button type="button" class="a-btn a-btn-light a-btn-sm" data-action="move-product" data-dir="down" data-id="' + esc(p.id) + '">Down</button>' +
           '</div>' +
         '</div>' +
       '</div>';
     }).join('') : '<div class="table-empty">No loan products found.</div>';
+
+    let dragId = null;
+    body.querySelectorAll('[data-product-id]').forEach(card => {
+      card.addEventListener('dragstart', (ev) => { dragId = card.getAttribute('data-product-id'); card.style.opacity = '0.5'; if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', dragId || ''); } });
+      card.addEventListener('dragend', () => { card.style.opacity = ''; body.querySelectorAll('[data-product-id]').forEach(c => c.style.outline=''); });
+      card.addEventListener('dragover', (ev) => { ev.preventDefault(); card.style.outline = '2px solid #4f7ea8'; });
+      card.addEventListener('dragleave', () => { card.style.outline = ''; });
+      card.addEventListener('drop', async (ev) => {
+        ev.preventDefault();
+        card.style.outline = '';
+        const targetId = card.getAttribute('data-product-id');
+        if (!dragId || !targetId || dragId === targetId) return;
+        const from = products.findIndex(x => x.id === dragId);
+        const to = products.findIndex(x => x.id === targetId);
+        if (from < 0 || to < 0) return;
+        const next = products.slice();
+        const [item] = next.splice(from, 1);
+        next.splice(to, 0, item);
+        await persistProducts(next, { success: 'Loan order saved and published.', localSuccess: 'Loan order saved.', failure: 'Could not publish loan order.' });
+      });
+    });
   }
 
   function productModal(id) {
