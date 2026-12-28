@@ -2560,7 +2560,7 @@
       return '<div class="loan-order-card" draggable="true" data-product-id="' + esc(p.id) + '" style="border:1px solid #e6edf6;border-radius:14px;overflow:hidden;background:#fff;cursor:grab">' +
         img +
         '<div style="padding:12px">' +
-          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div style="font-weight:700;color:#0d223f;margin-bottom:4px">' + esc(p.name || 'Loan') + '</div><span style="color:#94a3b8;font-size:12px;flex:0 0 auto" title="Drag to reorder">⋮⋮</span></div>' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div style="font-weight:700;color:#0d223f;margin-bottom:4px">' + esc(p.name || 'Loan') + '</div><span style="color:#94a3b8;font-size:12px;flex:0 0 auto" title="Drag to reorder">::</span></div>' +
           '<div style="font-size:12px;color:#6b7280;margin-bottom:10px">' + esc(p.tag || p.category || '') + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" class="a-btn a-btn-primary a-btn-sm" data-action="edit-product" data-id="' + esc(p.id) + '">Upload / Change image</button>' +
@@ -2701,7 +2701,7 @@
         return;
       }
       if (m === 'icon') {
-        preview.innerHTML = '<div style="padding:16px;text-align:center;line-height:1.5"><div style="font-size:28px;margin-bottom:6px">▢</div><div>Icon only (no photo on homepage card)</div></div>';
+        preview.innerHTML = '<div style="padding:16px;text-align:center;line-height:1.5"><div style="font-size:28px;margin-bottom:6px">[ ]</div><div>Icon only (no photo on homepage card)</div></div>';
         if (statusEl) statusEl.textContent = 'Current: icon only';
         return;
       }
