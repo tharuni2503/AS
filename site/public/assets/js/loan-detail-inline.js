@@ -30,15 +30,13 @@
             'balance-transfer-and-top-up-loans':'balance-transfer','instant-loans':'instant-loan','gold-loans':'gold-loan','insurance':'insurance'
           };
           var slotKey = SLOT_BY_SLUG[slug] || '';
-          if (slotKey) {
-            fetch('api/content', { credentials: 'same-origin' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(content){
-              var imgs = content && (content.images || (content.data && content.data.images));
-              var src = imgs && imgs[slotKey];
-              if (!src || src === 'icon') return;
-              var img = document.getElementById('detailImage');
-              var srcEl = document.getElementById('detailImageSource');
-              if (srcEl) srcEl.srcset = src;
-              if (img) { img.removeAttribute('srcset'); img.src = src; img.alt = data.title + ' image'; }
-            }).catch(function(){});
-          }
+          fetch('api/content', { credentials: 'same-origin' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(content){
+            var imgs = content && (content.images || (content.data && content.data.images)) || {};
+            var src = (slotKey && imgs[slotKey]) || imgs[slug] || '';
+            if (!src || src === 'icon') return;
+            var img = document.getElementById('detailImage');
+            var srcEl = document.getElementById('detailImageSource');
+            if (srcEl) srcEl.srcset = src;
+            if (img) { img.removeAttribute('srcset'); img.src = src; img.alt = data.title + ' image'; }
+          }).catch(function(){});
         })();

@@ -49,19 +49,35 @@ function productCard(product, index) {
   </article>`;
 }
 
+const SLOT_BY_SLUG = {
+  'home-loans':'home-loan','mortgage-loans':'mortgage','personal-loans':'personal-loan','business-loans':'business-loan',
+  'education-loans':'education-loan','plot-and-land-loans':'plot-loan','car-and-two-wheeler-loans':'car-loan','doctor-loans':'doctor-loan',
+  'balance-transfer-and-top-up-loans':'balance-transfer','instant-loans':'instant-loan','gold-loans':'gold-loan','insurance':'insurance'
+};
+function publishedProductImage(product, slug) {
+  const imgs = (IMAGES && IMAGES.products) || {};
+  const slot = String(product && (product.imageSlot || product.slot) || '').trim() || SLOT_BY_SLUG[slug] || SLOT_BY_SLUG[product && product.slug] || '';
+  const candidates = [slug, product && product.slug, product && product.id, slot].filter(Boolean);
+  for (const k of candidates) {
+    const v = String(imgs[k] || '').trim();
+    if (v) return v;
+  }
+  return '';
+}
+
 function homeLoanCard(product) {
   const slug = product.slug || slugify(product.name || product.title || 'loan');
   const title = product.title || product.name || 'Loan';
   const description = product.description || product.desc || product.bestFor || '';
   const tag = product.tag || product.category || 'Loan product';
   const visual = HOME_LOAN_IMAGES[slug] || HOME_LOAN_IMAGES[product.slug] || HOME_LOAN_IMAGES['home-loans'] || {};
-  const published = String((IMAGES && IMAGES.products && (IMAGES.products[slug] || IMAGES.products[product.slug])) || '').trim();
+  const published = publishedProductImage(product, slug);
   const direct = String(product.image || '').trim();
   const visualSrc = String(visual.src || '').trim();
   const file = String(visual.file || '').trim();
   // Prefer admin-published image (data URL / uploaded asset / absolute URL) over static defaults.
   const publishedOverride = (published && (/^data:/i.test(published) || /^https?:\/\//i.test(published) || published.startsWith('assets/') || published.startsWith('/'))) ? published : '';
-  let src = direct || visualSrc || publishedOverride || file;
+  let src = direct || publishedOverride || visualSrc || file;
   if (src && !/^(data:image\/|https?:\/\/|\/|assets\/)/i.test(src)) src = `assets/img/original/${src}`;
   const isData = /^data:/i.test(src);
   const webp = src && !isData ? src.replace(/\.jpe?g$/i, '.webp') : '';
