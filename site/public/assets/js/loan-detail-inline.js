@@ -22,4 +22,23 @@
             image.height = data.image.height;
             image.alt = data.title + ' — published product information';
           }
+
+          // Use admin-published homepage image override when available.
+          var SLOT_BY_SLUG = {
+            'home-loans':'home-loan','mortgage-loans':'mortgage','personal-loans':'personal-loan','business-loans':'business-loan',
+            'education-loans':'education-loan','plot-and-land-loans':'plot-loan','car-and-two-wheeler-loans':'car-loan','doctor-loans':'doctor-loan',
+            'balance-transfer-and-top-up-loans':'balance-transfer','instant-loans':'instant-loan','gold-loans':'gold-loan','insurance':'insurance'
+          };
+          var slotKey = SLOT_BY_SLUG[slug] || '';
+          if (slotKey) {
+            fetch('api/content', { credentials: 'same-origin' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(content){
+              var imgs = content && (content.images || (content.data && content.data.images));
+              var src = imgs && imgs[slotKey];
+              if (!src || src === 'icon') return;
+              var img = document.getElementById('detailImage');
+              var srcEl = document.getElementById('detailImageSource');
+              if (srcEl) srcEl.srcset = src;
+              if (img) { img.removeAttribute('srcset'); img.src = src; img.alt = data.title + ' image'; }
+            }).catch(function(){});
+          }
         })();
